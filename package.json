@@ -1,0 +1,34 @@
+{
+  "name": "bubble-kart",
+  "private": true,
+  "version": "1.0.0",
+  "main": "server.cjs",
+  "scripts": {
+    "balance": "node tools/balance.cjs",
+    "test": "node --test test.cjs test/*.test.cjs",
+    "start": "node server.cjs",
+    "build": "node tools/build.cjs",
+    "pace": "node tools/pace.cjs",
+    "balance:crown": "node tools/crown.cjs",
+    "verify": "npm test && node tools/pace.cjs --check && npm run build && node tools/check-build.cjs",
+    "verify:live": "node tools/check-live.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Bubble Kart • A family party racing game with phone controllers for 1–8 players.",
+  "dependencies": {
+    "@fontsource/lilita-one": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@vercel/functions": "4.0.0",
+    "qrcode": "^1.5.4",
+    "three": "^0.160.1",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0"
+  }
+}

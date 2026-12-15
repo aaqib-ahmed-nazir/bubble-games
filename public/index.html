@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>Bubble Kart • Party Racing</title>
+  <meta
+    name="description"
+    content="Turn your phones into controllers and race with Bubble the cat. Play together on one screen with up to eight drivers."
+  />
+  <meta name="theme-color" content="#102451" />
+  <meta name="application-name" content="Bubble Kart" />
+  <meta name="apple-mobile-web-app-title" content="Bubble Kart" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta
+    name="apple-mobile-web-app-status-bar-style"
+    content="black-translucent"
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Bubble Kart • Family Party Racing" />
+  <meta
+    property="og:description"
+    content="Eight racers. One TV. Turn your phones into controllers and chase Bubble to the finish."
+  />
+  <meta property="og:url" content="https://bubble-kart.vercel.app/" />
+  <meta
+    property="og:image"
+    content="https://bubble-kart.vercel.app/cover.png"
+  />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta
+    property="og:image:alt"
+    content="Bubble the ginger cat racing a red kart at Coconut Cove"
+  />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta
+    name="twitter:image"
+    content="https://bubble-kart.vercel.app/cover.png"
+  />
+  <link rel="canonical" href="https://bubble-kart.vercel.app/" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+  <link rel="manifest" href="/game.webmanifest" />
+  <link
+    rel="preload"
+    href="/title.woff2"
+    as="font"
+    type="font/woff2"
+    crossorigin
+  />
+  <link rel="preload" href="/bubble.webp" as="image" />
+  <link rel="stylesheet" href="/style.css" />
+  <body>
+    <div id="loading" role="status">
+      <img src="/favicon.svg" alt="Bubble" />
+      <span>Getting the karts ready…</span>
+      <noscript>Enable JavaScript to play Bubble Kart.</noscript>
+    </div>
+    <main id="home" hidden>
+      <div id="menu">
+        <div class="logo" aria-label="Bubble Kart">
+          <span>BUBBLE</span><span>KART</span>
+        </div>
+        <div class="panel playPhone">
+          <button id="joinRemote" hidden>
+            <i>&#xf3cd;</i> Join a TV race <i>&#xf054;</i>
+          </button>
+          <button id="tvMode">Use this screen as the TV</button>
+        </div>
+        <div class="panel join">
+          <img id="qr" alt="Join QR code" hidden />
+          <button id="lockedBadge" title="Unlock room">
+            <i>&#xf023;</i> Unlock room
+          </button>
+          <div>
+            <h2 id="scanTitle">Scan to join</h2>
+            <p id="joinHint">Use your phone on the same Wi-Fi</p>
+            <strong id="url" aria-live="polite">Connecting…</strong>
+            <button class="key" id="keyboard">
+              <i>&#xf11c;</i> Add keyboard player
+            </button>
+          </div>
+        </div>
+        <button id="setup" aria-label="Race setup, game mode and CPU speed">
+          <span id="modeIcon"></span>
+          <span><small>MODE &amp; CPU</small><b id="modeName"></b></span>
+          <span id="summary"></span>
+          <i>&#xf1de;</i>
+        </button>
+        <button id="start" class="gold big">
+          <i>&#xf11e;</i> Start Race <i>&#xf054;</i>
+        </button>
+      </div>
+      <button id="phonesOnly" aria-pressed="false">
+        <i>&#xf3cd;</i> Phones only <span>OFF</span>
+      </button>
+      <div id="roster" hidden></div>
+      <div id="course">
+        <button id="prev" aria-label="Previous course"><i>&#xf053;</i></button
+        ><button id="settings">
+          <canvas id="thumb" width="150" height="104"></canvas>
+          <div>
+            <small id="courseNumber">COURSE SELECT</small><b id="track"></b>
+          </div>
+          <i>&#xf1de;</i></button
+        ><button id="next" aria-label="Next course"><i>&#xf054;</i></button>
+      </div>
+    </main>
+    <section id="game" hidden>
+      <canvas id="world"></canvas>
+      <div id="hud"></div>
+      <div id="touchPad" hidden></div>
+      <div id="raceLabel"></div>
+      <div id="bowl">
+        <div id="bowlPortrait"></div>
+        <div id="bowlLabel">Feed Bubble</div>
+        <div id="portion"></div>
+        <div id="bowlBar"><div id="fullness"></div></div>
+      </div>
+    </section>
+    <nav hidden>
+      <button id="garageButton" aria-label="My garage" title="My garage">
+        <i>&#xf11b;</i> Garage
+      </button>
+      <button
+        id="lockRoom"
+        aria-label="Lock room"
+        aria-pressed="false"
+        title="Lock room"
+      >
+        <i>&#xf09c;</i>
+      </button>
+      <button id="help" aria-label="How to play"><i>&#x3f;</i></button
+      ><button id="sound" aria-label="Sound"><i>&#xf028;</i></button
+      ><button id="full" aria-label="Fullscreen"><i>&#xf065;</i></button
+      ><button id="pause" aria-label="Pause" hidden><i>&#xf04c;</i></button>
+    </nav>
+    <dialog id="modal"></dialog>
+    <script src="/three.min.js"></script>
+    <script src="/driver.js"></script>
+    <script src="/game.js"></script>
+    <script src="/road.js"></script>
+    <script src="/bubble.js"></script>
+    <script src="/worlds.js"></script>
+    <script src="/landmarks.js"></script>
+    <script src="/race.js"></script>
+    <script src="/rivalry.js"></script>
+    <script src="/pace-data.js"></script>
+    <script src="/chase.js"></script>
+    <script src="/podium.js"></script>
+    <script src="/tilt.js"></script>
+    <script src="/audio.js"></script>
+    <script src="/menu.js"></script>
+    <script src="/garage.js"></script>
+    <script src="/touch.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

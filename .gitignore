@@ -1,0 +1,30 @@
+# Local state and credentials
+node_modules/
+.vercel/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.npmrc
+*.local
+
+# Built game, captures and editing projects. Only the reviewed documentation
+# versions of the trailer and artwork belong in the source repository.
+dist/
+trailer/
+launch/
+public/island.webp
+coverage/
+artifacts/
+*.zip
+*.mp4
+*.mov
+*.wav
+*.webm
+!docs/media/bubble-kart.mp4

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Bubble in blue racing goggles">
+  <defs>
+    <linearGradient id="fur" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#ee7724"/><stop offset=".58" stop-color="#ffaf46"/><stop offset="1" stop-color="#ffeca8"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2=".33" y2="1">
+      <stop stop-color="#2de8ff"/><stop offset=".6" stop-color="#00b9fa"/><stop offset="1" stop-color="#0463c9"/>
+    </linearGradient>
+    <g id="side">
+      <path d="M75 112Q29 120 12 145L29 145 11 170 38 173" fill="#ffac47" stroke="none"/>
+      <path d="M36 45Q34 71 51 97L81 69Z" fill="#ff7166" stroke="none"/>
+      <path d="M31 112L63 122 24 129M26 142L56 152 22 157" fill="#b24a21" stroke="none"/>
+      <ellipse cx="82" cy="136" rx="25" ry="29" fill="#a05221" stroke-width="6"/>
+      <ellipse cx="86" cy="133" rx="21" ry="26" fill="#231931" stroke="none"/>
+      <circle cx="77" cy="123" r="8" fill="#fff" stroke="none"/>
+      <circle cx="93" cy="144" r="4" fill="#ffedba" stroke="none"/>
+      <ellipse cx="54" cy="169" rx="15" ry="8" fill="#ff7761" stroke="none"/>
+      <path d="M80 174L13 166M82 183L33 199" fill="none" stroke="#fff6ca" stroke-width="5"/>
+      <ellipse cx="107" cy="178" rx="25" ry="20" fill="#fff4d0" stroke="none"/>
+      <path d="M128 171Q118 191 98 179" fill="none" stroke-width="6"/>
+      <g transform="rotate(-9 92 69)">
+        <rect x="51" y="40" width="81" height="54" rx="24" fill="#152143" stroke-width="7"/>
+        <rect x="61" y="49" width="61" height="36" rx="16" fill="url(#glass)" stroke="none"/>
+        <path d="M68 66Q70 54 86 54H99" fill="none" stroke="#e7ffff" stroke-width="6"/>
+      </g>
+    </g>
+  </defs>
+  <g stroke="#151b3a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="128" cy="131" r="119" fill="#269dff"/>
+    <circle cx="128" cy="131" r="110" fill="#39d0ff" stroke="white" stroke-width="7"/>
+    <ellipse cx="128" cy="216" rx="66" ry="24" fill="#ff3448"/>
+    <circle cx="128" cy="231" r="17" fill="#ffdf2c" stroke-width="6"/>
+    <path d="M31 98Q13 41 24 17Q40 9 91 49Q128 34 165 49Q216 9 232 17Q243 41 225 98L244 140 232 140 249 170 228 170 233 186Q206 218 128 223Q50 218 23 186L28 170 7 170 24 140 12 140Z" fill="url(#fur)"/>
+    <path d="M108 181Q128 174 148 181Q147 207 128 207Q109 207 108 181" fill="#742441" stroke-width="5"/>
+    <ellipse cx="128" cy="198" rx="12" ry="7" fill="#ff827e" stroke="none"/>
+    <use xlink:href="#side"/>
+    <use xlink:href="#side" transform="translate(256 0) scale(-1 1)"/>
+    <path d="M116 166Q128 160 140 166Q138 174 128 177Q118 174 116 166Z" fill="#ff8177" stroke-width="5"/>
+  </g>
+</svg>
