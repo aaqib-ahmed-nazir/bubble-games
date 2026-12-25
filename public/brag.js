@@ -162,5 +162,21 @@ const Brag = (() => {
     if (!dare || dare.id !== id || !me) return "";
     return me.score >= dare.target ? "You got the W! " + dare.target + " is history." : dare.target + " still stands. Run it back?";
   }
-  return { show, button, picture, clean, link, offer, verdict };
+  // Your best at each game stays on this device. The first go sets the bar.
+  const bestKey = "bubble-best-v1";
+  function best(game, me) {
+    let all = {};
+    try {
+      all = JSON.parse(localStorage.getItem(bestKey) || "{}") || {};
+    } catch {}
+    const old = Object.hasOwn(all, game) ? all[game] : null;
+    const had = Number.isFinite(old?.score);
+    if (!(me.score > (had ? old.score : 0))) return had ? "Your best: " + String(old.note).slice(0, 40) : "";
+    all[game] = { score: me.score, note: me.note };
+    try {
+      localStorage.setItem(bestKey, JSON.stringify(all));
+    } catch {}
+    return had ? "New personal best! 🔥" : "";
+  }
+  return { show, button, picture, clean, link, offer, verdict, best };
 })();

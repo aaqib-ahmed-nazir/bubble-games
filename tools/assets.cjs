@@ -29,6 +29,7 @@ const scripts = [
   "app",
   "catalog",
   "brag",
+  "daily",
   "hype",
   "invite",
   "ops-maps",

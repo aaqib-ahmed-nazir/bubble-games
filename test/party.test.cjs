@@ -5,6 +5,7 @@ const { EventEmitter } = require("node:events");
 const { attachRoom } = require("../room.cjs");
 const Racer = require("../public/driver.js");
 const Catalog = require("../public/catalog.js");
+const Daily = require("../public/daily.js");
 const { published } = require("../tools/assets.cjs");
 
 // A socket pair without a network, so every check is about the rules.
@@ -171,6 +172,18 @@ test("the quiz bank has one right answer and three different wrong ones", () => 
   }
 });
 
+test("everyone gets the same daily course, a new one each day, and bad links are ignored", () => {
+  const roll = (day) => Array.from({ length: 40 }, Daily.dice(day));
+  assert.deepEqual(roll(7), roll(7));
+  assert.notDeepEqual(roll(7), roll(8));
+  assert.ok(roll(7).every((n) => n >= 0 && n < 1));
+  assert.equal(Daily.number(new Date(2026, 11, 26, 0, 1)), 1);
+  assert.equal(Daily.number(new Date(2026, 11, 26, 23, 59)), 1);
+  assert.equal(Daily.number(new Date(2027, 0, 1, 12)), 7);
+  assert.equal(Daily.number(new Date(2001, 0, 1)), 1);
+  assert.deepEqual(Daily.read("?flap=3.14"), { day: 3, score: 14 });
+  for (const bad of ["", "3", "3.", ".4", "3.99999", "3.1.4", "-1.4", "<b>.4", "3.4 "]) assert.equal(Daily.read("?flap=" + encodeURIComponent(bad)), null, bad);
+});
 test("a dare link holds a known game and a score and nothing else gets through", () => {
   assert.deepEqual(Catalog.dare("?dare=snow.28"), { id: "snow", target: 28 });
   for (const bad of ["", "snow", "snow.", "snow.-1", "snow.1e9", "snow.999999", "kart.5", "__proto__.5", "constructor.3", "<b>.4", "snow.4.5", " snow.4"])

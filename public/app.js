@@ -669,6 +669,7 @@ function pauseRace() {
 }
 function host() {
   $("loading").remove();
+  parent.awake?.();
   if (directPlay) TouchPlay.setup();
   else if (window.HostedConnection && !window.RTCPeerConnection) {
     $("joinHint").textContent = "This browser can’t connect phones.";
@@ -779,10 +780,11 @@ function host() {
       location.pathname + (query.size ? "?" + query : ""),
     );
   }
-  Brag.offer(location.search, (id) => {
+  const begin = (id) => {
     if (players.size) Party.play(id);
     else keyboard(true, () => Party.play(id));
-  });
+  };
+  Brag.offer(location.search, begin) || Daily.offer(location.search, () => begin("daily"));
   if (invited && !$("modal").open) {
     modal(
       '<div id="invited"></div><h2>You’re in the squad!</h2><p>Finish one game and you and your friend both unlock the Bestie hearts. They’re not for sale.</p><button class="gold" id="ok">Bet. Let’s go</button>',

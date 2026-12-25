@@ -1573,6 +1573,20 @@ body.handheld #hubApp:not([hidden]) + #hubTrailer {
   margin: 0;
   white-space: nowrap;
 }
+.tile[data-game="daily"]::after {
+  content: "TODAY";
+  position: absolute;
+  top: 0.5em;
+  right: 0.5em;
+  padding: 0.2em 0.55em;
+  border-radius: 1em;
+  background: #d81f63;
+  font: 0.85em Title;
+}
+/* On a phone the scores need the corner that the round buttons sit in. */
+body.handheld:has(.resultCard:not([hidden])) nav {
+  display: none;
+}
 /* Sharing the W */
 #nextRow .bragButton,
 .padShow .bragButton {

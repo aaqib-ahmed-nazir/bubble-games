@@ -4,6 +4,11 @@ Party.add("flap", (G) => {
   const S = Stage.open({ sky: "#8fdcff", fog: [44, 90], fov: 32, reach: 19, sunAt: [-9, 18, 14], sun: 2.3, fill: 1.85, ground: "#bfe8a8" });
   S.sky("#2f9df0", "#d9f6ff");
   S.cam(0, 6, 27, 0, 6, 0);
+  // The daily run deals the same posts to everyone and gives one life.
+  const roll = G.daily ? Daily.dice(G.daily) : Math.random;
+  let over = 0,
+    waiting = !!G.daily,
+    hint = false;
   const n = G.cast.length,
     TOP = 11.6,
     SPACE = 9.5,
@@ -61,17 +66,17 @@ Party.add("flap", (G) => {
     // The first gates are wide. Later ones are tighter, and some slide.
     q.x = 17 + made * SPACE;
     q.gap = Math.max(4.1, 5.6 - made * 0.05);
-    mid = clamp(mid + (Math.random() - 0.5) * 8, 1 + q.gap / 2, TOP - 0.6 - q.gap / 2);
+    mid = clamp(mid + (roll() - 0.5) * 8, 1 + q.gap / 2, TOP - 0.6 - q.gap / 2);
     if (!made) mid = 5.6;
     q.mid = q.at = mid;
-    q.sway = made > 16 && Math.random() < 0.5 ? 1.1 : 0;
+    q.sway = made > 16 && roll() < 0.5 ? 1.1 : 0;
     q.seen.clear();
     made++;
   }
   gates.forEach(place);
-  function layout(dt, t) {
+  function layout(dt) {
     for (const q of gates) {
-      q.at = clamp(q.mid + Math.sin(t * 1.5 + q.x) * q.sway, 0.6 + q.gap / 2, TOP - q.gap / 2);
+      q.at = clamp(q.mid + Math.sin(pos * 0.2 + q.x) * q.sway, 0.6 + q.gap / 2, TOP - q.gap / 2);
       q.g.position.x = q.x - pos;
       q.low.position.y = q.at - q.gap / 2;
       q.high.position.y = q.at + q.gap / 2;
@@ -114,7 +119,7 @@ Party.add("flap", (G) => {
     p.bubble.position.copy(p.body.position);
   }
   function crash(p) {
-    p.out = 1.7;
+    p.out = G.daily ? Infinity : 1.7;
     p.vy = 0;
     p.run = 0;
     S.burst(p.x, p.y, p.z, { n: 16, color: ["#ffffff", p.color], speed: 5, size: 0.26, gravity: 5 });
@@ -127,21 +132,33 @@ Party.add("flap", (G) => {
   // Touching a post, or about to.
   const inPost = (q, p, by = 0) => Math.abs(q.x - pos - p.x) < WIDE + 0.45 + by && (p.y - 0.7 < q.at - q.gap / 2 || p.y + 0.7 > q.at + q.gap / 2);
   const live = (p) =>
-    G.view(p, { l: "button", a: "FLAP", live: "🪶 " + p.score + (p.run >= 5 ? " · double!" : ""), glow: p.run >= 5, mood: p.out ? "#8fdcff" : undefined });
-  layout(0, 0);
+    G.view(p, { l: "button", a: "FLAP", live: "🪶 " + p.score + (p.run >= 5 && !G.daily ? " · double!" : ""), glow: p.run >= 5 && !G.daily, mood: p.out ? "#8fdcff" : undefined });
+  layout(0);
   return {
-    seconds: 60,
-    unit: (p) => p.score + (p.score === 1 ? " point" : " points"),
+    seconds: G.daily ? 900 : 60,
+    clock: !G.daily,
+    chips: !G.daily || n > 1,
+    banner: G.daily ? () => "🪶 " + Math.max(...G.cast.map((p) => p.score)) : undefined,
+    unit: (p) => (G.daily ? Daily.posts(p.score) : p.score + (p.score === 1 ? " point" : " points")),
     keys: ["Tap Space to flap", "Every gap scores. Five in a row and they count double", "Crash and a bubble carries you for a bit"],
     idle(dt, t) {
-      layout(dt * 0.4, t);
+      layout(dt * 0.4);
       for (const p of G.cast) pose(p, dt, t, false);
     },
     pads: () => G.cast.forEach(live),
     play(dt, t) {
+      // With one life, nothing falls until the first tap.
+      if (waiting) {
+        this.idle(dt, t);
+        hint = !G.cast.some((p) => p.tap("a"));
+        if (hint) return;
+        waiting = false;
+        for (const p of G.cast) Object.assign(p, { vy: 8.8, wing: 1 });
+        G.sfx.throw();
+      }
       speed = Math.min(9, speed + dt * 0.055);
       pos += speed * dt;
-      layout(dt, t);
+      layout(dt);
       for (const q of gates) if (q.x - pos < -19) place(q);
       for (const p of G.cast) {
         p.safe -= dt;
@@ -190,16 +207,17 @@ Party.add("flap", (G) => {
             q.seen.add(p.id);
             if (p.out) continue;
             p.run++;
-            const worth = p.run > 5 ? 2 : 1;
+            const worth = p.run > 5 && !G.daily ? 2 : 1;
             G.score(p, worth, p.bot ? null : { x: p.x, y: p.y + 1.7, z: p.z });
             if (p.bot) continue;
-            p.run > 5 ? G.sfx.ding() : G.sfx.coin();
-            if (p.run === 5) S.float("Double points!", p.x, p.y + 3, p.z, "#8ff2ff", 48);
+            (G.daily ? p.run % 5 === 0 : p.run > 5) ? G.sfx.ding() : G.sfx.coin();
+            if (p.run === 5 && !G.daily) S.float("Double points!", p.x, p.y + 3, p.z, "#8ff2ff", 48);
           }
         }
         pose(p, dt, t, true);
         live(p);
       }
+      if (G.daily && G.cast.every((p) => p.out) && (over += dt) > 0.9) G.done();
     },
     bot(p) {
       if (p.out) return;
@@ -216,6 +234,7 @@ Party.add("flap", (G) => {
       if (p.y < aim && p.vy < 1.5) p.hit("a");
     },
     draw() {
+      if (hint) Stage.text("Tap to start", Stage.W / 2, 700, 84, "#ffdf17");
       // Names stay on people. Eight tags would hide the gaps.
       for (const p of G.cast) if (!p.bot) Stage.tag(p, p.x, p.y + 1.75, p.z);
     },

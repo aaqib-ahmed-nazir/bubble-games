@@ -35,6 +35,70 @@
       border: 0;
       transform-origin: 0 0;
     }
+    @font-face {
+      font-family: Title;
+      src: url(title.woff2);
+    }
+    /* Something to look at from the first moment, and time to turn the phone. */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      color: #fff;
+      font: 34px Title, sans-serif;
+      background: radial-gradient(ellipse at 50% 35%, #246ed8, #102451);
+      transition: opacity 0.25s;
+    }
+    #splash img {
+      width: 120px;
+      height: 120px;
+      animation: hop 0.45s infinite alternate;
+    }
+    #splash p {
+      margin: 0;
+      font-size: 19px;
+      display: none;
+      align-items: center;
+      gap: 14px;
+    }
+    #splash i {
+      width: 20px;
+      height: 36px;
+      box-sizing: border-box;
+      border: 3px solid #ffdf17;
+      border-radius: 6px;
+      animation: turn 1.6s infinite;
+    }
+    @media (orientation: portrait) {
+      #splash p {
+        display: flex;
+      }
+    }
+    @keyframes hop {
+      to {
+        transform: translateY(-12px);
+      }
+    }
+    @keyframes turn {
+      25% {
+        transform: none;
+      }
+      65%,
+      100% {
+        transform: rotate(90deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #splash img,
+      #splash i {
+        animation: none;
+      }
+    }
     #notch {
       position: fixed;
       visibility: hidden;
@@ -44,6 +108,11 @@
   </style>
   <body>
     <div id="notch"></div>
+    <div id="splash" role="status">
+      <img src="/favicon.svg" alt="" />
+      Bubble Games
+      <p><i></i>Turn your phone sideways</p>
+    </div>
     <script src="/turn.js"></script>
   </body>
 </html>

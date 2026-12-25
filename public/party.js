@@ -18,6 +18,8 @@ const Party = (() => {
     roundId = "",
     asked = false,
     lastPlayed = "",
+    daily = 0,
+    fresh = false,
     decor = "";
   const votes = new Map();
   const tunes = {
@@ -177,6 +179,7 @@ const Party = (() => {
     entry.sentView = "";
     entry.lastL = "";
     if (mode === "hub") {
+      if (pid !== "keys" && sel === "daily") sel = "snow";
       Den.sync(humans().map(padOf));
       hubViews();
       Stage.sfx.pop(4);
@@ -271,8 +274,11 @@ const Party = (() => {
           : { l: "hub", cap: false, sel, note: "Vote for a game or dress up" },
       );
   }
+  // The shelf starts with today's challenge. Phones at a TV pick from the rest.
+  const about = (which) => (which === "daily" ? Daily.info : Catalog.get(which));
+  const shelf = () => (captain() ? Catalog.games : [Daily.info, ...Catalog.games]);
   function select(next) {
-    if (!Catalog.get(next)) return;
+    if (!about(next)) return;
     sel = next;
     paintHub();
     hubViews();
@@ -303,15 +309,15 @@ const Party = (() => {
   function paintHub() {
     if (!$("deck")) return;
     if (!$("deck").children.length)
-      for (const g of Catalog.games) {
+      for (const g of [Daily.info, ...Catalog.games]) {
         const b = document.createElement("button");
         b.className = "tile";
         b.dataset.game = g.id;
         b.style.setProperty("--tone", g.color);
         b.innerHTML = '<img alt="" loading="lazy"><span></span><em></em>';
-        b.querySelector("img").src = "/cover-" + g.id + ".webp";
+        b.querySelector("img").src = "/cover-" + (g.id === "daily" ? "flap" : g.id) + ".webp";
         b.querySelector("span").textContent = g.name;
-        b.onclick = () => (sel === g.id ? play(g.id) : select(g.id));
+        b.onclick = () => (sel === g.id || (g.id === "daily" && captain()) ? play(g.id) : select(g.id));
         $("deck").append(b);
       }
     for (const b of $("deck").children) {
@@ -329,7 +335,7 @@ const Party = (() => {
         }),
       );
     }
-    const g = Catalog.get(sel);
+    const g = about(sel);
     $("pickName").textContent = g.name;
     $("pickKind").textContent = g.icon + " " + g.kind;
     $("pickLine").textContent = g.line;
@@ -520,7 +526,7 @@ const Party = (() => {
     const cap = (directPlay && Catalog.get(id)?.solo) || 8;
     // Team games need two even sides, even with computers switched off.
     const even = Catalog.get(id)?.teams ? Math.max(opts.fill ? 6 : 2, list.length + (list.length % 2)) : 0;
-    const want = Math.min(cap, Math.max(list.length, opts.fill, even, Catalog.get(id)?.least || 0));
+    const want = daily ? list.length : Math.min(cap, Math.max(list.length, opts.fill, even, Catalog.get(id)?.least || 0));
     const hats = season() === "xmas" ? [1, 3, 4] : season() === "party" ? [2, 5, 6] : season() === "spooky" ? [10, 9, 0] : [0, 3, 7];
     for (let s = 0; s < 8 && list.length < want; s++)
       if (!taken.has(s))
@@ -559,8 +565,10 @@ const Party = (() => {
     play(id);
   }
   function play(next, byPhone) {
+    const again = next === "daily" && mode === "results";
+    daily = 0;
     if (next === "kart") return night ? kartRound() : kartFromHub(byPhone);
-    if (!makers[next]) return;
+    if (!makers[next] && next !== "daily") return;
     // Someone this computer knows starts at once. Others pick a name first.
     if (!players.size && Garage.wallet().saved) {
       seatMe();
@@ -571,8 +579,12 @@ const Party = (() => {
     closeModal();
     Stage.halt();
     Stage.sfx.duck(1);
+    const info = about(next);
+    if (next === "daily") {
+      daily = Daily.number();
+      next = "flap";
+    }
     id = lastPlayed = next;
-    const info = Catalog.get(next);
     mode = "intro";
     currentGame = next;
     phase = "race";
@@ -585,6 +597,7 @@ const Party = (() => {
     $("stage").hidden = $("overlay").hidden = $("pause").hidden = false;
     G = {
       cast,
+      daily,
       pick: info.picks && Object.fromEntries(Object.entries(info.picks).map(([k, list]) => [k, night ? Hype.pick(list).id : chosen(info, k).id])),
       get level() {
         return easy ? 0 : opts.level;
@@ -638,6 +651,11 @@ const Party = (() => {
         });
       }
     timer = 40;
+    // Another go at the daily starts straight away.
+    if (again) {
+      count();
+      timer = 1;
+    }
     Stage.run(frame);
   }
   function bigNumber(t, fade = 0) {
@@ -844,6 +862,7 @@ const Party = (() => {
   }
   const prizes = [12, 9, 7, 5, 5, 4, 4, 4],
     pointsFor = [10, 7, 5, 4, 3, 2, 1, 1];
+  const nth = (n) => n + (["", "st", "nd", "rd"][n] || "th");
   let board = [],
     finale = false;
   function results() {
@@ -869,6 +888,8 @@ const Party = (() => {
     }
     finale = !!night && night.at >= night.list.length;
     if (humans().length) Invite.finished();
+    const mine = board.find((p) => p.id === "keys");
+    fresh = !!mine && (daily ? Daily.finished(daily, mine.score) : id !== "kart" && Brag.best(id + (G.pick?.mode ? "-" + G.pick.mode : ""), mine));
     broadcast();
     podiumScene(board);
     resultCard();
@@ -878,10 +899,12 @@ const Party = (() => {
     const winners = board.filter((p) => p.rank === 1);
     if (humans().length > 1 && board[0].id === captain()) setTimeout(howl, 700);
     else if (board[0].slot === 0) setTimeout(() => meow(true), 700);
-    setTimeout(() => mode === "results" && Stage.sfx.say(winners.every((p) => p.bot) ? "cooked" : Hype.pick(["aura", "cinema", "w"])), 1100);
+    setTimeout(() => mode === "results" && Stage.sfx.say(winners.every((p) => p.bot) || (daily && !fresh) ? "cooked" : Hype.pick(["aura", "cinema", "w"])), 1100);
     for (const p of board)
-      if (p.id === "keys") Garage.earn(p.name, roundId, prizes[p.rank - 1], p.rank === 1);
+      if (p.id === "keys" && prize(p)) Garage.earn(p.name, roundId, prize(p), p.rank === 1 && !daily);
   }
+  // On the daily, a treat for every post.
+  const prize = (p) => (daily ? Math.min(12, p.score) : prizes[p.rank - 1]);
   const standings = () => [...night.points.values()].sort((a, b) => b.total - a.total);
   function resultCard() {
     $("chips").hidden = $("clockFace").hidden = $("pause").hidden = true;
@@ -896,9 +919,11 @@ const Party = (() => {
       ? finale
         ? night.theme.icon + " " + night.theme.name + " champion"
         : "After round " + night.at + " of " + night.list.length
-      : Catalog.get(id).icon + " " + Catalog.get(id).name;
+      : daily
+        ? Daily.info.icon + " " + Daily.info.name + " #" + daily
+        : Catalog.get(id).icon + " " + Catalog.get(id).name;
     c.querySelector("h2").textContent = drawn.length > 1 ? "It's a tie!" : champ.name + (finale ? " wins the night!" : " wins!");
-    c.querySelector(".quip").textContent = drawn.length > 1 ? "Both locked in. Run it back?" : finale || Math.random() < 0.5 ? "All hail " + Hype.title(champ.slot) + "!" : champ.quip || "Certified W";
+    c.querySelector(".quip").textContent = drawn.length > 1 ? "Too close to call. Run it back?" : finale || Math.random() < 0.5 ? "All hail " + Hype.title(champ.slot) + "!" : champ.quip || "Certified W";
     const running = night && !finale;
     for (const [i, p] of table.entries()) {
       const row = document.createElement("div");
@@ -927,21 +952,30 @@ const Party = (() => {
       $("nextRow").append(b);
     }
     const me = board.find((p) => p.id === "keys");
-    const verdict = !night && Brag.verdict(id, me);
+    // Playing alone, the card is about you, not about which computer won.
+    if (me && !night && humans().length === 1) {
+      if (daily) {
+        c.querySelector("h2").textContent = Daily.posts(me.score);
+        c.querySelector(".quip").textContent = Hype.quip(fresh ? 1 : 8, 8, me.score);
+        $("tally").hidden = true;
+      } else if (me.rank > 1) c.querySelector(".quip").textContent = "You came " + nth(me.rank) + ". " + me.quip;
+      else c.querySelector("h2").textContent = drawn.length > 1 ? "You tied for first!" : "You win!";
+    }
+    const verdict = !night && (daily ? me && Daily.line(fresh, daily) : Brag.verdict(id, me) || fresh);
     if (verdict) {
       const p = document.createElement("p");
       p.className = "verdict";
       p.textContent = verdict;
       $("tally").before(p);
     }
-    const share = me && Brag.button(me.name, bragOf(me));
+    const share = me && (daily ? Daily.button() : Brag.button(me.name, bragOf(me)));
     if (share) $("nextRow").append(share);
     keepButton();
   }
   // What a player may brag about: this round, or the whole night at the end.
   function bragOf(p) {
     const place = finale ? standings().findIndex((q) => q.id === p.id) + 1 : p.rank;
-    if (id === "kart") return null;
+    if (id === "kart" || daily) return null;
     return { id, slot: p.slot, look: p.look, rank: place, score: p.score, note: p.note, champ: finale && place === 1 };
   }
   // Fish won before choosing a name would be lost when the page closes.
@@ -954,14 +988,14 @@ const Party = (() => {
     $("nextRow").append(b);
   }
   function nextLabels() {
-    if (!night) return ["Play again", "All games"];
+    if (!night) return [daily ? "Try again" : "Play again", "All games"];
     if (finale) return ["Another night", "All games"];
     return ["Next: " + Catalog.get(night.list[night.at]).name, "End the night"];
   }
   function resultPick(n) {
     if (mode !== "results" || n > 1) return;
     if (n === 1) return hub();
-    if (!night) return play(id);
+    if (!night) return play(daily ? "daily" : id);
     if (finale) return startNight(night.theme.id);
     play(night.list[night.at]);
   }
@@ -976,9 +1010,9 @@ const Party = (() => {
         key: roundId,
         rank: place,
         first: r?.rank === 1,
-        title: !r ? "You're in next!" : place === 1 ? (finale ? "Champion of the night!" : "You won!") : "You came " + place + (["", "st", "nd", "rd"][place] || "th"),
+        title: !r ? "You're in next!" : place === 1 ? (finale ? "Champion of the night!" : "You won!") : "You came " + nth(place),
         note: r ? r.note + (night ? " · " + (night.points.get(p.id)?.total ?? 0) + " night points" : "") : "Next game starts soon",
-        prize: r ? prizes[r.rank - 1] : 0,
+        prize: r ? prize(r) : 0,
         quip: r?.quip || "",
         o: p.id === cap ? nextLabels() : [],
         brag: r ? bragOf(r) : null,
@@ -1198,10 +1232,10 @@ const Party = (() => {
     }
     const kb = players.get("keys");
     if (mode === "hub" && down && !kb) {
-      const i = Catalog.games.findIndex((g) => g.id === sel);
+      const list = shelf(),
+        i = list.findIndex((g) => g.id === sel);
       if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
-        const n = Catalog.games.length;
-        return select(Catalog.games[(i + (e.code === "ArrowRight" ? 1 : n - 1)) % n].id);
+        return select(list.at((i + (e.code === "ArrowRight" ? 1 : -1)) % list.length).id);
       }
       if (e.code === "Enter" && e.target === document.body) return play(sel);
     }
@@ -1280,7 +1314,7 @@ const Party = (() => {
     $("folks").hidden = directPlay;
     $("folks").onclick = () => people(pauseMenu);
     $("resume").onclick = resume;
-    $("restart").onclick = () => play(id);
+    $("restart").onclick = () => play(daily ? "daily" : id);
     $("exit").onclick = hub;
   }
   function resume() {
@@ -1290,7 +1324,7 @@ const Party = (() => {
     phase = "race";
     broadcast();
     Stage.sfx.level();
-    const info = Catalog.get(id);
+    const info = daily ? Daily.info : Catalog.get(id);
     for (const p of cast) view(p.id, mode === "intro" && !ready.has(p.id) ? { l: "ready", t: token, title: info.icon + " " + info.name, how: info.how } : p.want);
     Stage.run(frame);
   }
@@ -1336,6 +1370,8 @@ const Party = (() => {
   }
   function setup() {
     Stage.mount();
+    // The quickest way in for somebody alone on a phone, once a day.
+    if (directPlay && !Daily.played()) sel = "daily";
     if ($("touchDock")) {
       Pad.mount($("touchDock"), (m) => handle({ ...m, id: "keys" }), 0);
       Pad.hide();

@@ -13,6 +13,7 @@
   src: url(body.woff2);
 }
 @font-face {
+  /* Font Awesome, cut down to the few icons in use. */
   font-family: Icon;
   src: url(icons.woff2);
 }

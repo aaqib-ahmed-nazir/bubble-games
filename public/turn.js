@@ -28,6 +28,18 @@
   frame.title = "Bubble Games";
   frame.allow = "autoplay; fullscreen; screen-wake-lock";
   frame.src = "/?" + query;
+  // The game says when it is up. An upright phone gets a moment to read the hint.
+  const splash = document.getElementById("splash"),
+    opened = performance.now();
+  window.awake = () => {
+    const wait = innerHeight > innerWidth ? Math.max(0, 1500 - (performance.now() - opened)) : 0;
+    setTimeout(() => {
+      splash.style.opacity = 0;
+      splash.style.pointerEvents = "none";
+      setTimeout(() => splash.remove(), 300);
+    }, wait);
+  };
+  setTimeout(window.awake, 15000);
   let typing = false;
   const iphone = navigator.standalone !== undefined && short <= 500;
   // Saved to the Home Screen, an iPhone reports a page shorter than its screen
