@@ -1,5 +1,5 @@
 {
-  "name": "bubble-kart",
+  "name": "bubble-games",
   "private": true,
   "version": "1.0.0",
   "main": "server.cjs",
@@ -16,7 +16,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "Bubble Kart • A family party racing game with phone controllers for 1–8 players.",
+  "description": "Bubble Games • Twelve family party games with phones as controllers, for 1–8 players.",
   "dependencies": {
     "@fontsource/lilita-one": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",

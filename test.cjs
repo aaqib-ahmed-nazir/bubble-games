@@ -918,7 +918,7 @@ test("a Beat Bubble link carries a valid millisecond target, without the driver 
   );
   assert.equal(
     url.href,
-    "https://bubble-kart.vercel.app/?challenge=b.7.1.0.1.0.20328",
+    "https://bubble-game-night.vercel.app/?challenge=b.7.1.0.1.0.20328",
   );
   assert.deepEqual(G.fromURL(url.search), {
     mode: "chase",
@@ -1235,6 +1235,26 @@ test("earned treats buy a kart exactly once, survive reloads and stay separate f
   assert.equal(G.wallet().balance, 34);
   assert.equal(JSON.stringify([...storage]), previous);
   assert.equal(load().wallet().kit, 3);
+});
+test("party treats pay once per round and clothes are bought once", () => {
+  const { load } = mockGarage(),
+    G = load();
+  G.selectProfile("Milo", 0, true);
+  G.earn("Milo", "round-0001", 12, true);
+  G.earn("Milo", "round-0001", 12, true);
+  assert.equal(G.wallet().balance, 12);
+  // Free clothes need no treats, the rest need enough of them.
+  assert.ok(G.wearPiece("hat", 1));
+  assert.equal(G.wearPiece("hat", 3), false);
+  assert.equal(G.wearPiece("hat", 13, true), false);
+  assert.ok(G.wearPiece("hat", 3, true));
+  assert.equal(G.wallet().balance, 2);
+  assert.ok(G.wearPiece("hat", 0) && G.wearPiece("hat", 3));
+  assert.equal(G.wallet().balance, 2);
+  for (const bad of [["hat", 99], ["hat", -1], ["hat", "1"], ["shoes", 1], ["__proto__", 1]])
+    assert.equal(G.wearPiece(bad[0], bad[1], true), false);
+  assert.deepEqual([...load().outfit("Milo")], [3, 0, 0, 0]);
+  assert.equal(load().wallet().balance, 2);
 });
 test("new and legacy racer profiles bound malformed prices, duplicate ownership and kart IDs", () => {
   const { load, storage } = mockGarage();

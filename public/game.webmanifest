@@ -1,7 +1,7 @@
 {
-  "name": "Bubble Kart",
-  "short_name": "Bubble Kart",
-  "description": "Party racing for up to eight drivers on one screen.",
+  "name": "Bubble Games",
+  "short_name": "Bubble Games",
+  "description": "Twelve family party games with phones as controllers.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

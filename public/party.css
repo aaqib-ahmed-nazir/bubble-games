@@ -1,0 +1,1396 @@
+/* Bubble Games: hub, scoreboards and party controllers */
+#stage,
+#overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+}
+#overlay {
+  touch-action: none;
+}
+body[data-scene="hub"] #overlay {
+  pointer-events: none;
+}
+#hub {
+  font-size: min(1.02vw, 1.8vh);
+  pointer-events: none;
+  background: linear-gradient(90deg, #120c3a73, transparent 34%),
+    linear-gradient(0deg, #120c3ad9, transparent 42%);
+}
+#hub > * {
+  pointer-events: auto;
+}
+#hub .hubLogo {
+  position: absolute;
+  left: 3.2em;
+  top: 1.9em;
+  font-size: 6.3em;
+  margin: 0;
+  left: 0.55em;
+  top: 0.42em;
+  pointer-events: none;
+}
+.hubLogo span + span {
+  font-size: 1em;
+}
+#hubJoin {
+  position: absolute;
+  left: 3.4em;
+  top: 17.8em;
+  width: 25.5em;
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  padding: 0.85em;
+}
+#hubQr {
+  width: 9.4em;
+  border-radius: 0.7em;
+}
+#hubJoin h2 {
+  font-size: 1.9em;
+}
+#hubJoin p {
+  font-size: 0.98em;
+}
+#hubJoin strong {
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+#hubMini {
+  position: absolute;
+  left: 3.4em;
+  top: 30.6em;
+  display: flex;
+  gap: 0.7em;
+}
+#hubMini button,
+#toHub {
+  background: #0d2354e0;
+  color: #fff;
+  border: 2px solid #ffffffb5;
+  border-radius: 2em;
+  padding: 0.5em 1em;
+  font-size: 1em;
+}
+#toHub {
+  position: absolute;
+  left: 2.6vw;
+  top: 4vh;
+  font-size: clamp(13px, 1.24vw, 24px);
+  z-index: 2;
+}
+body.handheld #toHub {
+  top: max(1vh, env(safe-area-inset-top));
+  font-size: 12px;
+}
+#shelf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.3em;
+}
+#pickBar {
+  display: flex;
+  align-items: center;
+  gap: 1.3em;
+  padding: 0 3.4em;
+  color: #fff;
+  margin-bottom: 0.4em;
+}
+#pickBar > div {
+  flex: 1;
+}
+#pickBar h2 {
+  font-size: 3em;
+  text-shadow: 0 0.06em #0c1945;
+}
+#pickBar p {
+  color: #e6ecff;
+  font-size: 1.22em;
+  margin: 0.15em 0 0;
+}
+#pickBar small {
+  font-size: 1em;
+}
+#hubHint {
+  background: #0d2354c9;
+  border-radius: 2em;
+  padding: 0.5em 1em;
+  font-size: 1em;
+}
+#pickBar button {
+  font: 1.9em Title;
+  border-radius: 0.8em;
+  padding: 0.55em 1.1em;
+  border: 0.1em solid var(--ink);
+  white-space: nowrap;
+}
+#pickBar button i {
+  font-size: 0.7em;
+}
+#nightPick {
+  background: linear-gradient(#ff7ab8, #f0348b);
+  color: #fff;
+  box-shadow:
+    inset 0 0.115em #ffb9da,
+    inset 0 -0.14em #c51d6d,
+    0 0.15em #102451;
+}
+#playPick {
+  font-size: 2.3em !important;
+}
+#deck {
+  display: flex;
+  gap: 0.75em;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.9em 3.4em 0.7em;
+}
+#deck::-webkit-scrollbar {
+  display: none;
+}
+.tile {
+  position: relative;
+  flex: 0 0 11.9em;
+  padding: 0;
+  border-radius: 1em;
+  overflow: hidden;
+  background: var(--tone);
+  color: #fff;
+  border: 0.22em solid #ffffffd9;
+  box-shadow: 0 0.3em #0b1740;
+}
+.tile img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/10;
+  object-fit: cover;
+  background: linear-gradient(135deg, var(--tone), #101d45);
+}
+.tile span {
+  display: block;
+  font: 1.06em Title;
+  padding: 0.34em 0.2em 0.42em;
+  white-space: nowrap;
+}
+.tile[aria-pressed="true"] {
+  border-color: var(--gold);
+  transform: translateY(-0.55em) scale(1.07);
+  z-index: 1;
+  box-shadow:
+    0 0.3em #0b1740,
+    0 0 1.6em #ffdb22a6;
+}
+.tile em {
+  position: absolute;
+  top: 0.35em;
+  left: 0.35em;
+  display: flex;
+  gap: 0.2em;
+}
+.tile em i {
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  border: 0.16em solid #fff;
+}
+body[data-scene="play"] #roster,
+#home[hidden] ~ #game:not([hidden]) ~ #roster {
+  display: none;
+}
+body[data-scene="hub"] #roster {
+  top: 13vh;
+  font-size: clamp(11px, 0.95vw, 20px);
+}
+/* In-game HUD */
+#clockFace {
+  position: fixed;
+  left: 50%;
+  top: 1.6vh;
+  transform: translateX(-50%);
+  min-width: 2.2em;
+  text-align: center;
+  font: min(3.4vw, 6vh) Title;
+  color: #fff;
+  background: #0d2354e8;
+  border: 0.08em solid #ffffffd9;
+  border-radius: 0.5em;
+  padding: 0.05em 0.45em 0.1em;
+  box-shadow: 0 0.12em #08153a;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#clockFace:empty {
+  display: none;
+}
+#clockFace.hurry {
+  color: var(--gold);
+  background: #b3203e;
+}
+#chips {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 1.6vh;
+  display: flex;
+  justify-content: center;
+  gap: min(0.9vw, 14px);
+  font-size: min(1.15vw, 2.05vh);
+  pointer-events: none;
+}
+#chips > div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-width: 8.6em;
+  background: #0d2354e6;
+  color: #fff;
+  border: 0.17em solid var(--paint);
+  border-radius: 1.1em;
+  padding: 0.12em 0.85em 0.12em 0.15em;
+  box-shadow: 0 0.25em #08153aa6;
+}
+#chips canvas {
+  width: 3.1em;
+  height: 3.1em;
+  margin: -0.75em 0 0;
+}
+#chips span {
+  font-size: 0.86em;
+  max-width: 6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#chips b {
+  margin-left: auto;
+  font-size: 1.62em;
+  color: var(--gold);
+}
+#chips[data-n="7"],
+#chips[data-n="8"] {
+  font-size: min(1.02vw, 2.05vh);
+}
+#partyCard {
+  position: fixed;
+  font-size: min(1.12vw, 1.95vh);
+}
+.introCard {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 58em;
+  max-width: 94vw;
+  display: flex;
+  gap: 1.8em;
+  padding: 1.4em;
+  align-items: center;
+}
+.introCard img {
+  width: 25em;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 1.1em;
+}
+.introCard > div {
+  flex: 1;
+}
+.introCard small,
+.resultCard small {
+  color: #d9367f;
+  font-size: 1em;
+}
+.introCard h2 {
+  font-size: 2.9em;
+}
+.introCard p {
+  font-size: 1.15em;
+}
+.introCard ol {
+  margin: 0.7em 0 1em;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+  display: grid;
+  gap: 0.5em;
+}
+.introCard li {
+  counter-increment: step;
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  font-size: 1.12em;
+}
+.introCard li:before {
+  content: counter(step);
+  font: 1.1em Title;
+  background: var(--gold);
+  min-width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+#readyRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-bottom: 0.8em;
+}
+#readyRow div {
+  font-size: 0.8em;
+  text-align: center;
+  opacity: 0.55;
+  max-width: 5.4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#readyRow div.ok {
+  opacity: 1;
+  color: #04774d;
+}
+#readyRow canvas {
+  display: block;
+  width: 4em;
+  height: 4em;
+  margin: auto;
+}
+.resultCard {
+  right: 3.2vw;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 31em;
+  padding: 1.4em;
+}
+.resultCard h2 {
+  font-size: 2.5em;
+  margin: 0.05em 0 0.35em;
+}
+#tally {
+  display: grid;
+  gap: 0.34em;
+}
+#tally div {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  background: #eef4ff;
+  border-left: 0.5em solid var(--paint);
+  border-radius: 0.7em;
+  padding: 0.12em 0.8em 0.12em 0.5em;
+  animation: slideIn 0.35s backwards;
+}
+@keyframes slideIn {
+  from {
+    transform: translateX(2em);
+    opacity: 0;
+  }
+}
+#tally i {
+  font: 1.35em Title;
+  min-width: 1.4em;
+  text-align: center;
+}
+#tally canvas {
+  width: 2.7em;
+  height: 2.7em;
+}
+#tally span {
+  flex: 1;
+  font-size: 1.12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#tally b {
+  font-size: 1.16em;
+  text-align: right;
+}
+#tally em {
+  display: block;
+  font: 0.62em Body;
+  color: #52648a;
+}
+#nextRow {
+  display: grid;
+  gap: 0.5em;
+  margin-top: 1em;
+}
+#nextRow button {
+  font-size: 1.15em;
+  padding: 0.6em;
+  border-radius: 0.8em;
+  background: #e8f2ff;
+}
+#nextRow .gold {
+  background: linear-gradient(#ffe946, #ffbf06);
+  font-size: 1.5em;
+}
+#modal .optRow {
+  display: flex;
+  justify-content: space-between;
+}
+#nights {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6em;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+#modal:has(#nights) {
+  width: min(640px, 94vw);
+}
+.nightCard {
+  display: flex !important;
+  gap: 0.7em;
+  align-items: center;
+  text-align: left;
+  margin: 0 !important;
+}
+.nightCard i {
+  font: 2em Body;
+}
+.nightCard span {
+  font: 1.1em Title;
+}
+.nightCard small {
+  display: block;
+  font: 0.72em Body;
+  color: #52648a;
+  letter-spacing: 0;
+}
+/* Phone controllers */
+#padRoot,
+#touchDock {
+  position: fixed;
+  inset: 0;
+  color: #fff;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  font-size: clamp(14px, 4.4vmin, 26px);
+  z-index: 3;
+}
+#padRoot {
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 50% -20%, #ffffff30, transparent 60%),
+    linear-gradient(#2a3f8f, #141f52);
+  padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  box-shadow: inset 0 0 0 0.5em var(--mood, transparent);
+}
+.padBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  height: 2.2em;
+  flex: none;
+}
+.padWho {
+  background: var(--paint, #0d2354);
+  border-radius: 2em;
+  padding: 0.2em 0.9em;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.padLive {
+  font: 1.25em Title;
+  color: var(--gold);
+}
+.padBar button {
+  background: #ffffff24;
+  color: #fff;
+  border-radius: 2em;
+  padding: 0.25em 0.9em;
+}
+.padBody {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4vmin;
+}
+.padZone {
+  position: relative;
+  flex: 1.15;
+  align-self: stretch;
+  border-radius: 1.6em;
+  background: #ffffff12;
+  touch-action: none;
+}
+.padZone small {
+  position: absolute;
+  bottom: 0.8em;
+  width: 100%;
+  text-align: center;
+  color: #ffffff80;
+}
+.padZone.live small {
+  opacity: 0;
+}
+.padRing {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(42vmin, 11em);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #0b1743a8;
+  border: 0.24em solid #ffffff59;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.padNub {
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff, #c6d4f5);
+  box-shadow: 0 0.35em #0a143a;
+}
+.padBtn {
+  flex: 1;
+  max-width: 48vmin;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #fff;
+  font: 1.6em Title;
+  border: 0.16em solid #ffffffc9;
+  touch-action: none;
+  transition: none;
+}
+.padBtn:hover {
+  transform: none;
+}
+.red {
+  background: radial-gradient(circle at 38% 26%, #ff8f8a, #ee2f45 62%);
+  box-shadow: 0 0.4em #8e1230;
+}
+.blue {
+  background: radial-gradient(circle at 38% 26%, #8fd6ff, #1c83e8 62%);
+  box-shadow: 0 0.4em #0b3f86;
+}
+.green {
+  background: radial-gradient(circle at 38% 26%, #9df0ae, #12a75f 62%);
+  box-shadow: 0 0.4em #075c33;
+}
+.padBtn.down {
+  transform: translateY(0.3em) scale(0.97);
+  box-shadow: 0 0.08em #0008;
+  filter: brightness(1.2);
+}
+.padBtn.glow {
+  animation: glow 0.5s infinite alternate;
+}
+@keyframes glow {
+  to {
+    filter: brightness(1.35);
+    box-shadow:
+      0 0.4em #8e1230,
+      0 0 1em #ffdb22;
+  }
+}
+.padKeys {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3vmin;
+  height: 100%;
+}
+.padKeys .padBtn {
+  max-width: 44vmin;
+}
+.padKeys .small {
+  max-width: 30vmin;
+  font-size: 1.15em;
+  align-self: flex-end;
+  margin-bottom: 4vmin;
+}
+.huge {
+  max-width: none;
+  align-self: stretch;
+  aspect-ratio: auto;
+  border-radius: 1.2em;
+  font-size: 2.6em;
+  background: radial-gradient(circle at 50% 20%, #ff8f8a, #ee2f45 75%);
+  box-shadow: 0 0.25em #8e1230;
+}
+.padMid {
+  flex: 1;
+  display: grid;
+  gap: 0.7em;
+  text-align: center;
+}
+.padMid p {
+  color: #d9e2ff;
+}
+.padWide,
+.padTool {
+  border-radius: 0.8em;
+  padding: 0.7em 0.9em;
+  background: #ffffff26;
+  color: #fff;
+  font: 1.05em Title;
+}
+.gold.padWide,
+.padShelf .gold,
+.padShow .gold,
+.padHow .gold {
+  color: var(--ink);
+  background: linear-gradient(#ffe946, #ffbf06);
+  font: 1.15em Title;
+}
+.pad-hub .padBtn {
+  max-width: 34vmin;
+}
+.padShelf {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: #14205af7;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+}
+.padShelf h3,
+.padShow h3,
+.padHow h3,
+.padAsk {
+  font: 1.5em Title;
+  margin: 0;
+  text-align: center;
+}
+.padGrid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 0.6em;
+}
+.padGame {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0.8em;
+  border: 0.2em solid #ffffff66;
+  color: #fff;
+  background: #0b1743;
+  touch-action: pan-y;
+}
+.padGame img {
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  display: block;
+}
+.padGame span {
+  font: 0.86em Title;
+  display: block;
+  padding: 0.3em;
+}
+.padGame[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: 0 0 0.9em #ffdb2299;
+}
+.padShelf footer,
+.padShow footer {
+  display: flex;
+  gap: 0.6em;
+  justify-content: center;
+}
+.padShelf footer button {
+  flex: 1;
+}
+.padShow,
+.padHow {
+  margin: auto;
+  text-align: center;
+  display: grid;
+  gap: 0.6em;
+  max-width: 30em;
+}
+.padShow p {
+  color: #e3eaff;
+  font-size: 1em;
+}
+.padIcon {
+  font-size: 3.4em;
+  line-height: 1;
+}
+.padPrize {
+  color: var(--gold);
+}
+.padHow ol {
+  text-align: left;
+  margin: 0;
+  padding-left: 1.4em;
+  line-height: 1.5;
+}
+.padReady {
+  font-size: 1.9em !important;
+  padding: 0.7em 1.6em;
+}
+.padReady:disabled {
+  background: linear-gradient(#8ff0b0, #2fc473);
+}
+.padTrack {
+  position: relative;
+  flex: 2.1;
+  align-self: stretch;
+  border-radius: 1.4em;
+  background:
+    radial-gradient(#ffffff2e 1.5px, transparent 2px) 0 0/22px 22px,
+    #ffffff14;
+  border: 0.16em dashed #ffffff4d;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: #ffffffa8;
+}
+.padTrack b {
+  font-size: 1.8em;
+}
+.padTrack small {
+  color: inherit;
+  letter-spacing: 0;
+}
+.padDot {
+  position: absolute;
+  width: 3.4em;
+  height: 3.4em;
+  margin: -1.7em;
+  border-radius: 50%;
+  background: #ffffff66;
+  opacity: 0;
+  pointer-events: none;
+}
+.padTrack.live .padDot {
+  opacity: 1;
+}
+.padArrow {
+  position: absolute;
+  left: 50%;
+  bottom: 3.6em;
+  width: 0.8em;
+  height: 46%;
+  margin-left: -0.4em;
+  border-radius: 1em;
+  background: linear-gradient(var(--gold), #ffdb2200);
+  transform-origin: 50% 100%;
+}
+.padBall {
+  position: absolute;
+  left: 50%;
+  bottom: 2.1em;
+  width: 3.4em;
+  height: 3.4em;
+  margin-left: -1.7em;
+  border-radius: 50%;
+  border: 0.2em solid #fff;
+  box-shadow: inset -0.4em -0.4em 0.6em #0004, inset 0.4em 0.4em 0.6em #fff9;
+}
+.padLaunch small {
+  position: absolute;
+  bottom: 0.4em;
+  width: 100%;
+}
+.pad-choice .padBody {
+  flex-direction: column;
+  gap: 0.6em;
+}
+.padAsk {
+  font-size: 1.12em;
+}
+.padChoices {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6em;
+}
+.padChoices[data-n="1"] {
+  grid-template-columns: 1fr;
+}
+.padChoices[data-n="6"],
+.padChoices[data-n="5"] {
+  grid-template-columns: repeat(3, 1fr);
+}
+.padChoices[data-n="7"],
+.padChoices[data-n="8"] {
+  grid-template-columns: repeat(4, 1fr);
+}
+.padChoice {
+  border-radius: 0.8em;
+  color: #fff;
+  font: 1.25em Title;
+  padding: 0.3em;
+  box-shadow: inset 0 -0.25em #0003;
+}
+.padChoice:disabled {
+  opacity: 0.35;
+}
+.padChoice.mine {
+  opacity: 1;
+  outline: 0.2em solid #fff;
+}
+.c0 {
+  background: #e8354a;
+}
+.c1 {
+  background: #1f8fff;
+}
+.c2 {
+  background: #e58a00;
+}
+.c3 {
+  background: #12a75f;
+}
+.c4 {
+  background: #8a5cff;
+}
+.c5 {
+  background: #e0408f;
+}
+.padEasel {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  gap: 0.6em;
+  justify-content: center;
+}
+.padPaper {
+  height: 100%;
+  max-width: calc(100% - 8.4em);
+  aspect-ratio: 4/3;
+  object-fit: contain;
+  border-radius: 0.6em;
+  background: #fff;
+  touch-action: none;
+}
+.padInks {
+  display: grid;
+  grid-template-columns: repeat(2, 3em);
+  gap: 0.35em;
+  align-content: center;
+}
+.padInk {
+  height: 2.3em;
+  border-radius: 0.6em;
+  border: 0.18em solid #ffffff80;
+}
+.padInk[aria-pressed="true"] {
+  border-color: var(--gold);
+  transform: scale(1.12);
+}
+.padInks .padTool {
+  grid-column: span 2;
+  padding: 0.4em;
+}
+@media (orientation: portrait) {
+  .padBody {
+    flex-direction: column-reverse;
+    justify-content: center;
+  }
+  .pad-hub .padBody {
+    flex-direction: column;
+  }
+  .padZone,
+  .padTrack {
+    width: 100%;
+    flex: 1.4;
+  }
+  .padBtn {
+    flex: none;
+    width: 42vmin;
+  }
+  .padKeys {
+    flex: none;
+    height: auto;
+    justify-content: center;
+    width: 100%;
+  }
+  .huge {
+    width: 100%;
+    flex: 1;
+  }
+  .padEasel {
+    flex-direction: column;
+    height: auto;
+  }
+  .padPaper {
+    width: 100%;
+    height: auto;
+    max-width: none;
+  }
+  .padInks {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .padInks .padTool {
+    grid-column: span 2;
+  }
+  .padMid {
+    flex: none;
+    width: 100%;
+  }
+}
+/* One phone, no TV. Held sideways, the controls float over the picture */
+@media (orientation: landscape) {
+  #touchDock {
+    pointer-events: none;
+    padding: 0 max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  #touchDock .padBar,
+  #touchDock .padShow {
+    display: none;
+  }
+  #touchDock .padBody {
+    flex: none;
+    height: 46vh;
+    align-items: flex-end;
+  }
+  #touchDock .padBody > * {
+    pointer-events: auto;
+  }
+  #touchDock .padZone {
+    background: none;
+    flex: 0 0 42%;
+  }
+  #touchDock .padZone small {
+    display: none;
+  }
+  #touchDock .padRing {
+    opacity: 0.6;
+  }
+  #touchDock .padBtn {
+    max-width: 27vmin;
+    font-size: 1.05em;
+    opacity: 0.88;
+  }
+  #touchDock .padKeys {
+    align-items: flex-end;
+  }
+  #touchDock.pad-aim .padTrack {
+    display: none;
+  }
+  #touchDock.pad-aim .padBody {
+    pointer-events: none;
+    display: none;
+  }
+  #touchDock .padTrack {
+    background: none;
+    border: 0;
+  }
+  #touchDock.pad-launch .padArrow,
+  #touchDock.pad-launch .padBall,
+  #touchDock.pad-launch small {
+    display: none;
+  }
+  /* Tapping the picture works too, so this one stays out of the way. */
+  #touchDock .huge {
+    flex: none;
+    width: 30vmin;
+    height: auto;
+    margin-left: auto;
+    align-self: flex-end;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    font-size: 1em;
+    opacity: 0.9;
+  }
+  #touchDock .padChoices {
+    height: 100%;
+    flex: 1;
+  }
+  #touchDock.pad-choice .padBody {
+    height: 34vh;
+  }
+  #touchDock .padAsk {
+    display: none;
+  }
+  #touchDock.pad-launch .padBody {
+    height: 78vh;
+  }
+  #touchDock .padChoices[data-n="4"] {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #touchDock.pad-choice .padBody:has([data-n="4"]) {
+    height: 23vh;
+  }
+  body.handheld #partyCard {
+    font-size: min(1.5vw, 3.1vh);
+  }
+}
+/* Held upright, it becomes a handheld console: picture on top, pad below */
+#touchDock {
+  display: flex;
+  flex-direction: column;
+}
+#touchDock[hidden] {
+  display: none;
+}
+body.handheld.upright #stage,
+body.handheld.upright #overlay {
+  top: var(--picTop);
+  height: var(--pic);
+}
+html:has(body.upright),
+body.handheld.upright {
+  background: #1b2663;
+}
+body.handheld.upright[data-scene="play"] nav {
+  top: calc(8px + env(safe-area-inset-top));
+  right: 12px;
+}
+body.handheld.upright #touchDock {
+  top: calc(var(--picTop) + var(--pic));
+  background: linear-gradient(#2a3f8f, #141f52);
+  padding: 48px 14px max(14px, env(safe-area-inset-bottom));
+  box-shadow: inset 0 0 0 6px var(--mood, transparent);
+  font-size: clamp(14px, 4.4vw, 24px);
+}
+body.handheld.upright #touchDock .padBar {
+  display: none;
+}
+body.handheld.upright #clockFace {
+  top: calc(8px + env(safe-area-inset-top));
+  left: 14px;
+  transform: none;
+  font-size: 26px;
+}
+body.handheld.upright #chips {
+  top: calc(var(--picTop) + var(--pic) + 8px);
+  left: 0;
+  right: 0;
+  bottom: auto;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11px;
+  z-index: 4;
+}
+body.handheld.upright #chips[data-n="7"],
+body.handheld.upright #chips[data-n="8"] {
+  font-size: 7.5px;
+  gap: 3px;
+}
+body.handheld.upright[data-scene="hub"] #hub {
+  background: linear-gradient(#120c3a80, transparent 20%);
+  font-size: 15px;
+}
+body.handheld.upright #hub .hubLogo {
+  font-size: 40px;
+  left: 16px;
+  top: calc(10px + env(safe-area-inset-top));
+}
+body.handheld.upright nav #garageButton {
+  font-size: 0;
+  gap: 0;
+}
+body.handheld.upright nav #garageButton i {
+  font-size: 17px;
+}
+body.handheld.upright #hubMini {
+  top: calc(var(--pic) - 46px);
+  left: 12px;
+  right: 12px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+body.handheld.upright #shelf {
+  top: var(--pic);
+  bottom: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(#2b2473, #171046);
+  border-top: 3px solid #ffffff4d;
+  border-radius: 20px 20px 0 0;
+  padding: 14px 12px max(20px, env(safe-area-inset-bottom));
+}
+body.handheld.upright #pickBar {
+  padding: 0;
+  margin: 0 0 12px;
+}
+body.handheld.upright #pickBar > div,
+body.handheld.upright #playPick {
+  display: none;
+}
+body.handheld.upright #nightPick {
+  flex: 1;
+  font-size: 21px;
+}
+body.handheld.upright #deck {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 0;
+  overflow: visible;
+  font-size: 15px;
+}
+body.handheld.upright .tile {
+  border-width: 3px;
+  border-radius: 16px;
+  transform: none;
+}
+body.handheld.upright .tile[aria-pressed="true"] {
+  border-color: #ffffffd9;
+  box-shadow: 0 0.3em #0b1740;
+}
+body.handheld.upright .tile:active {
+  transform: scale(0.96);
+}
+body.handheld.upright .tile:first-child {
+  grid-column: span 2;
+}
+body.handheld.upright .tile:first-child img {
+  aspect-ratio: 2.1;
+}
+body.handheld.upright #partyCard {
+  top: calc(var(--picTop) + var(--pic) + 12px);
+  left: 12px;
+  right: 12px;
+  bottom: auto;
+  width: auto;
+  max-width: none;
+  max-height: calc(100% - var(--picTop) - var(--pic) - 24px);
+  overflow-y: auto;
+  transform: none;
+  font-size: 13.5px;
+}
+body.handheld.upright .introCard img {
+  display: none;
+}
+body.handheld #chips {
+  bottom: auto;
+  top: 1.4vh;
+  justify-content: flex-start;
+  left: 1vw;
+  font-size: 9px;
+  flex-direction: column;
+  gap: 4px;
+  right: auto;
+}
+body.handheld #chips > div {
+  min-width: 0;
+}
+body.handheld #chips span {
+  display: none;
+}
+body.handheld #hub {
+  font-size: min(1.5vw, 2.6vh);
+}
+body.handheld #pickBar p,
+body.handheld #hubHint {
+  display: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  #hub,
+  body.handheld #hub {
+    font-size: min(2vw, 1.5vh);
+  }
+  #pickBar {
+    flex-wrap: wrap;
+    padding: 0 1.4em;
+  }
+  #pickBar > div {
+    flex-basis: 100%;
+  }
+  #hubHint {
+    display: none;
+  }
+  #pickBar button {
+    flex: 1;
+  }
+  #hubMini {
+    font-size: 1.3em;
+    top: 26em;
+    left: 1.2em;
+  }
+  body:not(.handheld) #hubMini {
+    top: 29em;
+  }
+  #deck {
+    font-size: 1.5em;
+    padding: 0.9em 1em 0.7em;
+  }
+  .introCard {
+    flex-direction: column;
+    width: 92vw;
+    font-size: min(3vw, 1.7vh);
+  }
+  .introCard img {
+    width: 60%;
+  }
+  .resultCard {
+    left: 4vw;
+    right: 4vw;
+    width: auto;
+    top: auto;
+    bottom: 2vh;
+    transform: none;
+    font-size: min(3vw, 1.5vh);
+  }
+}
+/* Dressing room */
+#wardrobe {
+  width: min(960px, 96vw);
+  height: min(620px, 94vh);
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  font-size: clamp(12px, 2.4vmin, 17px);
+}
+#wardrobe[open] {
+  display: grid;
+  grid-template: auto 1fr / 40% 1fr;
+}
+#wardrobe header {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.7em 1em;
+  border-bottom: 2px solid #dce7f8;
+}
+#wardrobe header h2 {
+  flex: 1;
+  text-align: left;
+  font-size: 1.7em;
+}
+#wardrobe button {
+  margin: 0;
+  width: auto;
+}
+#purse {
+  font-size: 1.3em;
+  color: #b25a00;
+}
+#mirror {
+  position: relative;
+  min-height: 0;
+  background: radial-gradient(circle at 50% 40%, #aee6ff, #5aa9f2 75%);
+}
+#mirror canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#mirrorName {
+  position: absolute;
+  bottom: 0.7em;
+  left: 0.7em;
+  right: 0.7em;
+  text-align: center;
+  color: #fff;
+  background: #0d2354a6;
+  border-radius: 1em;
+  padding: 0.3em;
+}
+#wardrobe section {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.8em;
+  gap: 0.7em;
+}
+#rails {
+  display: flex;
+  gap: 0.4em;
+}
+#rails button {
+  flex: 1;
+  padding: 0.55em 0.2em;
+}
+#rails button[aria-pressed="true"] {
+  background: #14479e;
+  color: #fff;
+}
+#hangers {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.4em, 1fr));
+  align-content: start;
+  gap: 0.5em;
+}
+#hangers button {
+  text-align: left;
+  border: 0.16em solid transparent;
+  padding: 0.6em 0.7em;
+  font: 1em Title;
+}
+#hangers small {
+  display: block;
+  font: 0.8em Body;
+  color: #4b6595;
+  letter-spacing: 0;
+}
+#hangers .locked small {
+  color: #b25a00;
+}
+#hangers button[aria-pressed="true"] {
+  border-color: #f0a800;
+  background: #fff4c9;
+}
+#wardrobe footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+#tagName {
+  font: 1.3em Title;
+}
+#wearIt {
+  font-size: 1.15em;
+}
+#wearIt:disabled {
+  filter: grayscale(0.7);
+}
+@media (orientation: portrait) {
+  #wardrobe[open] {
+    grid-template: auto 36% 1fr/1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tally div,
+  .padBtn.glow {
+    animation: none;
+  }
+}
+body[data-scene="hub"] #home[hidden] ~ nav #garageButton {
+  display: flex;
+}
+body[data-scene="hub"] #home[hidden] ~ nav #lockRoom {
+  display: grid;
+}
+body.handheld #home[hidden] ~ nav #lockRoom {
+  display: none;
+}

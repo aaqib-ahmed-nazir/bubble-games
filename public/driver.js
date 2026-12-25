@@ -39,6 +39,82 @@ const Racer = (() => {
     { name: "Royal Purr", cost: 135, desc: "A gilded ride for house royalty." },
   ];
   const kit = (n) => (Number.isInteger(n) && n >= 0 && n < kits.length ? n : 0);
-  return { nickname, key, slot, identity, pick, kits, kit };
+  // Outfits are four small numbers: hat, face, wear and coat. They travel with
+  // the nickname and only ever change how a player looks.
+  const item = (name, cost = 0) => ({ name, cost });
+  const wardrobe = {
+    hat: [
+      item("No hat"),
+      item("Santa hat"),
+      item("Party hat"),
+      item("Bobble beanie", 10),
+      item("Antlers", 15),
+      item("Top hat", 20),
+      item("Flower crown", 20),
+      item("Headphones", 25),
+      item("Chef hat", 25),
+      item("Pirate hat", 30),
+      item("Wizard hat", 40),
+      item("Viking helmet", 45),
+      item("Halo", 55),
+      item("Royal crown", 90),
+    ],
+    face: [
+      item("Bare face"),
+      item("Race goggles"),
+      item("Cool shades"),
+      item("Round specs", 10),
+      item("Red nose", 10),
+      item("Heart glasses", 15),
+      item("Eye patch", 15),
+      item("Moustache", 20),
+      item("Star glasses", 25),
+      item("Monocle", 30),
+    ],
+    wear: [
+      item("Racing scarf"),
+      item("Bow tie"),
+      item("Bell collar", 5),
+      item("Cosy jumper", 15),
+      item("Tutu", 20),
+      item("Backpack", 20),
+      item("Hero cape", 30),
+      item("Angel wings", 50),
+      item("Jet pack", 65),
+    ],
+    coat: [
+      item("Natural"),
+      item("Midnight", 10),
+      item("Snowball", 10),
+      item("Candyfloss", 20),
+      item("Minty", 20),
+      item("Ocean", 25),
+      item("Lava", 35),
+      item("Galaxy", 60),
+      item("Solid gold", 110),
+    ],
+  };
+  const rails = Object.keys(wardrobe);
+  const look = (value) =>
+    rails.map((rail, i) =>
+      Array.isArray(value) &&
+      Number.isInteger(value[i]) &&
+      value[i] >= 0 &&
+      value[i] < wardrobe[rail].length
+        ? value[i]
+        : 0,
+    );
+  return {
+    nickname,
+    key,
+    slot,
+    identity,
+    pick,
+    kits,
+    kit,
+    wardrobe,
+    rails,
+    look,
+  };
 })();
 if (typeof module !== "undefined") module.exports = Racer;

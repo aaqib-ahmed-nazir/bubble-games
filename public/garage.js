@@ -2,6 +2,7 @@
 // Only the name, driver, kart style and a random seat key are needed to join.
 const Garage = (() => {
   const storageKey = "bubble-kart-garage-v1";
+  const dressing = () => typeof Wardrobe !== "undefined" && Wardrobe.open();
   const awardNames = [
     "Ring Leader",
     "Flying Fisher",
@@ -27,7 +28,7 @@ const Garage = (() => {
     Array.from(crypto.getRandomValues(new Uint32Array(3))).join("-");
   const driverId = (value) => (Racer.slot(value) ? value : -1);
   // A LAN address or private preview URL should never leak into a shared link.
-  const home = () => "https://bubble-kart.vercel.app/";
+  const home = () => "https://bubble-game-night.vercel.app/";
   function cleanResult(r) {
     if (
       !r ||
@@ -111,10 +112,18 @@ const Garage = (() => {
       (r, p) => p.stamps.length === tracks.length,
     ],
   ];
+  // Outfit pieces are stored as short tags, like "hat4".
+  const pieces = new Map(
+    Racer.rails.flatMap((rail) =>
+      Racer.wardrobe[rail].map((it, i) => [rail + i, it]),
+    ),
+  );
+  const freePiece = (tag) => pieces.get(tag)?.cost === 0;
   const balance = (p) =>
     p.food +
     p.bonus -
-    p.owned.reduce((total, i) => total + Racer.kits[i].cost, 0);
+    p.owned.reduce((total, i) => total + Racer.kits[i].cost, 0) -
+    p.closet.reduce((total, tag) => total + pieces.get(tag).cost, 0);
   const day = () => Math.floor(Date.now() / 86400000);
   function cleanProfile(p) {
     if (!p || !Racer.identity(p.id) || !Racer.nickname(p.name)) return null;
@@ -136,9 +145,25 @@ const Garage = (() => {
         return true;
       }),
     ];
+    const closet = unique(
+      p.closet,
+      (tag) => pieces.has(tag) && !freePiece(tag),
+      pieces.size,
+    ).filter((tag) => {
+      if (spent + pieces.get(tag).cost > money) return false;
+      spent += pieces.get(tag).cost;
+      return true;
+    });
     return {
       id: p.id,
       owned,
+      closet,
+      look: Racer.look(p.look).map((n, i) => {
+        const tag = Racer.rails[i] + n;
+        return freePiece(tag) || closet.includes(tag) ? n : 0;
+      }),
+      played: count(p.played),
+      firsts: count(p.firsts),
       kit: owned.includes(p.kit) ? p.kit : 0,
       bonus: count(p.bonus),
       daily: count(p.daily),
@@ -323,6 +348,9 @@ const Garage = (() => {
       balance: balance(profile),
       kit: profile.kit,
       owned: profile.owned.slice(),
+      closet: profile.closet.slice(),
+      look: profile.look.slice(),
+      selection: profile.selection,
       name: profile.name,
       saved: profile !== guest,
       medals: profile.medals.slice(),
@@ -339,6 +367,43 @@ const Garage = (() => {
     p.kit = i;
     if (p !== guest && !save()) return false;
     Garage.onEquip?.(p.name, p.kit);
+    return true;
+  }
+  // Party games pay a few treats for every finish. A repeated result from the
+  // TV carries the same key and is only counted once.
+  function earn(name, key, amount, first = false) {
+    if (!Racer.identity(key) || !integer(amount, 0, 60)) return false;
+    const p =
+      load().profiles.find(
+        (q) => q.id === active && Racer.key(name) === Racer.key(q.name),
+      ) || guest;
+    if (p.recent.includes(key)) return false;
+    if (p === guest) guest.name = Racer.nickname(name) || "Guest";
+    p.recent = [...p.recent, key].slice(-24);
+    p.bonus += amount;
+    p.played++;
+    if (first) p.firsts++;
+    if (p !== guest) save();
+    return true;
+  }
+  function outfit(name, remember = true) {
+    const p =
+      remember &&
+      load().profiles.find((q) => Racer.key(q.name) === Racer.key(name));
+    return (p || guest).look.slice();
+  }
+  function wearPiece(rail, i, allowPurchase = false) {
+    const p = preferred() || guest;
+    const at = Racer.rails.indexOf(rail),
+      tag = rail + i;
+    if (at < 0 || !Number.isInteger(i) || !pieces.has(tag)) return false;
+    if (!freePiece(tag) && !p.closet.includes(tag)) {
+      if (!allowPurchase || balance(p) < pieces.get(tag).cost) return false;
+      p.closet.push(tag);
+    }
+    p.look[at] = i;
+    if (p !== guest && !save()) return false;
+    Garage.onLook?.(p.name, p.look.slice());
     return true;
   }
   function rewardText() {
@@ -447,7 +512,7 @@ const Garage = (() => {
     const body = dialog("My garage");
     const p = preferred();
     body.innerHTML =
-      '<div id="savedDrivers"></div><button id="seeKarts"></button><div id="cabinet"></div><form id="profileForm"><input aria-label="Racer nickname" maxlength="12" placeholder="Your nickname" required autocomplete="nickname"><label class="choose">Favourite driver<select></select></label><button class="gold">Create profile</button></form><p id="localNote"></p><div class="garageActions"><button id="guest">Race as guest</button><button id="copyHome">Copy game link</button></div><button id="localPrivacy">Privacy &amp; room safety</button>';
+      '<div id="savedDrivers"></div><button id="seeKarts"></button><button id="seeClothes">Dress up your character</button><div id="cabinet"></div><form id="profileForm"><input aria-label="Racer nickname" maxlength="12" placeholder="Your nickname" required autocomplete="nickname"><label class="choose">Favourite driver<select></select></label><button class="gold">Create profile</button></form><p id="localNote"></p><div class="garageActions"><button id="guest">Race as guest</button><button id="copyHome">Copy game link</button></div><button id="localPrivacy">Privacy &amp; room safety</button>';
     const form = $("profileForm");
     const current = wallet();
     $("seeKarts").innerHTML =
@@ -459,6 +524,7 @@ const Garage = (() => {
       current.balance +
       " ›</strong>";
     $("seeKarts").onclick = () => showStore();
+    $("seeClothes").onclick = dressing;
     if (!p && guest.races) form.querySelector("input").value = guest.name;
     $("localNote").textContent = localOK
       ? "Saved in this browser only. Choose a nickname you’re happy to show on the TV."
@@ -943,6 +1009,9 @@ const Garage = (() => {
     wallet,
     equipment,
     equip,
+    earn,
+    outfit,
+    wearPiece,
     rewardText,
     showCard,
     picture,

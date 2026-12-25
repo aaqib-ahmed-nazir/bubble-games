@@ -1,12 +1,12 @@
 {
-  "name": "Bubble Kart Controller",
+  "name": "Bubble Games Controller",
   "short_name": "Bubble Pad",
-  "description": "Use this phone to join Bubble Kart on the TV.",
+  "description": "Use this phone to join Bubble Games on the TV.",
   "id": "/join",
   "start_url": "/join",
   "scope": "/",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#102451",
   "theme_color": "#102451",
   "categories": [

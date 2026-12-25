@@ -20,7 +20,8 @@ let wakeLock,
   joinPending = false,
   rememberPlayer = false,
   roundKey = "",
-  challengeRun = null;
+  challengeRun = null,
+  currentGame = "kart";
 function setRoomLock(value) {
   locked = value;
   $("lockRoom").setAttribute("aria-pressed", String(locked));
@@ -37,7 +38,9 @@ function setRoomLock(value) {
 async function keepAwake() {
   const active =
     !document.hidden &&
-    (phone ? $("phone").classList.contains("pad") : phase === "race");
+    (phone
+      ? $("phone").classList.contains("pad")
+      : phase === "race" || Party.on());
   if (!active) {
     if (wakeLock) await wakeLock.release().catch(() => {});
     return;
@@ -74,12 +77,18 @@ function tone(freq, duration = 0.12, end = freq, type = "sine") {
   o.start();
   o.stop(t + duration);
 }
+function wakeAudio() {
+  const first = !audio;
+  audio ??= new AudioContext();
+  audio.resume();
+  if (first && !phone) Stage.sfx.wake();
+}
+document.addEventListener("keydown", () => !phone && wakeAudio());
 document.addEventListener(
   "click",
   (e) => {
     if (e.target.closest("button")) {
-      audio ??= new AudioContext();
-      audio.resume();
+      wakeAudio();
       tone(510, 0.09, 740);
     }
   },
@@ -141,6 +150,7 @@ function connect() {
         ? "Room " + m.code + " • Scan or enter the code"
         : "Use your phone on the same Wi-Fi";
       $("qr").hidden = false;
+      Party.joinCard(m);
       broadcast();
     }
     if (m.type === "join") {
@@ -153,7 +163,8 @@ function connect() {
         return;
       }
       players.set(m.id, { ...m, turn: 0, online: true });
-      if (phase !== "lobby") {
+      Party.joined(m.id);
+      if (phase !== "lobby" && currentGame === "kart") {
         const driver = drivers.find((p) => p.id === m.id);
         if (driver) driver.name = m.name;
       }
@@ -181,11 +192,17 @@ function connect() {
           brake: false,
           drift: false,
         });
-        if (phase === "race" && drivers.some((p) => p.id === m.id && !p.done))
+        if (
+          phase === "race" &&
+          currentGame === "kart" &&
+          drivers.some((p) => p.id === m.id && !p.done)
+        )
           pauseRace();
       }
+      Party.left(m.id);
       roster();
     }
+    if (["pad", "pick", "ink", "look"].includes(m.type)) Party.handle(m);
     if (m.type === "input") {
       let p = players.get(m.id);
       if (p) {
@@ -234,6 +251,7 @@ function connect() {
         );
         return;
       }
+      Pad.hide();
       $("phone").innerHTML =
         '<div role="status" class="panel reconnect">Reconnecting… Check that the TV is open and both devices are online.<a href="/join">Try another room</a></div>';
     } else {
@@ -263,9 +281,17 @@ function broadcast() {
         ? []
         : [...players.values()]
             .filter((p) => p.id !== "keys")
-            .map(({ id, name, slot, kit }) => ({ id, name, slot, kit })),
+            .map(({ id, name, slot, kit, look }) => ({
+              id,
+              name,
+              slot,
+              kit,
+              look,
+            })),
     track: tracks[course][0],
     event: gameModes[mode].name,
+    game: currentGame,
+    open: Party.on(),
     keyboard: players.has("keys")
       ? { slot: players.get("keys").slot, name: players.get("keys").name }
       : null,
@@ -345,6 +371,7 @@ function roster() {
     remove.onclick = () => {
       if (p.id === "keys") {
         players.delete("keys");
+        Party.left("keys");
         broadcast();
         roster();
       } else send({ type: "remove", id: p.id });
@@ -447,13 +474,25 @@ function askSeats() {
 }
 const saveLine =
   '<label class="saveProfile"><input type="checkbox" name="remember"> Save my racer on this device</label>';
-function keyboard(auto = false) {
+function kartSetup(o) {
+  mode = o.mode;
+  laps = o.laps;
+  cpu = o.cpu;
+  mirror = false;
+  mischief = true;
+  course = o.course;
+  change(0);
+}
+function keyboard(auto = false, go = start) {
   if (players.size === 8 && !players.has("keys")) return;
   modal(
-    '<form><h2>Keyboard racer</h2><input aria-label="Racer name" placeholder="Your name" maxlength="12" autofocus><label class="choose">Driver<select id="character"></select></label>' +
+    '<form><h2>Who\'s playing?</h2><input aria-label="Racer name" placeholder="Your name" maxlength="12" autofocus><label class="choose">Character<select id="character"></select></label>' +
       saveLine +
-      '<p>↑ Gas • ↓ Brake • ← → Steer<br>Shift to drift • Space for items • E for paw</p><button class="gold">' +
-      (auto ? "Start Race" : "Ready!") +
+      (Party.mode === "kart"
+        ? "<p>↑ Gas • ↓ Brake • ← → Steer<br>Shift to drift • Space for items • E for paw</p>"
+        : "<p>Arrow keys to move • Space for the big button<br>Shift for the second • Mouse to aim</p>") +
+      '<button class="gold">' +
+      (!auto ? "Ready!" : go === start ? "Start Race" : "Let\'s play") +
       '</button></form><button id="cancel">Cancel</button>',
   );
   let input = $("modal").querySelector("input");
@@ -463,9 +502,10 @@ function keyboard(auto = false) {
   input.oninput = () => input.setCustomValidity("");
   chooseCharacter(players.get("keys")?.slot ?? pref?.selection);
   if (directPlay) {
-    input.form.querySelector("h2").textContent = "Choose your racer";
-    input.form.querySelector("p").textContent =
-      "Hold GAS or tap Auto. Slide down while steering to drift. Release for turbo!";
+    if (Party.mode === "kart")
+      input.form.querySelector("p").textContent =
+        "Hold GAS or tap Auto. Slide down while steering to drift. Release for turbo!";
+    else input.form.querySelector("p").remove();
     input.removeAttribute("autofocus");
     input.blur();
   } else input.focus();
@@ -475,6 +515,7 @@ function keyboard(auto = false) {
     remove.textContent = "Remove player";
     remove.onclick = () => {
       players.delete("keys");
+      Party.left("keys");
       broadcast();
       roster();
       closeModal();
@@ -509,14 +550,16 @@ function keyboard(auto = false) {
       id: "keys",
       name: nick,
       kit: Garage.equipment(nick),
+      look: Garage.outfit(nick),
       slot,
       online: true,
       turn: 0,
     });
+    Party.joined("keys");
     broadcast();
     roster();
     closeModal();
-    if (auto) start();
+    if (auto) go();
   };
 }
 function change(n) {
@@ -572,6 +615,7 @@ function start(continueCup = false) {
   playMusic();
 }
 function lobby() {
+  if (Party.night) return Party.hub();
   stopPodium();
   closeModal();
   phase = "lobby";
@@ -599,6 +643,7 @@ function releaseKeyboard() {
     });
 }
 function pauseRace() {
+  if (Party.on()) return Party.pause();
   if (phase !== "race") return;
   cancelAnimationFrame(animation);
   phase = "paused";
@@ -630,7 +675,7 @@ function host() {
     $("url").textContent = "Try Chrome or Safari.";
     $("qr").hidden = true;
   } else connect();
-  $("home").hidden = document.querySelector("nav").hidden = false;
+  document.querySelector("nav").hidden = false;
   restoreSetup();
   if (new URLSearchParams(location.search).has("daily")) {
     mode = "chase";
@@ -653,6 +698,7 @@ function host() {
   $("sound").onclick = () => {
     muted = !muted;
     if (phase === "race") updateMix();
+    Stage.sfx.level();
     $("sound").innerHTML = muted ? "<i>&#xf6a9;</i>" : "<i>&#xf028;</i>";
   };
   $("full").onclick = () =>
@@ -670,6 +716,7 @@ function host() {
     }
   };
   function key(e) {
+    if (Party.on()) return;
     if (phase !== "race") {
       held.clear();
       return;
@@ -705,6 +752,10 @@ function host() {
     if (e.code === "KeyE" && !e.repeat && e.type === "keydown") p.paw = true;
     if (e.code === "Space" && !e.repeat && e.type === "keydown") p.use = true;
   }
+  Party.setup();
+  const query = new URLSearchParams(location.search);
+  if (query.has("daily") || query.has("challenge")) Party.kartMenu();
+  else Party.hub();
   offerChallenge(Garage.fromURL(location.search));
   window.onkeydown = window.onkeyup = key;
   window.onblur = releaseKeyboard;
@@ -753,6 +804,8 @@ if (phone && !manualJoin) {
     localStorage.setItem(driverKey + "-until", String(Date.now() + 86400000));
   } catch {}
 }
+const remembered = () =>
+  joinPending ? rememberPlayer : sessionStorage.rememberRacer === "true";
 function join() {
   send({
     type: "join",
@@ -760,10 +813,8 @@ function join() {
     code: roomCode,
     name: requestedName,
     character: requestedCharacter,
-    kit: Garage.equipment(
-      requestedName,
-      joinPending ? rememberPlayer : sessionStorage.rememberRacer === "true",
-    ),
+    kit: Garage.equipment(requestedName, remembered()),
+    look: Garage.outfit(requestedName, remembered()),
   });
 }
 // Keep browser gestures out of the remote without changing the TV or join form.
@@ -780,7 +831,7 @@ function enterRoom() {
   const count = window.HostedConnection ? 6 : 4;
   $("phone").innerHTML =
     `<form class="panel"><img src="/favicon.svg" class="joinIcon" alt="Bubble">
-    <h2>Bubble Kart</h2><p>Enter the ${count}-character code on the TV.</p>
+    <h2>Bubble Games</h2><p>Enter the ${count}-character code on the TV.</p>
     <input id="room" aria-label="Room code" placeholder="Room code" maxlength="${count}" minlength="${count}" pattern="[A-Za-z0-9]{${count}}" autocapitalize="characters" spellcheck="false" autocomplete="off" required>
     <button class="gold">Find room</button><a href="/?tv">Open the TV lobby</a></form>`;
   $("room").oninput = () => $("room").setCustomValidity("");
@@ -797,13 +848,15 @@ function signup(error = "") {
   me = null;
   joinPending = false;
   setRemoteLock(false);
+  Pad.hide();
+  $("wardrobe")?.close();
   $("phone").hidden = false;
   $("phone").className = "";
   keepAwake();
   $("phone").innerHTML =
-    '<form class="panel signup"><header><img class="joinIcon" src="/favicon.svg" alt="Bubble"><div><h2>Join the race!</h2><a id="roomLink" href="/join" aria-label="Change room"></a></div></header><p role="status" id="error"></p><input id="name" maxlength="12" placeholder="Your nickname" aria-label="Your name" required autocomplete="nickname"><label class="choose">Driver<select id="character"></select></label>' +
+    '<form class="panel signup"><header><img class="joinIcon" src="/favicon.svg" alt="Bubble"><div><h2>Join the party!</h2><a id="roomLink" href="/join" aria-label="Change room"></a></div></header><p role="status" id="error"></p><input id="name" maxlength="12" placeholder="Your nickname" aria-label="Your name" required autocomplete="nickname"><label class="choose">Character<select id="character"></select></label>' +
     saveLine +
-    '<button class="gold" id="joinButton">Join Race</button><footer><span id="seats">Finding the TV…</span><button type="button" id="openGarage">My garage</button></footer></form>';
+    '<button class="gold" id="joinButton">Join in</button><footer><span id="seats">Finding the TV…</span><button type="button" id="openGarage">My garage</button></footer></form>';
   $("roomLink").textContent = "Room " + roomCode + "  ·  Change";
   $("error").textContent = error;
   $("name").value = requestedName;
@@ -890,6 +943,10 @@ function phoneMessage(m) {
     signup(m.error);
     return;
   }
+  if (m.type === "pad") {
+    if (me) partyView(m.v);
+    return;
+  }
   const phases = ["lobby", "race", "paused", "results"];
   if (m.type === "joined") {
     if (
@@ -949,7 +1006,7 @@ function phoneMessage(m) {
           <button id="gas"><strong>2</strong>GAS</button>
         </div>
       </div>
-      <div id="options"><button id="remoteProfile">My garage</button><button id="tilt">Tilt steering</button><button id="center" hidden>Center</button><button id="auto"></button></div>`;
+      <div id="options"><button id="remoteAgain" hidden></button><button id="remoteHub" hidden>All games</button><button id="remoteProfile">My garage</button><button id="tilt">Tilt steering</button><button id="center" hidden>Center</button><button id="auto"></button></div>`;
     touches.clear();
     $("remoteCat").replaceChildren(bubbleIcon(), bubbleIcon(true));
     setupTilt();
@@ -964,6 +1021,8 @@ function phoneMessage(m) {
       transmit();
     };
     $("remoteProfile").onclick = Garage.show;
+    $("remoteAgain").onclick = () => send({ type: "pick", n: 50, t: 0 });
+    $("remoteHub").onclick = () => send({ type: "pick", n: 51, t: 0 });
     $("auto").onclick = () => {
       autoGas = !autoGas;
       toggle();
@@ -1035,6 +1094,8 @@ function phoneMessage(m) {
   if ((m.type === "phase" || m.type === "joined") && phases.includes(m.phase)) {
     const was = phase;
     phase = m.phase;
+    if (m.game === "kart" || !m.game) Pad.hide();
+    $("remoteAgain").hidden = $("remoteHub").hidden = true;
     me.chase = m.event === gameModes.chase.name;
     if (
       (phase === "lobby" && (phase !== was || m.type === "joined")) ||
@@ -1114,6 +1175,26 @@ function phoneMessage(m) {
     $("dash").textContent = m.speed == null ? "" : m.speed + " km/h";
   }
 }
+// The TV chooses a layout for every party game. Kart keeps its own remote.
+function partyView(v) {
+  if (!v || typeof v !== "object") return;
+  if (v.l === "kart") {
+    Pad.hide();
+    const over = phase === "results",
+      idle = phase === "lobby";
+    $("remoteAgain").hidden = !(v.cap === true && (over || idle));
+    $("remoteAgain").textContent = idle
+      ? "Start race"
+      : v.night
+        ? "Next game"
+        : "Race again";
+    $("remoteHub").hidden = !(v.cap === true && (over || idle));
+    return;
+  }
+  Pad.show(v);
+  if (v.l === "result" && v.prize && Racer.identity(v.key))
+    Garage.earn(me.name, v.key, v.prize, v.first === true);
+}
 // Both the phone and direct touchscreen use the same set of action labels.
 function updatePawButton(button, value) {
   const ok =
@@ -1151,6 +1232,26 @@ Garage.onEquip = (name, kit) => {
     }
   }
 };
+Garage.onLook = (name, look) => {
+  if (phone) {
+    if (me && sameName(me.name, name)) send({ type: "look", look });
+  } else if (sameName(players.get("keys")?.name, name))
+    Party.handle({ type: "look", id: "keys", look });
+};
+if (phone && !manualJoin) {
+  Pad.mount($("padRoot"), send);
+  Pad.hide();
+  Pad.onview = (v, bar) => {
+    bar.firstChild.textContent = faces[me.slot] + " " + me.name;
+    bar.style.setProperty("--paint", colors[me.slot]);
+    if (v.l === "hub") {
+      const leave = document.createElement("button");
+      leave.textContent = "Leave";
+      leave.onclick = () => $("quit").click();
+      bar.append(leave);
+    }
+  };
+}
 if (manualJoin) enterRoom();
 else if (phone) {
   // WebKit can still send pinch gestures even with a fixed viewport.
@@ -1209,9 +1310,15 @@ else if (phone) {
   setInterval(() => {
     if (touches.size || autoGas || usingMotion) transmit();
   }, 150);
-  window.onblur = clearPad;
+  window.onblur = () => {
+    clearPad();
+    Pad.release();
+  };
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) clearPad();
+    if (document.hidden) {
+      clearPad();
+      Pad.release();
+    }
   });
   window.oncontextmenu = (e) => e.preventDefault();
 } else host();

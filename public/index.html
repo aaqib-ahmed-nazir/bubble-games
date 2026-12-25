@@ -5,43 +5,43 @@
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
-  <title>Bubble Kart • Party Racing</title>
+  <title>Bubble Games • Family Party Games</title>
   <meta
     name="description"
-    content="Turn your phones into controllers and race with Bubble the cat. Play together on one screen with up to eight drivers."
+    content="Twelve party games on one screen with your phones as controllers. Race, throw, sneak, draw and puzzle with Bubble the cat. Up to eight players."
   />
   <meta name="theme-color" content="#102451" />
-  <meta name="application-name" content="Bubble Kart" />
-  <meta name="apple-mobile-web-app-title" content="Bubble Kart" />
+  <meta name="application-name" content="Bubble Games" />
+  <meta name="apple-mobile-web-app-title" content="Bubble Games" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta
     name="apple-mobile-web-app-status-bar-style"
     content="black-translucent"
   />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Bubble Kart • Family Party Racing" />
+  <meta property="og:title" content="Bubble Games • Phones are the controllers" />
   <meta
     property="og:description"
-    content="Eight racers. One TV. Turn your phones into controllers and chase Bubble to the finish."
+    content="Twelve party games. One TV. Everyone plays with their own phone."
   />
-  <meta property="og:url" content="https://bubble-kart.vercel.app/" />
+  <meta property="og:url" content="https://bubble-game-night.vercel.app/" />
   <meta
     property="og:image"
-    content="https://bubble-kart.vercel.app/cover.png"
+    content="https://bubble-game-night.vercel.app/cover.png"
   />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta
     property="og:image:alt"
-    content="Bubble the ginger cat racing a red kart at Coconut Cove"
+    content="Bubble the ginger cat in a party hat beside the words Bubble Games"
   />
   <meta name="twitter:card" content="summary_large_image" />
   <meta
     name="twitter:image"
-    content="https://bubble-kart.vercel.app/cover.png"
+    content="https://bubble-game-night.vercel.app/cover.png"
   />
-  <link rel="canonical" href="https://bubble-kart.vercel.app/" />
+  <link rel="canonical" href="https://bubble-game-night.vercel.app/" />
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
@@ -55,13 +55,51 @@
   />
   <link rel="preload" href="/bubble.webp" as="image" />
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/party.css" />
   <body>
     <div id="loading" role="status">
       <img src="/favicon.svg" alt="Bubble" />
-      <span>Getting the karts ready…</span>
-      <noscript>Enable JavaScript to play Bubble Kart.</noscript>
+      <span>Waking up Bubble…</span>
+      <noscript>Enable JavaScript to play Bubble Games.</noscript>
     </div>
+    <canvas id="stage" hidden></canvas>
+    <canvas id="overlay" hidden></canvas>
+    <section id="hub" hidden>
+      <div class="logo hubLogo" aria-label="Bubble Games">
+        <span>BUBBLE</span><span>GAMES</span>
+      </div>
+      <div class="panel" id="hubJoin">
+        <img id="hubQr" alt="Join QR code" hidden />
+        <div>
+          <h2>Scan to join</h2>
+          <p id="hubCode">Connecting…</p>
+          <strong id="hubUrl"></strong>
+        </div>
+      </div>
+      <div id="hubMini">
+        <button id="hubKeys">Add keyboard player</button
+        ><button id="hubCpu"></button>
+      </div>
+      <div id="shelf">
+        <div id="pickBar">
+          <div>
+            <small id="pickKind"></small>
+            <h2 id="pickName"></h2>
+            <p id="pickLine"></p>
+          </div>
+          <span id="hubHint"></span>
+          <button id="nightPick"><i>&#xf091;</i> Game Night</button>
+          <button id="playPick" class="gold">Play <i>&#xf054;</i></button>
+        </div>
+        <div id="deck" role="group" aria-label="Games"></div>
+      </div>
+    </section>
+    <div id="chips" hidden></div>
+    <div id="clockFace" hidden></div>
+    <div id="partyCard" hidden></div>
+    <div id="touchDock" hidden></div>
     <main id="home" hidden>
+      <button id="toHub"><i>&#xf053;</i> All games</button>
       <div id="menu">
         <div class="logo" aria-label="Bubble Kart">
           <span>BUBBLE</span><span>KART</span>
@@ -99,7 +137,6 @@
       <button id="phonesOnly" aria-pressed="false">
         <i>&#xf3cd;</i> Phones only <span>OFF</span>
       </button>
-      <div id="roster" hidden></div>
       <div id="course">
         <button id="prev" aria-label="Previous course"><i>&#xf053;</i></button
         ><button id="settings">
@@ -125,7 +162,7 @@
     </section>
     <nav hidden>
       <button id="garageButton" aria-label="My garage" title="My garage">
-        <i>&#xf11b;</i> Garage
+        <i>&#xf11b;</i> My racer
       </button>
       <button
         id="lockRoom"
@@ -140,9 +177,13 @@
       ><button id="full" aria-label="Fullscreen"><i>&#xf065;</i></button
       ><button id="pause" aria-label="Pause" hidden><i>&#xf04c;</i></button>
     </nav>
+    <div id="roster" hidden></div>
     <dialog id="modal"></dialog>
     <script src="/three.min.js"></script>
     <script src="/driver.js"></script>
+    <script src="/catalog.js"></script>
+    <script src="/clay.js"></script>
+    <script src="/critter.js"></script>
     <script src="/game.js"></script>
     <script src="/road.js"></script>
     <script src="/bubble.js"></script>
@@ -158,6 +199,23 @@
     <script src="/menu.js"></script>
     <script src="/garage.js"></script>
     <script src="/touch.js"></script>
+    <script src="/props.js"></script>
+    <script src="/stage.js"></script>
+    <script src="/den.js"></script>
+    <script src="/pad.js"></script>
+    <script src="/wardrobe.js"></script>
+    <script src="/party.js"></script>
+    <script src="/g-ops.js"></script>
+    <script src="/g-snow.js"></script>
+    <script src="/g-bump.js"></script>
+    <script src="/g-vac.js"></script>
+    <script src="/g-shh.js"></script>
+    <script src="/g-roof.js"></script>
+    <script src="/g-stack.js"></script>
+    <script src="/g-pop.js"></script>
+    <script src="/g-find.js"></script>
+    <script src="/g-quiz.js"></script>
+    <script src="/g-draw.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

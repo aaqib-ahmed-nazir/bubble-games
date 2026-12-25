@@ -10,7 +10,7 @@ Describe the affected version, the local or hosted mode, expected behaviour, wha
 
 ## What devices share
 
-- The TV browser runs the simulation. It receives nicknames, chosen characters, kart styles, seat identifiers and inputs. Everyone looking at the TV can see names and results.
+- The TV browser runs the simulation. It receives nicknames, chosen characters, outfits, kart styles, seat identifiers, doodles and inputs. Everyone looking at the TV can see names and results.
 - A local garage profile keeps your progress in browser storage. It can be deleted from **My garage**. Guest play skips saving a garage profile. The controller can still remember its seat to reconnect. The seat record has a 24-hour expiry checked on subsequent visits. Clearing site data also clears the garage.
 - A shared card shows the nickname and result. Challenge links contain game settings and a score target. They do not grant room access. The game has no account server, central leaderboard or real-money purchases. Local scores and cosmetics can be changed by the device owner.
 - The hosted game uses Vercel for hosting and same-site pairing, and Google STUN for network discovery. A direct WebRTC data channel carries game messages when possible. Peers can learn each other's network addresses. When a compatible pair shares a server instance, the connection can fall back to a WebSocket relay. The relay handles game messages in transit. Hosting and networking providers may process connection metadata.
@@ -18,7 +18,7 @@ Describe the affected version, the local or hosted mode, expected behaviour, wha
 
 ## How the code limits access
 
-The shared [room logic](room.cjs) attaches each controller to its seat, validates names and selections, limits input rates and rejects new entrants during a race. The TV controls the phase and the roster. A room lock blocks new seats but allows returning drivers. It does not make the host an impartial authority.
+The shared [room logic](room.cjs) attaches each controller to its seat, validates names and selections, limits input rates and rejects new entrants during a kart race. Party games let late arrivals wait for the next round, unless the room is locked. Party controls, answers and doodles are rebuilt from checked numbers before the TV sees them, and always carry the seat of the phone that sent them. The TV controls the phase and the roster. A room lock blocks new seats but allows returning drivers. It does not make the host an impartial authority.
 
 The hosted [pairing endpoint](lib/pair.cjs) checks site origins and scopes rooms by hostname. It bounds packet sizes, rates and pending offers. It accepts one data-channel media section and rejects audio and video sections. A TV registration uses a random host key and a six-character room code. Regional cache entries have short lifetimes of 110 seconds for a renewed registration, 16 seconds for offers and 20 seconds for answers. This is connection state. No saved garage is stored there.
 

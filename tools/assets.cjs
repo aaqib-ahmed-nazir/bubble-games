@@ -2,8 +2,32 @@
 // by a designer must remain off both the LAN server and the hosted site.
 const numbered = (prefix, extension, count) =>
   Array.from({ length: count }, (_, i) => prefix + i + "." + extension);
+const games = [
+  "ops",
+  "snow",
+  "bump",
+  "vac",
+  "shh",
+  "roof",
+  "stack",
+  "pop",
+  "find",
+  "quiz",
+  "draw",
+];
+const tunes = ["hub", "xmas", "sneak", "puzzle", "ops"];
 const scripts = [
   "app",
+  "catalog",
+  "clay",
+  "critter",
+  "den",
+  "pad",
+  "party",
+  "props",
+  "stage",
+  "wardrobe",
+  ...games.map((g) => "g-" + g),
   "audio",
   "bubble",
   "chase",
@@ -26,6 +50,7 @@ const assets = new Set([
   "index.html",
   "controller.html",
   "style.css",
+  "party.css",
   "game.webmanifest",
   "remote.webmanifest",
   "body.woff2",
@@ -43,6 +68,8 @@ const assets = new Set([
   ...numbered("course", "mp3", 9),
   ...numbered("track", "webp", 9),
   ...numbered("kart", "webp", 6),
+  ...tunes.map((name) => "tune-" + name + ".mp3"),
+  ...["kart", ...games].map((name) => "cover-" + name + ".webp"),
 ]);
 const published = new Set([...assets, "hosted.js", "credits.txt"]);
 module.exports = { assets, published };

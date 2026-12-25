@@ -1,4 +1,4 @@
-# Release Bubble Kart on Vercel
+# Release Bubble Games on Vercel
 
 Vercel serves the TV and phone pages together. The same project runs [the pairing function](../api/pair.js). A static copy of `dist/` alone cannot pair devices. The TV runs the game, so an open TV tab is required for multiplayer.
 

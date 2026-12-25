@@ -2,7 +2,7 @@
 cd "${0:A:h}"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 url="http://localhost:3000"
-if curl -fsS "$url" 2>/dev/null | grep -q 'Bubble Kart'; then
+if curl -fsS "$url" 2>/dev/null | grep -q 'Bubble Games'; then
   open "$url"
   exit
 fi

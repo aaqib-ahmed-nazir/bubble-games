@@ -14,6 +14,7 @@ public/island.webp
 server.cjs
 motion.cjs
 tools/music.py
+tools/party_music.py
 tools/balance.cjs
 tools/icons.cjs
 .env*

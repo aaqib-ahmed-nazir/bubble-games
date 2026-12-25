@@ -1,0 +1,1031 @@
+// The evening's host. It runs the hub, explains each game, keeps score and
+// strings games into a night. The TV decides everything; phones only ask.
+const Party = (() => {
+  const makers = {};
+  const rest = () => ({ x: 0, y: 0, a: false, b: false });
+  let mode = "off",
+    id = "",
+    G = null,
+    spec = null,
+    cast = [],
+    left = 0,
+    timer = 0,
+    shown = -1,
+    token = 1,
+    night = null,
+    sel = "snow",
+    ready = new Set(),
+    roundId = "",
+    asked = false,
+    lastPlayed = "",
+    decor = "";
+  const votes = new Map();
+  let opts = { fill: 4, level: 1, decor: "auto", rounds: 5 };
+  try {
+    const saved = JSON.parse(localStorage.getItem("bubble-games-setup") || "{}");
+    if ([0, 2, 4, 6, 8].includes(saved.fill)) opts.fill = saved.fill;
+    if ([0, 1, 2].includes(saved.level)) opts.level = saved.level;
+    if (["auto", "xmas", "spooky", "party", "cosy"].includes(saved.decor)) opts.decor = saved.decor;
+    if ([3, 5, 7].includes(saved.rounds)) opts.rounds = saved.rounds;
+  } catch {}
+  const keepOpts = () => {
+    try {
+      localStorage.setItem("bubble-games-setup", JSON.stringify(opts));
+    } catch {}
+  };
+  const now = () => performance.now();
+  const add = (name, maker) => (makers[name] = maker);
+  const humans = () => [...players.values()];
+  const captain = () => [...players.values()].find((p) => p.id !== "keys" && p.online)?.id || "";
+  const season = () => Props.season(opts.decor);
+  const levelNames = ["Gentle", "Lively", "Fierce"];
+
+  // ---- controls ----------------------------------------------------------
+  function padOf(entry) {
+    entry.pad ??= rest();
+    entry.taps ??= { a: 0, b: 0 };
+    entry.look ??= [0, 0, 0, 0];
+    entry.color = colors[entry.slot];
+    entry.tap ??= function (k) {
+      if (!this.taps[k]) return false;
+      this.taps[k]--;
+      return true;
+    };
+    return entry;
+  }
+  function press(entry, next) {
+    padOf(entry);
+    for (const k of ["a", "b"]) if (next[k] && !entry.pad[k]) entry.taps[k] = Math.min(3, entry.taps[k] + 1);
+    Object.assign(entry.pad, next);
+  }
+  function handle(m) {
+    const entry = players.get(m.id);
+    if (!entry) return;
+    if (m.type === "look") {
+      entry.look = Racer.look(m.look);
+      if (mode === "hub") Den.sync(humans().map(padOf));
+      return;
+    }
+    if (m.type === "pad") return press(entry, { x: m.x, y: m.y, a: m.a, b: m.b });
+    if (m.type === "ink") return mode === "play" && spec.ink?.(player(m.id), m);
+    if (m.type !== "pick") return;
+    if (mode === "kart") return kartPick(m);
+    if (mode === "hub") return hubPick(m);
+    if (mode === "intro" && m.n === 1) {
+      ready.add(m.id);
+      Stage.sfx.ding();
+      paintReady();
+    } else if (mode === "play" && m.t === token) spec.pick?.(player(m.id), m.n);
+    else if (mode === "results" && m.id === captain()) resultPick(m.n);
+  }
+  const player = (pid) => cast.find((p) => p.id === pid);
+  // Send a layout once, then trickle small changes so the link stays quiet.
+  function view(pid, v) {
+    const entry = players.get(pid);
+    if (!entry) return;
+    entry.want = v;
+  }
+  function flush(force) {
+    const t = now();
+    for (const p of players.values()) {
+      if (!p.want) continue;
+      const v = p.buzz ? { ...p.want, buzz: p.buzz } : p.want;
+      const body = JSON.stringify(v);
+      if (body === p.sentView) continue;
+      const big = p.want.l !== p.lastL || p.want.t !== p.lastT;
+      if (!big && !force && t - (p.sentAt || 0) < 130) continue;
+      p.buzz = 0;
+      p.sentView = JSON.stringify(p.want);
+      p.sentAt = t;
+      p.lastL = p.want.l;
+      p.lastT = p.want.t;
+      if (p.id === "keys") directPlay && dock(v);
+      else send({ type: "pad", id: p.id, v });
+    }
+  }
+  function dock(v) {
+    if (["hub", "ready", "result"].includes(v.l)) return Pad.hide();
+    if (v.l === "show") v = { ...v, title: String(v.title).replace("TV", "picture"), note: String(v.note).replace("TV", "picture") };
+    Pad.show(v);
+  }
+  const buzz = (p, ms) => {
+    const e = players.get(p.id);
+    if (e) e.buzz = ms;
+  };
+  // Someone joined, came back or changed seats.
+  function joined(pid) {
+    const entry = players.get(pid);
+    if (!entry) return;
+    padOf(entry);
+    entry.sentView = "";
+    entry.lastL = "";
+    if (mode === "hub") {
+      Den.sync(humans().map(padOf));
+      hubViews();
+      Stage.sfx.pop(4);
+    } else if (mode === "kart") kartViews();
+    else if (mode === "results") resultViews();
+    else entry.want = player(pid)?.want || { l: "show", icon: "🍿", title: "Hang tight!", note: "You're in the next round." };
+    flush(true);
+    paintHub();
+  }
+  function left_(pid) {
+    const entry = players.get(pid);
+    if (entry) entry.pad = rest();
+    if (mode === "hub") {
+      Den.sync(humans().map(padOf));
+      votes.delete(pid);
+      hubViews();
+    } else if (mode === "intro") paintReady();
+    paintHub();
+  }
+
+  // ---- hub ---------------------------------------------------------------
+  function hub() {
+    closeModal();
+    stopPodium();
+    Stage.halt();
+    Stage.sfx.duck(1);
+    night = null;
+    mode = "hub";
+    id = "";
+    currentGame = "hub";
+    phase = "lobby";
+    spec = G = null;
+    cast = [];
+    for (const p of players.values()) if (!p.online) players.delete(p.id);
+    document.body.dataset.scene = "hub";
+    $("home").hidden = $("game").hidden = true;
+    $("stage").hidden = $("overlay").hidden = $("hub").hidden = $("help").hidden = false;
+    $("chips").hidden = $("clockFace").hidden = $("partyCard").hidden = $("pause").hidden = true;
+    Pad.hide();
+    decor = season();
+    const S = Den.open(decor);
+    Den.sync(humans().map(padOf));
+    S.draw = Den.draw;
+    stopMusic();
+    Stage.sfx.music(decor === "xmas" ? "tune-xmas" : "tune-hub");
+    broadcast();
+    roster();
+    paintHub();
+    hubViews();
+    Stage.run((dt, t) => {
+      keysDrive(dt);
+      Den.update(dt, t);
+      flush();
+    });
+  }
+  function hubViews() {
+    const cap = captain();
+    for (const p of players.values())
+      view(p.id, { l: "hub", cap: p.id === cap, sel, note: p.id === cap ? "You're the captain. Pick what to play!" : "Vote for a game or dress up" });
+  }
+  function select(next) {
+    if (!Catalog.get(next)) return;
+    sel = next;
+    paintHub();
+    hubViews();
+  }
+  function hubPick(m) {
+    const cap = m.id === captain();
+    if (asked && cap && m.t === token) {
+      const pick = Catalog.nights[m.n];
+      asked = false;
+      if (pick) return startNight(pick.id);
+      closeModal();
+      return hubViews();
+    }
+    if (m.n < Catalog.games.length) {
+      votes.set(m.id, Catalog.games[m.n].id);
+      if (cap) select(Catalog.games[m.n].id);
+      Stage.sfx.pop(m.n % 6);
+      return paintHub();
+    }
+    if (!cap) return;
+    if (m.n === 40) play(sel, true);
+    if (m.n === 41) nightMenu();
+  }
+  function paintHub() {
+    if (!$("deck")) return;
+    if (!$("deck").children.length)
+      for (const g of Catalog.games) {
+        const b = document.createElement("button");
+        b.className = "tile";
+        b.dataset.game = g.id;
+        b.style.setProperty("--tone", g.color);
+        b.innerHTML = '<img alt="" loading="lazy"><span></span><em></em>';
+        b.querySelector("img").src = "/cover-" + g.id + ".webp";
+        b.querySelector("span").textContent = g.name;
+        // The upright phone shelf has no separate Play button.
+        b.onclick = () => (sel === g.id || document.body.classList.contains("upright") ? play(g.id) : select(g.id));
+        $("deck").append(b);
+      }
+    for (const b of $("deck").children) {
+      const on = b.dataset.game === sel;
+      b.setAttribute("aria-pressed", String(on));
+      if (on && mode === "hub") {
+        const d = $("deck");
+        d.scrollTo({ left: b.offsetLeft - d.clientWidth / 2 + b.offsetWidth / 2, behavior: "smooth" });
+      }
+      b.querySelector("em").replaceChildren(
+        ...[...votes].filter(([pid, v]) => v === b.dataset.game && players.has(pid)).map(([pid]) => {
+          const dot = document.createElement("i");
+          dot.style.background = colors[players.get(pid).slot];
+          return dot;
+        }),
+      );
+    }
+    const g = Catalog.get(sel);
+    $("pickName").textContent = g.name;
+    $("pickKind").textContent = g.icon + " " + g.kind;
+    $("pickLine").textContent = g.line;
+    $("hubHint").textContent = players.size
+      ? players.size + (players.size === 1 ? " player" : " players") + " in the house"
+      : directPlay
+        ? "Tap a game to play on this phone"
+        : "Scan to join, or play with this keyboard";
+    $("hubCpu").textContent = opts.fill ? "🤖 Up to " + opts.fill + " players" : "🤖 No computers";
+    $("hubKeys").textContent = directPlay ? "📺 Join a TV" : players.has("keys") ? "Edit keyboard player" : "Add keyboard player";
+  }
+  function joinCard(m) {
+    $("hubQr").src = m.qr;
+    $("hubQr").hidden = false;
+    const at = new URL(m.url);
+    $("hubUrl").textContent = m.hosted ? at.host + "/join" : at.host + at.pathname;
+    $("hubCode").textContent = m.hosted ? "Room " + m.code : "Same Wi-Fi as this screen";
+  }
+  function options() {
+    modal('<h2>Party options</h2><div id="optList"></div><button id="ok" class="gold">Done</button>');
+    const row = (label, value, next) => {
+      const b = document.createElement("button");
+      b.className = "optRow";
+      const s = document.createElement("strong");
+      b.append(label, s);
+      s.textContent = value();
+      b.onclick = () => {
+        next();
+        s.textContent = value();
+        keepOpts();
+      };
+      $("optList").append(b);
+    };
+    const spin = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+    row("Fill the room with computers", () => (opts.fill ? "Up to " + opts.fill : "Off"), () => (opts.fill = spin([0, 2, 4, 6, 8], opts.fill)));
+    row("Computer skill", () => levelNames[opts.level], () => (opts.level = spin([0, 1, 2], opts.level)));
+    const names = { auto: "By date", xmas: "Christmas", cosy: "Cosy", spooky: "Spooky", party: "Birthday" };
+    row("Decorations", () => names[opts.decor], () => (opts.decor = spin(Object.keys(names), opts.decor)));
+    $("ok").onclick = () => {
+      closeModal();
+      if (mode === "hub" && season() !== decor) hub();
+      else paintHub();
+    };
+  }
+  function nightMenu() {
+    modal('<h2>Game Night</h2><p>Play a run of games. Points add up. Someone gets the big fish.</p><div id="nights"></div><button id="roundCount"></button><button id="ok">Back</button>');
+    const order = [...Catalog.nights];
+    if (season() !== "xmas") order.push(order.shift());
+    for (const n of order) {
+      const b = document.createElement("button");
+      b.className = "nightCard";
+      const icon = document.createElement("i");
+      icon.textContent = n.icon;
+      const words = document.createElement("span");
+      const small = document.createElement("small");
+      small.textContent = n.line;
+      words.append(n.name, small);
+      b.append(icon, words);
+      b.onclick = () => startNight(n.id);
+      $("nights").append(b);
+    }
+    const count = () => ($("roundCount").textContent = "Rounds: " + opts.rounds);
+    count();
+    $("roundCount").onclick = () => {
+      opts.rounds = { 3: 5, 5: 7, 7: 3 }[opts.rounds];
+      keepOpts();
+      count();
+    };
+    $("ok").onclick = () => {
+      asked = false;
+      closeModal();
+      hubViews();
+    };
+    asked = true;
+    token++;
+    view(captain(), { l: "choice", t: token, q: "Pick a Game Night", o: [...Catalog.nights.map((n) => n.icon + " " + n.name), "← Back"] });
+  }
+
+  // ---- rounds ------------------------------------------------------------
+  function shuffle(list) {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function startNight(which) {
+    asked = false;
+    if (!players.size) return keyboard(true, () => startNight(which));
+    closeModal();
+    const theme = Catalog.nights.find((n) => n.id === which);
+    const every = Catalog.games.map((g) => g.id);
+    let list = theme.games.length ? [...theme.games] : shuffle(every);
+    const spare = shuffle(every.filter((g) => !list.includes(g)));
+    while (list.length < opts.rounds) list.push(spare.pop());
+    night = { theme, list: list.slice(0, opts.rounds), at: 0, points: new Map() };
+    play(night.list[0]);
+  }
+  // The same computer friends stay for the whole night.
+  function seatCast() {
+    const list = humans().map((p) => ({
+      id: p.id,
+      name: p.name,
+      slot: p.slot,
+      look: Racer.look(p.look),
+      color: colors[p.slot],
+      bot: false,
+    }));
+    const taken = new Set(list.map((p) => p.slot));
+    // Two big boards beat four tiny ones on a phone.
+    const cap = (directPlay && Catalog.get(id)?.solo) || 8;
+    // Team games need two even sides, even with computers switched off.
+    const even = Catalog.get(id)?.teams ? Math.max(opts.fill ? 6 : 2, list.length + (list.length % 2)) : 0;
+    const want = Math.min(cap, Math.max(list.length, opts.fill, even));
+    const hats = season() === "xmas" ? [1, 3, 4] : season() === "party" ? [2, 5, 6] : season() === "spooky" ? [10, 9, 0] : [0, 3, 7];
+    for (let s = 0; s < 8 && list.length < want; s++)
+      if (!taken.has(s))
+        list.push({ id: "cpu" + s, name: characters[s], slot: s, look: [hats[s % 3], 0, s % 2 ? 0 : 1, 0], color: colors[s], bot: true });
+    return list.map((p) => ({
+      ...p,
+      score: 0,
+      pad: rest(),
+      taps: { a: 0, b: 0 },
+      think: 0,
+      tap(k) {
+        const src = p.bot ? this : players.get(p.id) || this;
+        if (!src.taps?.[k]) return false;
+        src.taps[k]--;
+        return true;
+      },
+      // Bots press buttons through the same path as people.
+      hit(k) {
+        this.taps[k] = 1;
+      },
+    }));
+  }
+  function play(next, byPhone) {
+    if (next === "kart") return night ? kartRound() : kartFromHub(byPhone);
+    if (!makers[next]) return;
+    if (!players.size) return keyboard(true, () => play(next));
+    closeModal();
+    Stage.halt();
+    Stage.sfx.duck(1);
+    id = lastPlayed = next;
+    const info = Catalog.get(next);
+    mode = "intro";
+    currentGame = next;
+    phase = "race";
+    roundId = Garage.code();
+    ready = new Set();
+    cast = seatCast();
+    document.body.dataset.scene = "play";
+    $("home").hidden = $("game").hidden = $("hub").hidden = $("help").hidden = true;
+    $("stage").hidden = $("overlay").hidden = $("pause").hidden = false;
+    G = {
+      cast,
+      level: opts.level,
+      season: season(),
+      sfx: Stage.sfx,
+      get left() {
+        return left;
+      },
+      score,
+      buzz,
+      view(p, v) {
+        p.want = v;
+        view(p.id, v);
+      },
+      ask(p, v) {
+        p.want = { ...v, t: token };
+        view(p.id, p.want);
+      },
+      newToken: () => ++token,
+      done: () => finish(),
+      extend: (s) => (left = s),
+    };
+    spec = makers[next](G);
+    G.S = Stage.set;
+    const me = directPlay && spec.zoom && cast.find((p) => p.id === "keys");
+    if (me) Stage.set.follow = { at: me.rig.root.position, zoom: spec.zoom, lean: spec.lean };
+    left = spec.seconds;
+    shown = -1;
+    Stage.set.draw = (pen, W, H) => {
+      spec.draw?.(pen, W, H);
+      if (mode === "count") bigNumber(timer > 0 ? String(Math.ceil(timer)) : "GO!");
+      else if (mode === "play" && timer < 0.55) bigNumber("GO!", 1 - timer / 0.55);
+      else if (mode === "over" && timer < 1.7) bigNumber("Finish!", timer - 1.2);
+    };
+    broadcast();
+    // Only the current game can play music, even after a kart round.
+    stopMusic();
+    Stage.sfx.music(info.song);
+    chips();
+    introCard(info);
+    for (const p of cast)
+      if (!p.bot) {
+        players.get(p.id).taps = { a: 0, b: 0 };
+        view(p.id, { l: "ready", t: ++token, title: info.icon + " " + info.name, how: info.how });
+      }
+    timer = 40;
+    Stage.run(frame);
+  }
+  function bigNumber(t, fade = 0) {
+    const pen = Stage.pen;
+    pen.globalAlpha = Math.max(0, 1 - fade);
+    Stage.text(t, Stage.W / 2, 420, 190 + (mode === "count" ? (1 - (timer % 1 || 1)) * -50 : fade * 80), "#ffdf17");
+    pen.globalAlpha = 1;
+  }
+  function introCard(info) {
+    const c = $("partyCard");
+    c.hidden = false;
+    c.className = "panel introCard";
+    c.innerHTML =
+      '<img alt=""><div><small></small><h2></h2><p></p><ol></ol><div id="readyRow"></div><button id="startRound" class="gold">Start</button></div>';
+    c.querySelector("img").src = "/cover-" + id + ".webp";
+    c.querySelector("small").textContent = night ? night.theme.icon + " Round " + (night.at + 1) + " of " + night.list.length : info.icon + " " + info.kind;
+    c.querySelector("h2").textContent = info.name;
+    c.querySelector("p").textContent = info.line;
+    const keys = players.has("keys") && !directPlay && !captain();
+    for (const h of keys && spec.keys ? spec.keys : info.how) {
+      const li = document.createElement("li");
+      li.textContent = h;
+      c.querySelector("ol").append(li);
+    }
+    $("startRound").onclick = count;
+    $("clockFace").hidden = true;
+    paintReady();
+  }
+  function paintReady() {
+    if (!$("readyRow")) return;
+    const waiting = humans().filter((p) => p.id !== "keys" && p.online && player(p.id));
+    $("readyRow").replaceChildren(
+      ...cast.filter((p) => !p.bot).map((p) => {
+        const d = document.createElement("div");
+        d.append(face(p, 84), p.name);
+        d.className = ready.has(p.id) ? "ok" : "";
+        return d;
+      }),
+    );
+    if (waiting.length && waiting.every((p) => ready.has(p.id)) && !players.has("keys")) count();
+  }
+  function count() {
+    if (mode !== "intro") return;
+    mode = "count";
+    timer = 3;
+    shown = 4;
+    $("partyCard").hidden = true;
+    $("clockFace").hidden = false;
+    for (const p of cast) if (!p.bot && p.want) view(p.id, p.want);
+    spec.pads?.();
+    paintClock();
+  }
+  function frame(dt, t) {
+    keysDrive(dt);
+    for (const p of cast) {
+      if (p.bot) continue;
+      const src = players.get(p.id);
+      p.away = !src?.online;
+      if (!p.away) p.pad = src.pad ?? rest();
+    }
+    if (mode === "intro") {
+      timer -= dt;
+      spec.idle?.(dt, t);
+      if (timer < 0) count();
+    } else if (mode === "count") {
+      timer -= dt;
+      const n = Math.ceil(timer);
+      if (n !== shown && n > 0) {
+        shown = n;
+        Stage.sfx.count();
+      }
+      spec.idle?.(dt, t);
+      if (timer <= 0) {
+        mode = "play";
+        timer = 0;
+        for (const p of players.values()) p.taps = { a: 0, b: 0 };
+        Stage.sfx.go();
+        spec.go?.();
+      }
+    } else if (mode === "play") {
+      timer += dt;
+      left -= dt;
+      for (const p of cast)
+        if (p.bot || p.away) {
+          if (p.away && !p.bot) p.pad = p.ghost ??= rest();
+          spec.bot?.(p, dt, t);
+        }
+      spec.play(dt, t);
+      if (mode !== "play") return;
+      paintClock();
+      if (left <= 0) finish();
+    } else if (mode === "over") {
+      timer += dt;
+      if (timer > 1.7) $("clockFace").hidden = true;
+      spec.idle?.(dt, t);
+      if (timer > (spec.overTime || 1.7)) results();
+    }
+    flush();
+  }
+  function paintClock() {
+    const n = Math.max(0, Math.ceil(left));
+    if (spec.clock === false) {
+      $("clockFace").textContent = spec.banner?.() ?? "";
+      return;
+    }
+    if (n === +$("clockFace").dataset.n && !spec.banner) return;
+    if (mode === "play" && n <= 10 && n > 0 && n !== +$("clockFace").dataset.n) {
+      Stage.sfx.tick();
+      if (n === 10) Stage.sfx.music(Catalog.get(id).song, 1.1);
+    }
+    $("clockFace").dataset.n = n;
+    $("clockFace").textContent = n + (spec.banner ? "  " + spec.banner() : "");
+    $("clockFace").classList.toggle("hurry", n <= 10);
+  }
+  function score(p, n, at, color) {
+    p.score = Math.max(0, p.score + n);
+    paintChip(p, n);
+    if (at) Stage.set.float((n > 0 ? "+" : "") + n, at.x, at.y, at.z, color || (n > 0 ? "#ffe14d" : "#ff8d8d"), 44);
+  }
+  const face = (p, size = 96) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    c.getContext("2d").drawImage(Critter.photo(p.slot, p.look, { size: 160 }), 0, 0, size, size);
+    c.setAttribute("aria-hidden", "true");
+    return c;
+  };
+  function chips() {
+    $("chips").hidden = spec.chips === false;
+    $("chips").replaceChildren(
+      ...cast.map((p) => {
+        const d = (p.chip = document.createElement("div"));
+        d.style.setProperty("--paint", p.color);
+        const name = document.createElement("span"),
+          b = document.createElement("b");
+        name.textContent = p.name;
+        b.textContent = "0";
+        d.append(face(p), name, b);
+        return d;
+      }),
+    );
+    $("chips").dataset.n = cast.length;
+  }
+  function paintChip(p, n = 0) {
+    const b = p.chip?.querySelector("b");
+    if (!b) return;
+    b.textContent = spec.chip ? spec.chip(p) : p.score;
+    if (n && !Stage.calm()) p.chip.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { duration: 240 });
+  }
+  function finish() {
+    if (mode !== "play") return;
+    mode = "over";
+    timer = 0;
+    Stage.sfx.whistle();
+    spec.end?.();
+    for (const p of cast) view(p.id, { l: "show", icon: "🏁", title: "Time!", note: "Look up at the TV" });
+  }
+  function rank(list) {
+    const order = [...list].sort((a, b) => b.score - a.score);
+    order.forEach((p, i) => (p.rank = i && order[i - 1].score === p.score ? order[i - 1].rank : i + 1));
+    return order;
+  }
+  const prizes = [12, 9, 7, 5, 5, 4, 4, 4],
+    pointsFor = [10, 7, 5, 4, 3, 2, 1, 1];
+  let board = [],
+    finale = false;
+  function results() {
+    const order = rank(cast);
+    const unit = spec.unit || ((p) => p.score + " pts");
+    board = order.map((p) => ({ ...p, note: unit(p), chip: null }));
+    showResults();
+  }
+  // Kart rounds and party games share the same scoreboard.
+  function showResults() {
+    mode = "results";
+    phase = "results";
+    Stage.sfx.duck(1);
+    if (night) {
+      for (const p of board) {
+        const row = night.points.get(p.id) || { total: 0 };
+        row.total += pointsFor[p.rank - 1];
+        Object.assign(row, { id: p.id, name: p.name, slot: p.slot, look: p.look, color: p.color, bot: p.bot, gained: pointsFor[p.rank - 1] });
+        night.points.set(p.id, row);
+      }
+      night.at++;
+    }
+    finale = !!night && night.at >= night.list.length;
+    broadcast();
+    podiumScene(board);
+    resultCard();
+    resultViews();
+    Stage.sfx.music(season() === "xmas" ? "tune-xmas" : "tune-hub");
+    Stage.sfx.win();
+    if (board[0].slot === 0) setTimeout(() => meow(true), 700);
+    for (const p of board)
+      if (p.id === "keys") Garage.earn(p.name, roundId, prizes[p.rank - 1], p.rank === 1);
+  }
+  const standings = () => [...night.points.values()].sort((a, b) => b.total - a.total);
+  function resultCard() {
+    $("chips").hidden = $("clockFace").hidden = $("pause").hidden = true;
+    const c = $("partyCard");
+    c.hidden = false;
+    c.className = "panel resultCard";
+    const table = finale ? standings() : board;
+    const champ = table[0];
+    const drawn = table.filter((p) => (finale ? p.total === champ.total : p.rank === 1));
+    c.innerHTML = '<small></small><h2></h2><div id="tally"></div><div id="nextRow"></div>';
+    c.querySelector("small").textContent = night
+      ? finale
+        ? night.theme.icon + " " + night.theme.name + " champion"
+        : "After round " + night.at + " of " + night.list.length
+      : Catalog.get(id).icon + " " + Catalog.get(id).name;
+    c.querySelector("h2").textContent = drawn.length > 1 ? "It's a tie!" : champ.name + (finale ? " wins the night!" : " wins!");
+    const running = night && !finale;
+    for (const [i, p] of table.entries()) {
+      const row = document.createElement("div");
+      row.style.setProperty("--paint", p.color);
+      const place = document.createElement("i"),
+        name = document.createElement("span"),
+        val = document.createElement("b");
+      const r = finale ? table.findIndex((q) => q.total === p.total) + 1 : p.rank;
+      place.textContent = ["🥇", "🥈", "🥉"][r - 1] || r;
+      name.textContent = p.name;
+      val.textContent = finale ? p.total + " pts" : p.note;
+      if (running) {
+        const total = document.createElement("em");
+        total.textContent = "+" + night.points.get(p.id).gained + " → " + night.points.get(p.id).total;
+        val.append(total);
+      }
+      row.style.animationDelay = i * 70 + "ms";
+      row.append(place, face(p, 72), name, val);
+      $("tally").append(row);
+    }
+    for (const [i, label] of nextLabels().entries()) {
+      const b = document.createElement("button");
+      b.textContent = label;
+      if (!i) b.className = "gold";
+      b.onclick = () => resultPick(i);
+      $("nextRow").append(b);
+    }
+  }
+  function nextLabels() {
+    if (!night) return ["Play again", "All games"];
+    if (finale) return ["Another night", "All games"];
+    return ["Next: " + Catalog.get(night.list[night.at]).name, "End the night"];
+  }
+  function resultPick(n) {
+    if (mode !== "results" || n > 1) return;
+    if (n === 1) return hub();
+    if (!night) return play(id);
+    if (finale) return startNight(night.theme.id);
+    play(night.list[night.at]);
+  }
+  function resultViews() {
+    const cap = captain(),
+      table = night && standings();
+    for (const p of players.values()) {
+      const r = board.find((q) => q.id === p.id);
+      const place = finale ? table.findIndex((q) => q.id === p.id) + 1 : r?.rank || 0;
+      view(p.id, {
+        l: "result",
+        key: roundId,
+        rank: place,
+        first: r?.rank === 1,
+        title: !r ? "You're in next!" : place === 1 ? (finale ? "Champion of the night!" : "You won!") : "You came " + place + (["", "st", "nd", "rd"][place] || "th"),
+        note: r ? r.note + (night ? " · " + (night.points.get(p.id)?.total ?? 0) + " night points" : "") : "Next game starts soon",
+        prize: r ? prizes[r.rank - 1] : 0,
+        o: p.id === cap ? nextLabels() : [],
+      });
+    }
+    flush(true);
+  }
+  function podiumScene(list) {
+    Stage.halt();
+    const gold = finale;
+    const S = Stage.open({ sky: gold ? "#2a1a66" : "#3a6fe0", fov: 30, reach: 12, sunAt: [-7, 14, 12], top: "#ffffff", ground: "#8f7bff" });
+    S.sky(gold ? "#1b1050" : "#2553c9", gold ? "#a44bd8" : "#7fd8ff", { stars: gold ? 160 : 0 });
+    // The scores sit beside the podium, or under it on an upright phone.
+    const beside = document.body.classList.contains("upright") ? 0 : 4.5;
+    S.cam(beside, 4.8, 21, beside, 2.5, 0);
+    const base = S.group(S.scene);
+    S.shape(base, "tube", gold ? "#4b2f9f" : "#5fd08a", 0, -0.5, -1, 60, 1, 60);
+    S.shape(base, "disc", "#ffffff", 0, 0.02, 0, 12, 0.08, 8);
+    S.shape(base, "disc", gold ? "#ff5ca8" : "#ffd23d", 0, 0.05, 0, 11.4, 0.08, 7.5);
+    S.fuse(base);
+    const table = finale ? standings() : list;
+    const spots = [[0, 0.6, 2.3], [-3, 0.9, 1.6], [3, 0.9, 1.1]];
+    const actors = table.slice(0, 8).map((p, i) => {
+      const rig = S.critter(p, i < 3 ? 1.1 : 0.9);
+      let x, y, z;
+      if (i < 3) {
+        [x, z, y] = spots[i];
+        const step = S.group(S.scene, x, 0, z);
+        S.slab(step, ["#ffc21c", "#cfe0f5", "#ff9d5c"][i], 0, y / 2, 0, 2.7, y, 2.4, 0.22);
+        S.shape(step, "plane", S.picture(S.sketch(128, 128, (c) => {
+          c.font = "110px Title";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillStyle = "#14204a";
+          c.fillText(i + 1, 64, 70);
+        })), 0, y / 2, 1.22, 1, 1, 1);
+      } else {
+        x = (i - 5) * 2.1;
+        y = 0;
+        z = -2.4;
+      }
+      return { rig, x, y, z, i };
+    });
+    let trophy;
+    if (finale) {
+      trophy = S.group(S.scene, 0, 7.2, 0.6);
+      trophy.scale.setScalar(0.78);
+      const g = S.mat("#ffc21c", { metal: 0.55, rough: 0.25 });
+      S.shape(trophy, "ball", g, 0, 0, 0, 2, 1.2, 0.9);
+      S.shape(trophy, "cone", g, -1.2, 0, 0, 1, 1, 0.5, 0, 0, -Math.PI / 2);
+      S.shape(trophy, "ball", "#14204a", 0.6, 0.15, 0.42, 0.2);
+      S.shape(trophy, "tube", g, 0, -0.9, 0, 0.3, 0.8, 0.3);
+      S.shape(trophy, "tube", "#14204a", 0, -1.4, 0, 1.2, 0.4, 1.2);
+    }
+    let party = 0;
+    Stage.run((dt, t) => {
+      keysDrive(dt);
+      for (const a of actors) {
+        const rise = Math.min(1, Math.max(0, t * 1.6 - (a.i < 3 ? (2 - a.i) * 0.55 : 0)));
+        const e = 1 - (1 - rise) ** 3;
+        a.rig.root.position.set(a.x, a.y - (1 - e) * 6, a.z);
+        a.rig.root.rotation.y = Math.PI + Math.sin(t * 1.4 + a.i) * 0.22 + (beside - a.x) * 0.045;
+        a.rig.animate(t, dt, { pose: a.i === 0 || (t * 0.7 + a.i) % 4 < 1.6 ? "cheer" : "idle", happy: true });
+      }
+      if (trophy) {
+        trophy.rotation.y = t * 1.5;
+        trophy.position.y = 7.15 + Math.sin(t * 2) * 0.16;
+      }
+      party -= dt;
+      if (party < 0 && t < (finale ? 60 : 9)) {
+        party = finale ? 0.55 : 0.9;
+        S.burst((Math.random() - 0.4) * 13, 6 + Math.random() * 3, -1 + Math.random() * 3, {
+          n: 22,
+          color: Props.wraps,
+          speed: 5,
+          up: 3,
+          size: 0.24,
+          life: 2.2,
+          gravity: 5,
+          flat: 0.35,
+          floor: 0.1,
+        });
+        if (finale) Stage.sfx.pop(Math.floor(Math.random() * 6));
+      }
+      flush();
+    });
+  }
+
+  // ---- kart --------------------------------------------------------------
+  function leaveStage() {
+    Stage.halt();
+    Stage.close();
+    Stage.sfx.stop();
+    Pad.hide();
+    $("stage").hidden = $("overlay").hidden = $("hub").hidden = $("chips").hidden = $("clockFace").hidden = $("partyCard").hidden = true;
+  }
+  function kartMenu() {
+    closeModal();
+    leaveStage();
+    mode = "kart";
+    currentGame = "kart";
+    phase = "lobby";
+    document.body.dataset.scene = "kart";
+    $("home").hidden = $("help").hidden = false;
+    $("game").hidden = $("pause").hidden = true;
+    broadcast();
+    roster();
+    kartViews();
+  }
+  function kartViews() {
+    const cap = captain();
+    // The phase makes each view new, so phones get their buttons back.
+    for (const p of players.values()) view(p.id, { l: "kart", cap: p.id === cap, night: !!night, phase, t: token });
+    flush(true);
+  }
+  // From a phone, go straight to the grid on a fresh track.
+  function kartFromHub(byPhone) {
+    kartMenu();
+    restoreSetup();
+    change(0);
+    if (byPhone) {
+      change(drawCourse() - course);
+      start();
+    }
+  }
+  function kartRound() {
+    kartMenu();
+    lastPlayed = "kart";
+    roundId = Garage.code();
+    kartSetup({ mode: "race", laps: 1, cpu: Math.max(0, opts.fill - players.size), course: drawCourse() });
+    start();
+  }
+  function kartPick(m) {
+    if (m.id !== captain()) return;
+    if (m.n === 51) return night && phase === "results" ? kartNext() : hub();
+    if (m.n === 50 && phase === "results") return night ? kartNext() : $("again")?.click();
+    if (m.n === 50 && phase === "lobby") start();
+  }
+  let kartBoard = null;
+  function kartNext() {
+    if (!kartBoard) return hub();
+    board = kartBoard;
+    kartBoard = null;
+    closeModal();
+    stopPodium();
+    $("game").hidden = true;
+    $("stage").hidden = $("overlay").hidden = false;
+    document.body.dataset.scene = "play";
+    currentGame = id = "kart";
+    showResults();
+  }
+  // Called once the kart result sheet is on screen.
+  function kartDone(order) {
+    if (mode !== "kart") return;
+    kartViews();
+    if (!night) return;
+    kartBoard = order.map((p, i) => ({
+      id: p.bot ? "cpu" + p.slot : p.id,
+      name: p.name,
+      slot: p.slot,
+      look: Racer.look(players.get(p.id)?.look),
+      color: colors[p.slot],
+      bot: p.bot,
+      rank: i + 1,
+      note: p.done ? p.done.toFixed(2) + "s" : "Did not finish",
+    }));
+    $("again").textContent = "Continue Game Night";
+    $("again").onclick = kartNext;
+    $("resultButtons").hidden = true;
+  }
+
+  // ---- keyboard, mouse and pause -----------------------------------------
+  const keysDown = new Set();
+  let mouse = null;
+  function keysDrive(dt) {
+    const e = players.get("keys");
+    if (!e || directPlay) return;
+    padOf(e);
+    const on = (...k) => k.some((c) => keysDown.has(c));
+    const x = on("ArrowRight", "KeyD") - on("ArrowLeft", "KeyA"),
+      y = on("ArrowDown", "KeyS") - on("ArrowUp", "KeyW");
+    const l = e.want?.l;
+    if (l === "aim" || l === "launch") {
+      const v = l === "aim" ? 1.5 : 0.95;
+      if (x || y) mouse = null;
+      if (mouse && l === "aim") {
+        e.pad.x = mouse.x;
+        e.pad.y = mouse.y;
+      }
+      e.pad.x = clamp(e.pad.x + x * dt * v, -1, 1);
+      if (l === "aim") e.pad.y = clamp(e.pad.y + y * dt * v, -1, 1);
+    } else {
+      const d = Math.hypot(x, y) || 1;
+      e.pad.x = x / d;
+      e.pad.y = y / d;
+    }
+  }
+  function key(e) {
+    if ($("modal").open || $("garage")?.open || $("wardrobe")?.open || /INPUT|SELECT/.test(e.target.tagName)) return;
+    const down = e.type === "keydown";
+    if (mode === "off" || mode === "kart") return;
+    if (down && e.code === "Escape") {
+      if (["intro", "count", "play"].includes(mode)) pause();
+      return;
+    }
+    const kb = players.get("keys");
+    if (mode === "hub" && down && !kb) {
+      const i = Catalog.games.findIndex((g) => g.id === sel);
+      if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
+        const n = Catalog.games.length;
+        return select(Catalog.games[(i + (e.code === "ArrowRight" ? 1 : n - 1)) % n].id);
+      }
+      if (e.code === "Enter" && e.target === document.body) return play(sel);
+    }
+    if (mode === "intro" && down && (e.code === "Enter" || e.code === "Space")) {
+      e.preventDefault();
+      return count();
+    }
+    if (!kb) return;
+    if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+    if (e.repeat) return;
+    if (down) keysDown.add(e.code);
+    else keysDown.delete(e.code);
+    if (e.code === "Space" || (e.code === "Enter" && mode === "play")) press(kb, { a: down });
+    if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyE") press(kb, { b: down });
+    const digit = /^(?:Digit|Numpad)([1-8])$/.exec(e.code);
+    if (down && digit && mode === "play") spec.pick?.(player("keys"), +digit[1] - 1);
+  }
+  function pointer(e) {
+    const kb = players.get("keys");
+    if (!kb || !["play", "count"].includes(mode)) return;
+    const aim = kb.want?.l === "aim";
+    if (aim && e.type !== "pointerup") {
+      // Aim exactly where the mouse is, whatever slice of screen a game uses.
+      const [top, height] = spec.span || [0, 1],
+        box = $("overlay").getBoundingClientRect();
+      mouse = {
+        x: clamp(((e.clientX - box.left) / box.width) * 2 - 1, -1, 1),
+        y: clamp((((e.clientY - box.top) / box.height - top) / height) * 2 - 1, -1, 1),
+      };
+    }
+    if (aim && mouse && directPlay) Object.assign(kb.pad, mouse);
+    if (e.type === "pointerdown") press(kb, { a: true });
+    if (e.type === "pointerup") press(kb, { a: false });
+  }
+  let before = "";
+  function pause() {
+    if (!["intro", "count", "play"].includes(mode)) return;
+    before = mode;
+    mode = "paused";
+    phase = "paused";
+    Stage.halt();
+    keysDown.clear();
+    Pad.release();
+    Stage.sfx.level();
+    broadcast();
+    for (const p of cast) view(p.id, { l: "show", icon: "⏸️", title: "Paused", note: "Back in a moment" });
+    flush(true);
+    modal('<h2>Snack break!</h2><button id="resume" class="gold">Keep playing</button><button id="restart">Start this game again</button><button id="exit">All games</button>');
+    $("resume").onclick = resume;
+    $("restart").onclick = () => play(id);
+    $("exit").onclick = hub;
+  }
+  function resume() {
+    if (mode !== "paused") return;
+    closeModal();
+    mode = before;
+    phase = "race";
+    broadcast();
+    Stage.sfx.level();
+    const info = Catalog.get(id);
+    for (const p of cast) view(p.id, mode === "intro" && !ready.has(p.id) ? { l: "ready", t: token, title: info.icon + " " + info.name, how: info.how } : p.want);
+    Stage.run(frame);
+  }
+  function setup() {
+    Stage.mount();
+    if ($("touchDock")) {
+      Pad.mount($("touchDock"), (m) => handle({ ...m, id: "keys" }));
+      Pad.hide();
+    }
+    $("playPick").onclick = () => play(sel);
+    $("nightPick").onclick = nightMenu;
+    $("hubKeys").onclick = () => (directPlay ? location.assign("/join") : keyboard());
+    $("hubCpu").onclick = options;
+    $("toHub").onclick = hub;
+    if (directPlay) $("hubJoin").hidden = true;
+    addEventListener("keydown", key);
+    addEventListener("keyup", key);
+    addEventListener("blur", () => {
+      keysDown.clear();
+      const kb = players.get("keys");
+      if (kb) kb.pad = rest();
+    });
+    for (const type of ["pointermove", "pointerdown", "pointerup"]) $("overlay").addEventListener(type, pointer);
+    document.addEventListener("visibilitychange", () => document.hidden && directPlay && pause());
+  }
+  return {
+    add,
+    setup,
+    hub,
+    play,
+    startNight,
+    kartMenu,
+    kartDone,
+    handle,
+    joined,
+    left: left_,
+    joinCard,
+    pause,
+    resume,
+    options,
+    paintHub,
+    count,
+    on: () => mode !== "off" && mode !== "kart",
+    get night() {
+      return night;
+    },
+    get mode() {
+      return mode;
+    },
+    get opts() {
+      return opts;
+    },
+    get debug() {
+      return { G, spec, cast, left, night, setLeft: (n) => (left = n), press, view: (pid) => players.get(pid)?.want };
+    },
+  };
+})();

@@ -4,6 +4,40 @@ const Racer = require("./public/driver.js");
 function send(ws, msg) {
   if (ws?.readyState === 1) ws.send(JSON.stringify(msg));
 }
+const unit = (n) =>
+  Number.isFinite(n) ? Math.round(Math.max(-1, Math.min(1, n)) * 1000) / 1000 : 0;
+const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
+// Party controls. Rebuild every message from checked fields so a phone can
+// only ever steer, tap, choose or doodle as itself.
+function partyInput(m, id) {
+  if (m.type === "pad")
+    return {
+      type: "pad",
+      id,
+      x: unit(m.x),
+      y: unit(m.y),
+      a: m.a === true,
+      b: m.b === true,
+    };
+  if (m.type === "pick" && whole(m.n, 63) && whole(m.t, 1e6))
+    return { type: "pick", id, n: m.n, t: m.t };
+  if (m.type === "ink") {
+    if (m.clear === true) return { type: "ink", id, clear: true };
+    if (
+      !Array.isArray(m.p) ||
+      m.p.length > 80 ||
+      m.p.length % 2 ||
+      !m.p.every((n) => whole(n, 1000)) ||
+      !whole(m.c, 9) ||
+      !whole(m.w, 2)
+    )
+      return null;
+    return { type: "ink", id, p: m.p, c: m.c, w: m.w, start: m.start === true };
+  }
+  return null;
+}
+const gameId = (v) =>
+  typeof v === "string" && /^[a-z]{2,12}$/.test(v) ? v : "";
 function attachRoom(ws, rooms, nextCode, advertise, controllerOnly = false) {
   let room, id;
   let since = Date.now(),
@@ -67,8 +101,8 @@ function attachRoom(ws, rooms, nextCode, advertise, controllerOnly = false) {
         ? ""
         : r.locked && !r.allowed.has(id)
           ? "Room locked. Ask the host to unlock it."
-          : r.phase !== "lobby"
-            ? "Race underway. Join in the lobby."
+          : r.phase !== "lobby" && !r.open
+            ? "Game underway. You can join when this round ends."
             : busy.length >= 8
               ? "Room full"
               : "";
@@ -100,7 +134,8 @@ function attachRoom(ws, rooms, nextCode, advertise, controllerOnly = false) {
       }
       room = r;
       const kit = Racer.kit(old && r.phase !== "lobby" ? old.kit : m.kit);
-      const player = { id, name, slot, kit };
+      const look = Racer.look(m.look);
+      const player = { id, name, slot, kit, look };
       const status = r.phase === "results" ? old?.status : null;
       r.players.set(id, { ...player, ws, status });
       old?.ws?.close(4001, "Moved to another tab");
@@ -110,6 +145,7 @@ function attachRoom(ws, rooms, nextCode, advertise, controllerOnly = false) {
         phase: r.phase,
         track: r.track,
         event: r.event,
+        game: r.game,
       });
       if (status) send(ws, status);
       send(r.host, { type: "join", ...player });
@@ -131,6 +167,9 @@ function attachRoom(ws, rooms, nextCode, advertise, controllerOnly = false) {
         if (m.locked === true && !room.locked)
           room.allowed = new Set(room.players.keys());
         room.locked = m.locked === true;
+        // A game night takes latecomers between rounds.
+        room.open = m.open === true;
+        room.game = gameId(m.game);
         room.keyboard = Racer.slot(m.keyboard?.slot)
           ? { slot: m.keyboard.slot, name: Racer.nickname(m.keyboard.name) }
           : null;
@@ -155,6 +194,7 @@ function attachRoom(ws, rooms, nextCode, advertise, controllerOnly = false) {
               slot: p.slot,
               name: Racer.nickname(p.name),
               kit: Racer.kit(p.kit),
+              look: Racer.look(p.look),
               ws: null,
             });
           }
@@ -171,9 +211,12 @@ function attachRoom(ws, rooms, nextCode, advertise, controllerOnly = false) {
             phase: room.phase,
             track: room.track,
             event: room.event,
+            game: room.game,
           });
         }
       }
+      if (m.type === "pad" && m.v && typeof m.v === "object")
+        send(room.players.get(m.id)?.ws, { type: "pad", v: m.v });
       if (m.type === "status") {
         const player = room.players.get(m.id);
         if (player) {
@@ -191,6 +234,13 @@ function attachRoom(ws, rooms, nextCode, advertise, controllerOnly = false) {
         room.players.get(id).kit = m.kit;
         send(room.host, { type: "kart", id, kit: m.kit });
       }
+      if (m.type === "look" && Array.isArray(m.look)) {
+        const look = Racer.look(m.look);
+        room.players.get(id).look = look;
+        send(room.host, { type: "look", id, look });
+      }
+      const party = partyInput(m, id);
+      if (party) send(room.host, party);
       if (m.type === "input")
         send(room.host, {
           type: "input",

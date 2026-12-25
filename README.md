@@ -1,90 +1,119 @@
-# Bubble Kart
+# Bubble Games
 
-**[Play now](https://bubble-kart.vercel.app/) · [Host a TV race](https://bubble-kart.vercel.app/?tv) · [Join with a phone](https://bubble-kart.vercel.app/join) · [Watch the trailer](https://youtu.be/YrCRVZIV4Ew)**
+**[Play now](https://bubble-game-night.vercel.app/) · [Host on a TV](https://bubble-game-night.vercel.app/?tv) · [Join with a phone](https://bubble-game-night.vercel.app/join)**
 
-I gave my cat a kart. He beat me by **0.050 seconds**.
+My cat Bubble has a kart, a soap blaster and a grudge against the vacuum cleaner.
 
-Bubble Kart turns one browser into a split-screen race for up to eight people. Put the game on the TV, hand everyone their own phone, and see who can hold on to the crown when the paws come out. You can also race on a single phone or keyboard. No app or sign-up required.
+Bubble Games is a game night in a browser tab. Put it on the TV, let everyone scan the code with their own phone, and play twelve party games together. Up to eight people can join. There is no app, no sign-up and nothing to buy.
 
-[![Watch By a Whisker on YouTube. Bubble wears racing goggles next to the words I gave my cat a kart.](docs/media/trailer.png)](https://youtu.be/YrCRVZIV4Ew)
+![Bubble's living room at Christmas. Two players stand by the fire, with a join code and a row of games on screen.](docs/media/hub.webp)
 
-**By a Whisker** · [Watch on YouTube](https://youtu.be/YrCRVZIV4Ew) · [Download the 40-second trailer](docs/media/bubble-kart.mp4)
+## The games
 
-## Beat the lap from the film
+![Covers of the twelve games](docs/media/games.webp)
 
-Bubble ran **22.401s** on Orbital Express. I got **22.451s**. [Take the same one-lap challenge](https://bubble-kart.vercel.app/?challenge=b.7.1.0.1.0.22401) or [try today's track](https://bubble-kart.vercel.app/?daily). Find the cyan diamond on the minimap, aim for a launch lane and grab a fuel cell in midair.
-
-## Get everyone on the grid
-
-1. Open the [TV lobby](https://bubble-kart.vercel.app/?tv) on a computer with WebGL. Connect or mirror it to your TV, then go fullscreen. Keep the host tab in front.
-2. Each player scans the QR with their phone camera or types the six-character code on the [join page](https://bubble-kart.vercel.app/join). Enter a different nickname, pick a driver and turn the phone sideways.
-3. Choose **Phones only** for zero keyboard players and zero computer opponents. Otherwise you can add one keyboard player and fill spare spots with up to seven CPUs. **Auto pick** leaves Bubble available until the other drivers are taken. If there's a spare CPU spot, Bubble can race there. Only human players get cameras.
-4. Lock the room once your friends are in. Open **Race setup** and start on the TV. For a first family race, try two laps of Coconut Cove with Cozy CPUs and **Pranks off**. For round two, try a 60-second Crown Chase.
-
-![A phone controls a kart on the TV. Two paws hold Gas and tap Bop to steal a crown.](docs/media/controller.png)
-
-## Drive it
-
-| Action | Phone controller | Keyboard |
+| Game | Kind | What happens |
 | --- | --- | --- |
-| Accelerate | Hold **2** or enable Auto-gas | W or ↑ |
-| Brake | **1** | S or ↓ |
-| Steer | Left / right pad or optional tilt | A / D or ← / → |
-| Drift | Slide down while turning, then release | Hold Shift through a turn, then release |
-| Use a question-box item | **ITEM** | Space |
-| Bop, guard or block | **PAW** when prompted | E |
-| Pause | On the TV | Esc |
+| 🏎️ **Bubble Kart** | Racing | Nine tracks, five modes, twelve silly items and one very fast cat. |
+| 🧼 **Bubble Ops** | Shooting | Two squads of tiny pets fight over a giant living room. First person, split screen, no blood, a lot of soap. |
+| ❄️ **Snowball Showdown** | Shooting | Turn your family into snowmen. Santa drops the power-ups. |
+| 🛁 **Bubble Bumpers** | Party | Roll around in a bubble and knock everyone into the bath. |
+| 🧶 **Vacuum Panic** | Shooting | The vacuums are loose. Throw yarn at everything except the vase. |
+| 🍪 **Shh! Santa's Asleep** | Sneaky | One button. Tiptoe to the cookies and freeze when he looks. |
+| 🌙 **Rooftop Dash** | Racing | One button. Leap, flip and fill up on fish. |
+| 🎁 **Present Stackers** | Puzzle | One button. Drop presents at the right moment and build to the moon. |
+| 🔴 **Bubble Pop** | Puzzle | Match three, then bury everyone else in bubbles. |
+| 🔎 **Where's Bubble?** | Puzzle | One cat in a very crowded party. |
+| 🧠 **Brainy Whiskers** | Quiz | Quick questions and moving picture puzzles. |
+| 🎨 **Paw-casso** | Drawing | Doodle on your phone while everyone else guesses. |
 
-Press gas for the first time on **1** and hold through **GO** for a launch boost. Tuck in behind another kart for a slipstream. If **BLOCK** flashes, time a tap for a counter-boost. Auto-gas starts off and resets on reconnect.
+### Game Night
 
-Blue fork signs lead to a faster line. Gold signs lead up to food and a jump. Orange dots on the minimap mark ramps. Pink scratching posts give speed, catnip attracts food and a full family bowl gives everyone on the human team a boost and a shield.
+Pick a theme and play three, five or seven games in a row. Points add up, and somebody takes home the golden fish.
 
-## Pick a fight or a finish line
+- 🎄 **Christmas Night**: snow, cookies and presents
+- 🏆 **The Classic**: a bit of everything
+- 🧸 **Little Paws**: simple games for small hands
+- 💥 **Total Chaos**: loud, fast and unfair
+- 🧠 **Brain Cats**: puzzles, pictures and questions
+- 🎲 **Lucky Dip**: Bubble shuffles the whole shelf
 
-| Mode | How to win |
-| --- | --- |
-| Quick Race | Cross first after 1–5 laps. Try Fast or Turbo CPUs. |
-| Bubble Cup | Score the most points over three tracks. |
-| Dinner Dash | Collect the most food in 30, 60 or 90 seconds. Golden fish are worth five. |
-| Crown Chase | Hold the crown longest. It moves every six seconds. Bop its wearer or reach the next crown first. Requires a rival. |
-| Beat Bubble | Beat a recorded ghost in one lap. Every run uses the same item order. |
+The house decorates itself for Christmas, Halloween and New Year. You can also pick the decorations in **Party options**.
 
-Each of the **nine courses** also has a mirrored layout and its own ghost. Cut across Coconut Cove's pier, charge a drift in Frosty Falls, bounce over syrup in Candy Canyon, or chase stars around Starfall Skyway. Catch a tailwind at Sunset Mesa, light three lanterns in Lantern Grove, dive under Whisker Reef, sail through Orbital Express or dodge the toy train in Bubble's Den. **Surprise me** cycles through the tracks without repeats.
+## Start playing
 
-Question boxes hold 12 items, including Paint Paws, Box Trap, Fish Heist and Nine Lives. Turn off pranks in Quick Race, Bubble Cup or Dinner Dash to keep the boosts and skip the attacks.
+**On a TV**
 
-### The garage
+1. Open the [TV page](https://bubble-game-night.vercel.app/?tv) on a computer and connect or mirror it to the TV. Go fullscreen and keep the tab in front.
+2. Everyone scans the QR code with their phone camera, or types the room code on the [join page](https://bubble-game-night.vercel.app/join).
+3. The first phone is the captain. It picks the games, so nobody has to get up.
 
-Finish races to bank treats. Spend them on kart styles from the Cardboard GT to the Royal Purr. All six styles drive the same. Save a profile in **My garage** to keep your collection on this browser or race as a guest. Profiles do not sync across devices.
+**On one phone**: open the [game](https://bubble-game-night.vercel.app/) and tap a cover. Hold it upright for a handheld console with buttons underneath, or sideways to fill the screen. Computer players fill the empty seats.
 
-Save a race card or copy a challenge link from the results. The picture includes your nickname. The challenge link leaves out your nickname and room. Share that link and keep your live QR private.
+**With a keyboard**: choose **Add keyboard player** on the TV. Arrow keys move, Space is the main button and Shift is the second one.
 
-## If a phone drops out
+![Four phone screens: the game shelf, the lobby controller, the dressing room and the snowball controls](docs/media/phones.webp)
 
-Leave the TV tab open. Return to the same controller tab or reload it in the same browser. An active disconnect pauses the race. Resume on the TV after the player reconnects. Opening the remote twice on one phone moves the seat to the latest tab. Remove a stale entry in the lobby with **×**.
+### Dress up
 
-Use the same home Wi-Fi when possible. Guest networks and VPNs can block connections. If tilt is unavailable or permission is declined, use the pad. If a player cannot finish, pause after someone crosses the line and choose **End race & see results**.
+Finish games to earn treats, then spend them in the **dressing room**: hats, glasses, outfits and coats for all eight characters. Your outfit follows you into every game, including the kart. Nothing you buy changes how you play. Save a racer to keep your wardrobe on that phone.
 
-## Run it locally
+## Bubble Ops in a minute
 
-Use Node.js 22 or newer with npm. From a clone of this repository, run
+![Four players in split screen, each with their own first-person view of the living room](docs/media/ops.webp)
+
+- Push the stick up to run and sideways to turn.
+- **Hold FIRE** near someone and you lock on. The stick then circles around them.
+- **YARN** throws a bomb. You carry two and they grow back.
+- Presents hide the Super Soaker, the Foam Machine and the Duck Launcher.
+- Three pops in a row show your team where everyone is. Five call in a rubber duck strike.
+- The coffee table is the high ground. Climb the books, or bounce off a cushion.
+
+## Bubble Kart
+
+The game that started it all is in here in full: nine courses with mirrored versions, Quick Race, Bubble Cup, Dinner Dash, Crown Chase and a ghost lap against Bubble. Hold **2** for gas, slide down to drift and tap **ITEM** to be unpleasant to your relatives. [Watch the original kart trailer](https://youtu.be/YrCRVZIV4Ew).
+
+## If something goes wrong
+
+- **A phone drops out**: leave the TV tab open and reopen the same page on the phone. It gets its seat back.
+- **A phone cannot join**: put it on the same Wi-Fi as the TV. Guest networks, VPNs and strict firewalls can block the connection.
+- **Someone arrives late**: they can scan the code at any time. They play from the next round.
+- **It feels slow**: the picture lowers its detail by itself. A computer with a graphics chip works best.
+
+## How it works
+
+The TV tab runs every game. Phones only send button presses, and the TV sends back which buttons to show. That keeps the phones light and the rules in one place.
+
+- **At home**: `npm start` serves the game on your network and phones connect with a WebSocket.
+- **Hosted**: a small function introduces the phone to the TV, then they talk directly over WebRTC. If a network blocks that, messages can travel through a WebSocket instead.
+- **Look and sound**: characters, props, courses and music are all made in code. There are no photos of the real Bubble.
+- **Privacy**: no accounts, no tracking, no database. Saved racers stay in your browser. More in [SECURITY.md](SECURITY.md).
+
+## Run it yourself
+
+You need Node.js 22 or newer.
 
 ```sh
 npm ci
 npm start
 ```
 
-Open [localhost on port 3000](http://localhost:3000) and put the phones on the same trusted network. The local QR contains the computer's network address and a four-character code. The Mac launcher **Play Bubble Kart.command** also starts the server. Set `LAN_IP` or `PORT` if detection picks the wrong interface or port. Stop the server with Ctrl+C.
+Open [localhost:3000](http://localhost:3000) and join with phones on the same Wi-Fi. On a Mac you can double-click **Play Bubble Games.command** instead.
 
-The LAN server uses plain HTTP and listens on all interfaces. Keep it off the public internet. A second, optional HTTPS listener on the next port uses a temporary self-signed certificate for tilt. Set `MOTION_HTTPS=off` to skip it. The hosted version uses HTTPS.
+The home server uses plain HTTP on your local network. Do not expose it to the internet; use the hosted build for that.
 
-## Build and contribute
+| Command | What it does |
+| --- | --- |
+| `npm test` | Room rules, inputs, game rules, physics and pairing |
+| `npm run verify` | Tests, ghost laps, web build and release checks |
+| `npm run build` | The hosted version, in `dist/` |
+| `WEB_BUILD=1 npm start` | The hosted version, on your own computer |
 
-- [Contributing](CONTRIBUTING.md) explains the code, tests, tracks, items and artwork.
-- [Testing and device coverage](QA.md) lists the checks behind this release.
-- [Security and privacy](SECURITY.md) explains rooms, reporting and network limits.
-- [Vercel deployment](docs/DEPLOY.md) covers building, verifying and changing the production domain.
+## Take part
 
-Run `npm run verify` for the tests, ghost replays and web build. Use `WEB_BUILD=1 npm start` after building to exercise the hosted transport locally.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how the code is laid out and how to add a game
+- [QA.md](QA.md): what was tested, and what was not
+- [SECURITY.md](SECURITY.md): rooms, data and reporting a problem
+- [docs/DEPLOY.md](docs/DEPLOY.md): putting it online and changing the address
 
-Bubble Kart started as a weekend project starring Bubble, built with GPT-6.3 Astra in Persistent Mode. The code uses the [ISC license](LICENSE). See [third-party notices](licenses/) for Three.js, the fonts and icons. The web build also includes `/credits.txt`.
+Bubble Kart started as a weekend project starring Bubble, built with GPT-6.3 Astra in Persistent Mode, and grew into this. The code uses the [ISC license](LICENSE). Three.js, the fonts and the icons keep [their own licenses](licenses/). Christmas music uses carols that are long out of copyright.

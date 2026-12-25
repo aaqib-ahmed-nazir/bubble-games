@@ -1,3 +1,19 @@
+# Bubble Games release checks
+
+## Party games, checked on 25 December 2026
+
+| Check | Result |
+| --- | --- |
+| `npm run verify` | 59 tests passed. All 18 ghost laps reproduced. 98 approved files in the build. |
+| `npm audit` | No known advisories. |
+| Public site | `npm run verify:live` matched 102 responses and their headers against the local build. One TV and eight simulated phones joined the live site. |
+| Full Game Nights | The Classic at home and Total Chaos on the hosted build, with seven simulated phones, one phone leaving, one arriving late and a pause. No page errors. |
+| Hostile input | Names containing HTML and malformed messages from four phones in every party game. Names stayed plain text, no errors, and the room carried on. |
+| Bubble Ops | Every spot on the map can be reached by computer players. Computer-only matches ended 30–29 and 32–32. 60 frames a second with eight windows at 1600 × 900 on an Apple laptop. |
+| Phones | Upright and sideways layouts checked in a simulated phone browser, both as a controller and playing alone. |
+
+**Not covered.** All phones above were simulated on one computer. The hosted checks used the WebSocket fallback, because a firewall on the test computer blocked direct WebRTC. Direct WebRTC was last checked with eight simulated phones on 15 December, and that code has not changed since. Real phones, vibration, TV delay and a busy home Wi-Fi still need a proper playtest.
+
 # Bubble Kart release checks
 
 Checks recorded on 15 December 2026. Simulation results describe these inputs and seeds. They do not predict a family's win rate.

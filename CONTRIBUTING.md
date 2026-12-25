@@ -1,15 +1,15 @@
-# Contributing to Bubble Kart
+# Contributing to Bubble Games
 
-Good first contributions include a clearer controller prompt, a reproducible pairing bug, a better racing line, or a shortcut that rewards a well-timed drift. Describe what a player would notice. A small change that makes the second race more fun is welcome.
+Good first contributions include quiz questions, doodles for Paw-casso, a clearer controller prompt, a reproducible pairing bug or a whole new game. Describe what a player would notice. A small change that makes the second round more fun is welcome.
 
-## Get a race running
+## Get it running
 
 Use Node.js 22 or later. Clone a repository you have access to and create a branch from `main`.
 
 ```sh
-git clone https://github.com/aaqib-ahmed-nazir/bubble-kart.git
-cd bubble-kart
-git switch -c improve-the-pier
+git clone https://github.com/aaqib-ahmed-nazir/bubble-games.git
+cd bubble-games
+git switch -c my-new-game
 npm ci
 npm start
 ```
@@ -19,6 +19,22 @@ Open [the local TV](http://localhost:3000/?tv). Join with a phone on the same Wi
 `npm start` serves `public/` directly for LAN play. To test pairing as deployed, stop that process, run `npm run build` and then `WEB_BUILD=1 npm start`. Rebuild after changes in this mode. Local development needs no cloud account, Vercel token or environment file.
 
 ## Find the right file
+
+**Party games**
+
+| Change | Start here |
+| --- | --- |
+| The list of games, their rules cards and the Game Night themes | [catalog.js](public/catalog.js) |
+| Rounds, scores, Game Night, the hub and what each phone shows | [party.js](public/party.js) |
+| The 3D stage, cameras, particles, lettering and sound effects | [stage.js](public/stage.js) |
+| Characters, outfits and poses | [critter.js](public/critter.js), [wardrobe.js](public/wardrobe.js) |
+| Modelling tools, furniture and scenery | [clay.js](public/clay.js), [props.js](public/props.js) |
+| The living room between games | [den.js](public/den.js) |
+| Phone controllers | [pad.js](public/pad.js), [party.css](public/party.css) |
+| One game each | `public/g-*.js` |
+| Party music | [tools/party_music.py](tools/party_music.py) |
+
+**Bubble Kart and the shared parts**
 
 | Change | Start here |
 | --- | --- |
@@ -30,6 +46,17 @@ Open [the local TV](http://localhost:3000/?tv). Join with a phone on the same Wi
 | Audio and original scores | [audio.js](public/audio.js), [tools/music.py](tools/music.py) |
 | Room permissions and the two transports | [room.cjs](room.cjs), [server.cjs](server.cjs), [hosted.js](hosted.js), [lib/pair.cjs](lib/pair.cjs) |
 | Browser file list and hosted build | [tools/assets.cjs](tools/assets.cjs), [tools/build.cjs](tools/build.cjs) |
+
+### Add a party game
+
+1. Add an entry to [catalog.js](public/catalog.js) with a name, a colour, one line and three short rules.
+2. Create `public/g-yourgame.js` and call `Party.add("yourgame", (G) => ({ … }))`. Open a scene with `Stage.open`, place characters with `S.critter(p)` and return `seconds`, `pads`, `play(dt, t)` and `bot(p, dt)`. [g-snow.js](public/g-snow.js) is a good one to copy.
+3. Read controls from `p.pad` (`x`, `y`, `a`, `b`) or `p.tap("a")`. Choose the phone layout with `G.view(p, { l: "stick", a: "THROW" })`. The layouts are `stick`, `aim`, `button`, `launch`, `draw`, `choice` and `show`. Score with `G.score(p, 1)`.
+4. Computer players press the same `p.pad`. Give them mistakes. They should lose sometimes.
+5. Add the game to the list in [tools/assets.cjs](tools/assets.cjs), a script tag in [index.html](public/index.html) and a `cover-yourgame.webp` at 720 × 450. Restart the server after changing the list.
+6. Play it with one player, eight players, on one upright phone and with a phone that leaves halfway.
+
+A grandparent and a five-year-old should both understand it from the rules card. If it needs a fourth rule, it is probably two games.
 
 ### Add a track
 
@@ -58,6 +85,7 @@ Use [the playtest checklist](QA.md) for the parts you touched. Record the device
 
 - Work on a branch in a fork or in this repository if you have write access. Keep each pull request focused and include a short player-facing description, verification steps and any device coverage gaps.
 - Keep simulation decisions on the TV. Treat all controller payloads, links and stored profiles as untrusted data. Route security reports through [SECURITY.md](SECURITY.md).
+- Show player names with `textContent` or on the canvas, never as HTML.
 - Use original or appropriately licensed assets. Keep Bubble illustrated. Leave personal photos, account details, generated certificates, raw captures, deployment credentials and build output out of Git.
 - Keep the browser asset list explicit. Include the lockfile with dependency changes. Changes to generated files should come with a repeatable generation step.
 - Run `npm run verify` before opening the pull request. A maintainer handles live deployment separately.

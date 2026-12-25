@@ -452,6 +452,14 @@ function kart(p) {
     );
   }
   batch(body);
+  // Clothes from the dressing room come along for the ride.
+  const look = Racer.look(p.look);
+  if (look.some(Boolean)) {
+    const k = keep(Clay.kit()),
+      outfit = group(body);
+    Critter.dress(k, outfit, p.slot, look, color);
+    k.fuse(outfit);
+  }
   if (!p.slot) {
     const tail = (p.tail = group(body));
     tail.position.set(-3, 14, 3);

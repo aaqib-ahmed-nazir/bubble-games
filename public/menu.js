@@ -535,6 +535,7 @@ function results() {
     (p) => p.done || (series && cup.totals.get(p.slot)?.finishes),
   );
   ceremony(chase ? chasePodium(podium) : podium);
+  Party.kartDone(order);
 }
 function howToPlay() {
   modal(`<div id="guide">

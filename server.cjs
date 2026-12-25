@@ -80,7 +80,7 @@ const server = http.createServer((req, res) => {
       const local = /^[a-z0-9.\-]+(:[0-9]+)?$/i.test(host)
         ? scheme + "//" + host
         : "";
-      header = value.replace("wss://bubble-kart.vercel.app", local);
+      header = value.replace("wss://bubble-game-night.vercel.app", local);
     }
     res.setHeader(key, header);
   }
@@ -94,7 +94,7 @@ const server = http.createServer((req, res) => {
         "Content-Type": "text/plain",
         "Cache-Control": "no-store",
       })
-      .end("Bubble Kart OK");
+      .end("Bubble Games OK");
   if (path === "/") path = "/index.html";
   else if (
     /^\/[a-zA-Z0-9]{4}\/?$/.test(path) ||
@@ -121,7 +121,7 @@ const server = http.createServer((req, res) => {
         if (error) return res.writeHead(500).end();
         if (publicURL)
           html = html.replaceAll(
-            "https://bubble-kart.vercel.app/",
+            "https://bubble-game-night.vercel.app/",
             publicURL.origin + "/",
           );
         res.end(html);
@@ -175,7 +175,7 @@ setInterval(() => {
   }
 }, 10000);
 server.listen(port, "0.0.0.0", () =>
-  console.log("Bubble Kart • " + currentBase()),
+  console.log("Bubble Games • " + currentBase()),
 );
 if (!preview && !publicURL && process.env.MOTION_HTTPS !== "off")
   require("./motion.cjs")(server, port, currentBase);

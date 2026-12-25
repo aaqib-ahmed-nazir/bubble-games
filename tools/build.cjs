@@ -51,4 +51,4 @@ for (const name of ["qrcode", "dijkstrajs"]) {
     );
 }
 fs.writeFileSync(path.join(out, "credits.txt"), licenses.join("\n\n"));
-console.log("Bubble Kart web build ready in dist/");
+console.log("Bubble Games web build ready in dist/");
