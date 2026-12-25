@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+  />
+  <title>Bubble Games • Family Party Games</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#102451" />
+  <meta name="application-name" content="Bubble Games" />
+  <meta name="apple-mobile-web-app-title" content="Bubble Games" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta
+    name="apple-mobile-web-app-status-bar-style"
+    content="black-translucent"
+  />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+  <link rel="manifest" href="/game.webmanifest" />
+  <style>
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: #102451;
+    }
+    iframe {
+      position: fixed;
+      left: 0;
+      top: 0;
+      border: 0;
+      transform-origin: 0 0;
+    }
+    #notch {
+      position: fixed;
+      visibility: hidden;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+        env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+  </style>
+  <body>
+    <div id="notch"></div>
+    <script src="/turn.js"></script>
+  </body>
+</html>

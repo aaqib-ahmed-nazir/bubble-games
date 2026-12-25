@@ -4,18 +4,24 @@
 
 My cat Bubble has a kart, a soap blaster and a grudge against the vacuum cleaner.
 
-Bubble Games is a game night in a browser tab. Put it on the TV, let everyone scan the code with their own phone, and play twelve party games together. Up to eight people can join. There is no app, no sign-up and nothing to buy.
+Bubble Games is a game night in a browser tab. Put it on the TV, let everyone scan the code with their own phone, and play sixteen party games together. Up to eight people can join. There is no app store, no sign-up and nothing to buy.
 
-![Bubble's living room at Christmas. Two players stand by the fire, with a join code and a row of games on screen.](docs/media/hub.webp)
+[![Watch the trailer: Bubble and seven friends in the living room under the Bubble Games logo](docs/media/bubble-games.jpg)](docs/media/bubble-games.mp4)
+
+**[Watch the trailer](docs/media/bubble-games.mp4)** (90 seconds, sound on). In this town, every cat's out partying. Except one.
 
 ## The games
 
-![Covers of the twelve games](docs/media/games.webp)
+![Covers of the sixteen games](docs/media/games.webp)
 
 | Game | Kind | What happens |
 | --- | --- | --- |
 | 🏎️ **Bubble Kart** | Racing | Nine tracks, five modes, twelve silly items and one very fast cat. |
 | 🧼 **Bubble Ops** | Shooting | Two squads of tiny pets fight over a giant living room. First person, split screen, no blood, a lot of soap. |
+| 🏁 **Tumble Cats** | Racing | A wobbly obstacle course in the clouds. Run, jump, dive, fall off, laugh, repeat. |
+| 🚦 **Nine Lives** | Party | Four playground games, nine lives each. When the paw turns red, do not move a whisker. |
+| 🐾 **Messy Paws** | Party | Paint the living room rug in your colour before the cleaning robot gets there. |
+| 🔥 **Hot Yarn** | Party | Somebody is holding a smoking ball of yarn. Make sure it isn't you. |
 | ❄️ **Snowball Showdown** | Shooting | Turn your family into snowmen. Santa drops the power-ups. |
 | 🛁 **Bubble Bumpers** | Party | Roll around in a bubble and knock everyone into the bath. |
 | 🧶 **Vacuum Panic** | Shooting | The vacuums are loose. Throw yarn at everything except the vase. |
@@ -28,6 +34,8 @@ Bubble Games is a game night in a browser tab. Put it on the TV, let everyone sc
 | 🎨 **Paw-casso** | Drawing | Doodle on your phone while everyone else guesses. |
 
 ### Game Night
+
+![Bubble's living room at Christmas. Two players stand by the fire, with a join code and a row of games on screen.](docs/media/hub.webp)
 
 Pick a theme and play three, five or seven games in a row. Points add up, and somebody takes home the golden fish.
 
@@ -48,11 +56,13 @@ The house decorates itself for Christmas, Halloween and New Year. You can also p
 2. Everyone scans the QR code with their phone camera, or types the room code on the [join page](https://bubble-game-night.vercel.app/join).
 3. The first phone is the captain. It picks the games, so nobody has to get up.
 
-**On one phone**: open the [game](https://bubble-game-night.vercel.app/) and tap a cover. Hold it upright for a handheld console with buttons underneath, or sideways to fill the screen. Computer players fill the empty seats.
+**On one phone**: open the [game](https://bubble-game-night.vercel.app/) and tap a cover. It plays like any mobile game: sideways, full screen, a stick under your left thumb and buttons under your right. Computer players fill the empty seats.
+
+**As an app**: tap **Get the app** on a phone, or use your browser's *Add to Home Screen*. It opens full screen and solo games keep working without a connection.
 
 **With a keyboard**: choose **Add keyboard player** on the TV. Arrow keys move, Space is the main button and Shift is the second one.
 
-![Four phone screens: the game shelf, the lobby controller, the dressing room and the snowball controls](docs/media/phones.webp)
+![Four games on a sideways phone, each with a thumb stick on the left and buttons on the right](docs/media/phones.webp)
 
 ### Dress up
 
@@ -86,7 +96,8 @@ The TV tab runs every game. Phones only send button presses, and the TV sends ba
 
 - **At home**: `npm start` serves the game on your network and phones connect with a WebSocket.
 - **Hosted**: a small function introduces the phone to the TV, then they talk directly over WebRTC. If a network blocks that, messages can travel through a WebSocket instead.
-- **Look and sound**: characters, props, courses and music are all made in code. There are no photos of the real Bubble.
+- **Look and sound**: characters, props, courses and music are all made in code. The spoken lines come from an open voice model. There are no photos of the real Bubble.
+- **Offline**: a small service worker keeps the last release on the phone. Code always comes from the network first, so a TV and its phones stay on the same version.
 - **Privacy**: no accounts, no tracking, no database. Saved racers stay in your browser. More in [SECURITY.md](SECURITY.md).
 
 ## Run it yourself
@@ -111,9 +122,12 @@ The home server uses plain HTTP on your local network. Do not expose it to the i
 
 ## Take part
 
+Bubble welcomes help from everyone: a quiz question, a doodle, a bug report or a whole new game. Start with [CONTRIBUTING.md](CONTRIBUTING.md). You do not need to be a programmer for all of it.
+
 - [CONTRIBUTING.md](CONTRIBUTING.md): how the code is laid out and how to add a game
 - [QA.md](QA.md): what was tested, and what was not
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): be kind, it's a game night
 - [SECURITY.md](SECURITY.md): rooms, data and reporting a problem
 - [docs/DEPLOY.md](docs/DEPLOY.md): putting it online and changing the address
 
-Bubble Kart started as a weekend project starring Bubble, built with GPT-6.3 Astra in Persistent Mode, and grew into this. The code uses the [ISC license](LICENSE). Three.js, the fonts and the icons keep [their own licenses](licenses/). Christmas music uses carols that are long out of copyright.
+Bubble Kart started as a weekend project starring Bubble, built with GPT-6.3 Astra in Persistent Mode, and grew into this. The code uses the [ISC license](LICENSE). Three.js, the fonts, the icons and the voice model keep [their own licenses](licenses/). Christmas music uses carols that are long out of copyright.

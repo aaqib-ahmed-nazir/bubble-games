@@ -359,7 +359,7 @@ const Critter = (() => {
         root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * f;
       },
       // One pose function keeps all games in the same body language.
-      animate(t, dt, { speed = 0, pose = "idle", happy = false } = {}) {
+      animate(t, dt, { speed = 0, pose = "idle", happy = false, beat = 0 } = {}) {
         rig.stride += dt * (5 + speed * 1.5) * (speed > 0.05 ? 1 : 0.42);
         const s = Math.sin(rig.stride),
           run = Math.min(1, speed / 4);
@@ -413,6 +413,16 @@ const Critter = (() => {
           set(hips, -0.34);
           set(skull, 0.22);
           lift = -0.8 + Math.abs(s) * 1.4 * run;
+        } else if (pose === "train") {
+          // Dribbling: one paw pumps with the bounce, eyes locked in.
+          const up = Math.abs(Math.sin(beat * Math.PI));
+          lift = up * 0.9 - 0.7;
+          set(arms[0], -0.75 - up * 0.75, 0, -0.34);
+          set(arms[1], -0.5, 0, 0.5);
+          set(legs[0], 0.28);
+          set(legs[1], -0.28);
+          set(hips, -0.16, 0.1);
+          set(skull, 0.02 + up * 0.08, 0, -0.05);
         } else if (pose === "stun") {
           set(arms[0], 0.3, 0, -0.9);
           set(arms[1], 0.3, 0, 0.9);
@@ -441,7 +451,7 @@ const Critter = (() => {
         tail.rotation.set(-0.1 - run * 0.4, Math.sin(t * (3 + run * 6) + slot) * 0.42, 0);
         rig.nextBlink -= dt;
         if (rig.nextBlink < -0.13) rig.nextBlink = 1.4 + Math.random() * 3.4;
-        const shut = pose === "stun" ? 0.22 : rig.nextBlink < 0 ? 0.1 : happy || pose === "cheer" ? 0.75 : 1;
+        const shut = pose === "stun" ? 0.22 : pose === "train" && rig.nextBlink > 0 ? 0.55 : rig.nextBlink < 0 ? 0.1 : happy || pose === "cheer" ? 0.75 : 1;
         for (const e of lids) e.scale.y += (shut - e.scale.y) * Math.min(1, dt * 34);
         const open = pose === "cheer" || pose === "air" || pose === "stun" ? 1.35 : happy ? 1 : 0.42;
         jaw.scale.y += (open - jaw.scale.y) * ease;

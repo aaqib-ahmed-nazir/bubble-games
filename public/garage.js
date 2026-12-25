@@ -240,7 +240,8 @@ const Garage = (() => {
     if (!p) {
       if (!safe || data.profiles.length >= 8) return false;
       const adopt =
-        Racer.key(guest.name) === Racer.key(safe) && guest.races > 0;
+        (own() || Racer.key(guest.name) === Racer.key(safe)) &&
+        (guest.races > 0 || guest.played > 0);
       p = cleanProfile({
         ...(adopt ? guest : {}),
         name: safe,
@@ -254,12 +255,14 @@ const Garage = (() => {
     active = data.selected = p.id;
     return save();
   }
+  // On your own phone a name is kept unless you untick it.
+  const own = () => typeof directPlay !== "undefined" && directPlay;
   function bindSave(form) {
     const checkbox = form.querySelector("[name=remember]");
     const profile = preferred();
     const name = form.querySelector("input:not([type=checkbox])");
     checkbox.checked =
-      !!profile && Racer.key(name.value) === Racer.key(profile.name);
+      own() || (!!profile && Racer.key(name.value) === Racer.key(profile.name));
     checkbox.closest("label").hidden = !localOK;
     checkbox.setCustomValidity("");
     if (name.dataset.garageBound) return;
@@ -268,6 +271,7 @@ const Garage = (() => {
       checkbox.setCustomValidity("");
       if (
         checkbox.checked &&
+        !own() &&
         Racer.key(name.value) !== Racer.key(preferred()?.name)
       )
         checkbox.checked = false;

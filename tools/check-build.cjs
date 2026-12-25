@@ -25,6 +25,10 @@ for (const name of ["index.html", "controller.html"]) {
 assert.ok(read("index.html").includes('rel="canonical" href="' + base + '"'));
 assert.ok(read("index.html").includes('content="' + base + 'cover.png"'));
 assert.ok(read("garage.js").includes(JSON.stringify(base)));
+const files = JSON.parse(/files = (\[.*?\]);/.exec(read("sw.js"))[1]);
+assert.match(read("sw.js"), /version = "[0-9a-f]{12}";/);
+assert.ok(files.includes("/phone.html") && files.includes("/hosted.js"));
+for (const file of files) assert.ok(published.has(file.slice(1)), file);
 const headers = require("../vercel.json").headers[0].headers;
 const csp = headers.find((h) => h.key === "Content-Security-Policy").value;
 assert.match(csp, /script-src 'self';/);

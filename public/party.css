@@ -82,7 +82,7 @@ body[data-scene="hub"] #overlay {
   z-index: 2;
 }
 body.handheld #toHub {
-  top: max(1vh, env(safe-area-inset-top));
+  top: max(1vh, var(--safe-top));
   font-size: 12px;
 }
 #shelf {
@@ -482,8 +482,8 @@ body[data-scene="hub"] #roster {
   background:
     radial-gradient(circle at 50% -20%, #ffffff30, transparent 60%),
     linear-gradient(#2a3f8f, #141f52);
-  padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
-    max(12px, env(safe-area-inset-left));
+  padding: max(6px, var(--safe-top)) max(12px, var(--safe-right)) max(10px, var(--safe-bottom))
+    max(12px, var(--safe-left));
   box-shadow: inset 0 0 0 0.5em var(--mood, transparent);
 }
 .padBar {
@@ -665,8 +665,8 @@ body[data-scene="hub"] #roster {
   display: flex;
   flex-direction: column;
   gap: 0.5em;
-  padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
-    max(14px, env(safe-area-inset-left));
+  padding: max(8px, var(--safe-top)) max(14px, var(--safe-right)) max(10px, var(--safe-bottom))
+    max(14px, var(--safe-left));
 }
 .padShelf h3,
 .padShow h3,
@@ -828,6 +828,9 @@ body[data-scene="hub"] #roster {
   grid-template-columns: 1fr 1fr;
   gap: 0.6em;
 }
+.padChoices[data-n="3"] {
+  grid-template-columns: repeat(3, 1fr);
+}
 .padChoices[data-n="1"] {
   grid-template-columns: 1fr;
 }
@@ -953,244 +956,282 @@ body[data-scene="hub"] #roster {
     width: 100%;
   }
 }
-/* One phone, no TV. Held sideways, the controls float over the picture */
-@media (orientation: landscape) {
-  #touchDock {
-    pointer-events: none;
-    padding: 0 max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-  }
-  #touchDock .padBar,
-  #touchDock .padShow {
-    display: none;
-  }
-  #touchDock .padBody {
-    flex: none;
-    height: 46vh;
-    align-items: flex-end;
-  }
-  #touchDock .padBody > * {
-    pointer-events: auto;
-  }
-  #touchDock .padZone {
-    background: none;
-    flex: 0 0 42%;
-  }
-  #touchDock .padZone small {
-    display: none;
-  }
-  #touchDock .padRing {
-    opacity: 0.6;
-  }
-  #touchDock .padBtn {
-    max-width: 27vmin;
-    font-size: 1.05em;
-    opacity: 0.88;
-  }
-  #touchDock .padKeys {
-    align-items: flex-end;
-  }
-  #touchDock.pad-aim .padTrack {
-    display: none;
-  }
-  #touchDock.pad-aim .padBody {
-    pointer-events: none;
-    display: none;
-  }
-  #touchDock .padTrack {
-    background: none;
-    border: 0;
-  }
-  #touchDock.pad-launch .padArrow,
-  #touchDock.pad-launch .padBall,
-  #touchDock.pad-launch small {
-    display: none;
-  }
-  /* Tapping the picture works too, so this one stays out of the way. */
-  #touchDock .huge {
-    flex: none;
-    width: 30vmin;
-    height: auto;
-    margin-left: auto;
-    align-self: flex-end;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    font-size: 1em;
-    opacity: 0.9;
-  }
-  #touchDock .padChoices {
-    height: 100%;
-    flex: 1;
-  }
-  #touchDock.pad-choice .padBody {
-    height: 34vh;
-  }
-  #touchDock .padAsk {
-    display: none;
-  }
-  #touchDock.pad-launch .padBody {
-    height: 78vh;
-  }
-  #touchDock .padChoices[data-n="4"] {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  #touchDock.pad-choice .padBody:has([data-n="4"]) {
-    height: 23vh;
-  }
-  body.handheld #partyCard {
-    font-size: min(1.5vw, 3.1vh);
-  }
+/* One phone, no TV. The controls float over the picture. One unit is about a
+   hundredth of a sideways phone, and stays sensible on a tablet. */
+body.handheld {
+  --u: min(1vh, 0.58vw);
 }
-/* Held upright, it becomes a handheld console: picture on top, pad below */
 #touchDock {
-  display: flex;
-  flex-direction: column;
+  pointer-events: none;
 }
-#touchDock[hidden] {
+#touchDock .padBar,
+#touchDock .padShow,
+#touchDock .padAsk,
+#touchDock .padZone small,
+#touchDock.pad-launch :is(.padArrow, .padBall, small) {
   display: none;
 }
-body.handheld.upright #stage,
-body.handheld.upright #overlay {
-  top: var(--picTop);
-  height: var(--pic);
+#touchDock .padBody {
+  position: absolute;
+  inset: 0;
+  display: block;
 }
-html:has(body.upright),
-body.handheld.upright {
-  background: #1b2663;
+#touchDock .padBody > * {
+  pointer-events: auto;
 }
-body.handheld.upright[data-scene="play"] nav {
-  top: calc(8px + env(safe-area-inset-top));
-  right: 12px;
-}
-body.handheld.upright #touchDock {
-  top: calc(var(--picTop) + var(--pic));
-  background: linear-gradient(#2a3f8f, #141f52);
-  padding: 48px 14px max(14px, env(safe-area-inset-bottom));
-  box-shadow: inset 0 0 0 6px var(--mood, transparent);
-  font-size: clamp(14px, 4.4vw, 24px);
-}
-body.handheld.upright #touchDock .padBar {
-  display: none;
-}
-body.handheld.upright #clockFace {
-  top: calc(8px + env(safe-area-inset-top));
-  left: 14px;
-  transform: none;
-  font-size: 26px;
-}
-body.handheld.upright #chips {
-  top: calc(var(--picTop) + var(--pic) + 8px);
-  left: 0;
-  right: 0;
-  bottom: auto;
-  flex-direction: row;
-  justify-content: center;
-  gap: 8px;
-  font-size: 11px;
-  z-index: 4;
-}
-body.handheld.upright #chips[data-n="7"],
-body.handheld.upright #chips[data-n="8"] {
-  font-size: 7.5px;
-  gap: 3px;
-}
-body.handheld.upright[data-scene="hub"] #hub {
-  background: linear-gradient(#120c3a80, transparent 20%);
-  font-size: 15px;
-}
-body.handheld.upright #hub .hubLogo {
-  font-size: 40px;
-  left: 16px;
-  top: calc(10px + env(safe-area-inset-top));
-}
-body.handheld.upright nav #garageButton {
-  font-size: 0;
-  gap: 0;
-}
-body.handheld.upright nav #garageButton i {
-  font-size: 17px;
-}
-body.handheld.upright #hubMini {
-  top: calc(var(--pic) - 46px);
-  left: 12px;
-  right: 12px;
-  font-size: 13px;
-  justify-content: space-between;
-}
-body.handheld.upright #shelf {
-  top: var(--pic);
+#touchDock :is(.padZone, .padGaze) {
+  position: absolute;
+  top: calc(17 * var(--u));
   bottom: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: linear-gradient(#2b2473, #171046);
-  border-top: 3px solid #ffffff4d;
-  border-radius: 20px 20px 0 0;
-  padding: 14px 12px max(20px, env(safe-area-inset-bottom));
+  border-radius: 0;
+  background: none;
+  touch-action: none;
 }
-body.handheld.upright #pickBar {
-  padding: 0;
-  margin: 0 0 12px;
+/* The stick rests in the corner and jumps to wherever the thumb lands. */
+#touchDock .padZone {
+  left: 0;
+  width: 44%;
 }
-body.handheld.upright #pickBar > div,
-body.handheld.upright #playPick {
-  display: none;
+#touchDock .padGaze {
+  right: 0;
+  width: 56%;
 }
-body.handheld.upright #nightPick {
-  flex: 1;
-  font-size: 21px;
+#touchDock .padRing {
+  left: calc(var(--safe-left) + calc(27 * var(--u)));
+  top: calc(100% - var(--safe-bottom) - calc(26 * var(--u)));
+  width: calc(35 * var(--u));
+  opacity: 0.55;
+  background: #0b174370;
 }
-body.handheld.upright #deck {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 0;
-  overflow: visible;
-  font-size: 15px;
+#touchDock .padZone.live .padRing {
+  opacity: 0.85;
 }
-body.handheld.upright .tile {
-  border-width: 3px;
-  border-radius: 16px;
-  transform: none;
-}
-body.handheld.upright .tile[aria-pressed="true"] {
-  border-color: #ffffffd9;
-  box-shadow: 0 0.3em #0b1740;
-}
-body.handheld.upright .tile:active {
-  transform: scale(0.96);
-}
-body.handheld.upright .tile:first-child {
-  grid-column: span 2;
-}
-body.handheld.upright .tile:first-child img {
-  aspect-ratio: 2.1;
-}
-body.handheld.upright #partyCard {
-  top: calc(var(--picTop) + var(--pic) + 12px);
-  left: 12px;
-  right: 12px;
-  bottom: auto;
+#touchDock .padKeys {
+  position: absolute;
+  right: calc(var(--safe-right) + calc(4 * var(--u)));
+  bottom: calc(var(--safe-bottom) + calc(5 * var(--u)));
   width: auto;
-  max-width: none;
-  max-height: calc(100% - var(--picTop) - var(--pic) - 24px);
-  overflow-y: auto;
-  transform: none;
-  font-size: 13.5px;
+  height: auto;
+  align-items: flex-end;
+  gap: calc(3 * var(--u));
+  pointer-events: none;
 }
-body.handheld.upright .introCard img {
+#touchDock .padBtn {
+  flex: none;
+  width: calc(25 * var(--u));
+  max-width: none;
+  font-size: calc(5.2 * var(--u));
+  opacity: 0.86;
+  pointer-events: auto;
+}
+#touchDock .padBtn.small {
+  width: calc(19 * var(--u));
+  font-size: calc(4 * var(--u));
+  margin: 0;
+}
+#touchDock .padBtn.huge {
+  position: absolute;
+  right: calc(var(--safe-right) + calc(4 * var(--u)));
+  bottom: calc(var(--safe-bottom) + calc(5 * var(--u)));
+  width: calc(31 * var(--u));
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+#touchDock .padTrack {
+  position: absolute;
+  inset: calc(17 * var(--u)) 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+#touchDock.pad-choice .padBody {
+  inset: auto calc(var(--safe-right) + calc(2 * var(--u))) calc(var(--safe-bottom) + calc(2 * var(--u)))
+    calc(var(--safe-left) + calc(2 * var(--u)));
+  height: calc(34 * var(--u));
+}
+#touchDock.pad-choice .padBody:has([data-n="4"]) {
+  height: calc(21 * var(--u));
+}
+#touchDock .padChoices {
+  height: 100%;
+}
+#touchDock .padChoices[data-n="4"] {
+  grid-template-columns: repeat(4, 1fr);
+}
+/* Guesses sit either side of the drawing. */
+#touchDock.pad-choice .padBody:has([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) {
+  height: calc(56 * var(--u));
+  pointer-events: none;
+}
+#touchDock .padChoices:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) {
+  grid-template-columns: 23% 23%;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#touchDock .padChoice {
+  pointer-events: auto;
+}
+#touchDock.pad-draw .padBody {
+  inset: calc(var(--safe-top) + calc(2 * var(--u))) 0 calc(var(--safe-bottom) + calc(2 * var(--u)));
+}
+body.handheld #partyCard {
+  font-size: min(1.5vw, calc(3.1 * var(--u)));
+}
+/* The phone lobby: who you are on the left, what to play on the right */
+#hubMe {
+  position: absolute;
+  left: calc(var(--safe-left) + 1.2em);
+  top: calc(var(--safe-top) + 1em);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.25em 1.2em 0.25em 0.3em;
+  border-radius: 3em;
+  border: 2px solid #ffffffb5;
+  background: #0d2354e0;
+  color: #fff;
+  text-align: left;
+}
+#hubMe canvas {
+  display: block;
+  width: 3.7em;
+  height: 3.7em;
+  border-radius: 50%;
+  background: #48ceff;
+}
+#hubMe b {
+  display: block;
+  font: 1.45em Title;
+}
+#hubMe small {
+  font-size: 1.05em;
+  color: var(--gold);
+}
+body.handheld #hub {
+  font-size: calc(2.9 * var(--u));
+  background: linear-gradient(0deg, #120c3ab8, transparent 46%);
+}
+body.handheld #hub .hubLogo {
+  left: 50%;
+  top: calc(var(--safe-top) + 0.35em);
+  font-size: 3.7em;
+  margin-left: -1.65em;
+}
+body.handheld #hubMini {
+  left: calc(var(--safe-left) + 1.2em);
+  top: calc(var(--safe-top) + 6.6em);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6em;
+}
+body.handheld #hubMini button {
+  font-size: 1.12em;
+  padding: 0.55em 1.1em;
+}
+body.handheld #shelf {
+  bottom: calc(var(--safe-bottom) + 0.7em);
+  left: calc(var(--safe-left) + 0.6em);
+  right: calc(var(--safe-right) + 1.2em);
+  display: flex;
+  align-items: flex-end;
+  gap: 0.8em;
+}
+body.handheld #deck {
+  flex: 1;
+  min-width: 0;
+  padding: 1.2em 0.7em 0.5em;
+  touch-action: pan-x;
+  mask-image: linear-gradient(90deg, #000 94%, transparent);
+}
+body.handheld .tile {
+  flex-basis: 10.4em;
+}
+body.handheld #pickBar {
+  order: 1;
+  flex: none;
+  width: 18em;
+  padding: 0;
+  margin: 0;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+body.handheld #pickBar > div {
+  flex-basis: 100%;
+  text-align: center;
+}
+body.handheld #pickBar h2 {
+  font-size: 1.75em;
+}
+body.handheld #pickBar button {
+  flex: 1;
+  font-size: 1.35em;
+  padding: 0.7em 0.2em;
+}
+body.handheld #pickBar #playPick {
+  flex-basis: 100%;
+  order: -1;
+  font-size: 2.5em !important;
+  padding: 0.42em 0.2em;
+}
+body.handheld #pickBar > div {
+  order: -2;
+}
+body.handheld #hub #pickBar {
+  background: #0d2354b8;
+  border-radius: 1.4em;
+  padding: 0.6em;
+}
+body.handheld #roster {
   display: none;
+}
+/* Pop-ups fit a phone on its side without scrolling. */
+body.handheld #modal:is(:has(#nights), :has(#optList), :has(#resume)) {
+  width: calc(100 * var(--u));
+  padding: calc(4 * var(--u)) calc(5 * var(--u));
+  font-size: calc(4 * var(--u));
+}
+body.handheld #modal:is(:has(#nights), :has(#optList), :has(#resume)) h2 {
+  font-size: calc(8 * var(--u));
+  margin: 0 0 calc(2 * var(--u));
+}
+body.handheld #modal:is(:has(#nights), :has(#optList), :has(#resume)) button {
+  margin: 0 0 calc(2 * var(--u));
+  padding: calc(2.6 * var(--u)) calc(3 * var(--u));
+  font-size: calc(4.6 * var(--u));
+}
+body.handheld #modal:has(#nights) {
+  width: calc(164 * var(--u));
+}
+body.handheld #modal:has(#nights) p {
+  margin: 0 0 calc(2 * var(--u));
+  font-size: calc(4 * var(--u));
+}
+body.handheld #nights {
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(2 * var(--u));
+  margin: 0 0 calc(2 * var(--u));
+}
+body.handheld #modal .nightCard {
+  margin: 0;
+  padding: calc(2 * var(--u));
+}
+body.handheld #modal:has(#nights) > button {
+  display: inline-block;
+  width: calc(50% - 1.5 * var(--u));
+  margin: 0;
+}
+body.handheld #modal:has(#nights) > #ok {
+  margin-left: calc(2 * var(--u));
 }
 body.handheld #chips {
+  top: calc(var(--safe-top) + calc(15 * var(--u)));
+  right: calc(var(--safe-right) + calc(2 * var(--u)));
   bottom: auto;
-  top: 1.4vh;
-  justify-content: flex-start;
-  left: 1vw;
-  font-size: 9px;
+  left: auto;
   flex-direction: column;
-  gap: 4px;
-  right: auto;
+  align-items: flex-end;
+  gap: calc(1 * var(--u));
+  font-size: calc(2.7 * var(--u));
 }
 body.handheld #chips > div {
   min-width: 0;
@@ -1198,16 +1239,13 @@ body.handheld #chips > div {
 body.handheld #chips span {
   display: none;
 }
-body.handheld #hub {
-  font-size: min(1.5vw, 2.6vh);
-}
 body.handheld #pickBar p,
 body.handheld #hubHint {
   display: none;
 }
 @media (max-aspect-ratio: 1/1) {
   #hub,
-  body.handheld #hub {
+  #hub {
     font-size: min(2vw, 1.5vh);
   }
   #pickBar {
@@ -1225,11 +1263,8 @@ body.handheld #hubHint {
   }
   #hubMini {
     font-size: 1.3em;
-    top: 26em;
-    left: 1.2em;
-  }
-  body:not(.handheld) #hubMini {
     top: 29em;
+    left: 1.2em;
   }
   #deck {
     font-size: 1.5em;
@@ -1391,6 +1426,62 @@ body[data-scene="hub"] #home[hidden] ~ nav #garageButton {
 body[data-scene="hub"] #home[hidden] ~ nav #lockRoom {
   display: grid;
 }
-body.handheld #home[hidden] ~ nav #lockRoom {
+body.handheld #home[hidden] ~ nav :is(#lockRoom, #garageButton) {
   display: none;
+}
+/* Short numbered steps: installing the app, and how to play */
+#getApp img {
+  float: right;
+  width: 4.6em;
+  border-radius: 1em;
+}
+#getApp ol {
+  margin: 0.6em 0 1em;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  text-align: left;
+}
+#getApp li {
+  counter-increment: step;
+  position: relative;
+  margin: 0.7em 0;
+  padding: 0.15em 0 0 2.6em;
+  min-height: 1.7em;
+  line-height: 1.35;
+}
+#modal #getApp b {
+  display: inline;
+  font: inherit;
+  font-weight: 900;
+  color: #15479e;
+}
+body.handheld dialog:has(#getApp) {
+  width: 40em;
+  font-size: min(16px, calc(4 * var(--u)));
+}
+body.handheld #getApp :is(h2, ol, p) {
+  margin: 0 0 0.45em;
+}
+body.handheld #getApp li {
+  margin: 0.45em 0;
+}
+#getApp li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.75em;
+  height: 1.75em;
+  border-radius: 50%;
+  background: #15479e;
+  color: #fff;
+  font-weight: 900;
+  line-height: 1.75em;
+  text-align: center;
+}
+body.handheld #hubApp {
+  position: fixed;
+  right: calc(var(--safe-right) + 1.2em);
+  top: calc(var(--safe-top) + 5.4em);
 }

@@ -1,3 +1,9 @@
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
 @font-face {
   font-family: Title;
   src: url(title.woff2);
@@ -524,7 +530,7 @@ html.remote body {
 }
 #phone.pad {
   --unit: min(1vh, 0.54vw);
-  --edge: max(4vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --edge: max(4vw, var(--safe-left), var(--safe-right));
   background: linear-gradient(175deg, #fff, #e9ecf1 55%, #c3cbd6);
   color: #31435a;
   padding: 4vh var(--edge);
@@ -1909,8 +1915,8 @@ nav #garageButton {
   -webkit-touch-callout: none;
 }
 .handheld #game:not([hidden]) ~ nav {
-  top: max(9px, env(safe-area-inset-top));
-  right: max(2vw, env(safe-area-inset-right));
+  top: max(9px, var(--safe-top));
+  right: max(2vw, var(--safe-right));
   gap: 0.46em;
 }
 .handheld #bowl {
@@ -1943,9 +1949,9 @@ nav #garageButton {
 #touchPad {
   --button: min(15vw, 18vh, 106px);
   position: absolute;
-  bottom: max(2.7vh, env(safe-area-inset-bottom));
-  left: max(3vw, env(safe-area-inset-left));
-  right: max(3vw, env(safe-area-inset-right));
+  bottom: max(2.7vh, var(--safe-bottom));
+  left: max(3vw, var(--safe-left));
+  right: max(3vw, var(--safe-right));
   height: calc(var(--button) * 2.04);
   display: flex;
   align-items: flex-end;

@@ -867,7 +867,9 @@ Party.add("ops", (G) => {
     const x = p.pad.x,
       y = p.pad.y,
       held = p.pad.a;
-    p.soft = pickTarget(p, held || p.lock ? 0.62 : 0.4);
+    // With the picture in your hands the right thumb looks around instead.
+    const free = directPlay && p.id === "keys";
+    p.soft = pickTarget(p, held || p.lock ? (free ? 0.4 : 0.62) : 0.4);
     p.lock = held ? p.soft : null;
     const q = p.soft;
     let side = 0;
@@ -877,7 +879,8 @@ Party.add("ops", (G) => {
         rate = (2.4 + Math.abs(e) * 5) * dt;
       p.yaw += clamp(e, -rate, rate);
       side = x;
-    } else {
+    } else if (free) side = x;
+    else {
       const slow = q && Math.abs(wrap(lead(p, q).yaw - p.yaw)) < 0.14 ? 0.55 : 1;
       p.yaw -= Math.sign(x) * Math.abs(x) ** 1.5 * 3.1 * slow * dt;
       side = x * 0.22;
@@ -896,7 +899,8 @@ Party.add("ops", (G) => {
       } else p.nudge = 0;
     }
     if (q) p.sawAt = clock;
-    const want = q ? lead(p, q).pitch : 0;
+    if (q || y) p.tilt = (p.tilt || 0) * Math.exp(-dt * (q ? 6 : 0.7));
+    const want = q ? lead(p, q).pitch : p.tilt || 0;
     p.pitch += (want - p.pitch) * (1 - Math.exp(-dt * (p.lock ? 13 : 4)));
     const f = [-Math.sin(p.yaw), -Math.cos(p.yaw)],
       r = [Math.cos(p.yaw), -Math.sin(p.yaw)];
@@ -1132,7 +1136,7 @@ Party.add("ops", (G) => {
   // ---- what each window shows --------------------------------------------
   const v3 = new THREE.Vector3();
   function hud(pen, v, W, H) {
-    const held = document.body.classList.contains("handheld") && !document.body.classList.contains("upright");
+    const held = directPlay;
     const p = v.p,
       [fx, fy, fw, fh] = v.rect,
       x = fx * W,
@@ -1306,6 +1310,7 @@ Party.add("ops", (G) => {
       l: "stick",
       a: "FIRE",
       b: "YARN",
+      gaze: directPlay && p.id === "keys",
       live: p.out > 0 ? "Bubbled! Back in " + Math.ceil(p.out) : "❤️ " + Math.ceil(p.hp / 10) * 10 + "  🧶 " + p.yarn + "  · " + p.score + " pops",
       glow: p.kind !== "blaster",
       mood: p.out > 0 ? "#8ff2ff" : p.hp < 45 ? "#ff6b6b" : p.crew.color,
@@ -1350,6 +1355,12 @@ Party.add("ops", (G) => {
     overTime: 5.4,
     chips: false,
     unit: (p) => p.score + (p.score === 1 ? " pop" : " pops") + " · " + p.crew.name,
+    gaze(p, x, y) {
+      if (!p || p.out > 0) return;
+      p.yaw -= clamp(x, -0.3, 0.3) * 3.2;
+      p.tilt = clamp((p.tilt || 0) - clamp(y, -0.3, 0.3) * 1.6, -0.6, 0.7);
+      if (!p.soft) p.pitch = p.tilt;
+    },
     keys: ["Arrow keys to walk and turn", "Hold Space to fire. You lock on by yourself", "Shift throws a yarn bomb"],
     banner: () => (started ? "· " + teams[0].pops + " – " + teams[1].pops : ""),
     idle(dt, t) {

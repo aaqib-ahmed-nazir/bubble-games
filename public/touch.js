@@ -1,17 +1,10 @@
 // A shared home link can be played on a phone without a second screen.
 // QR /ROOM links load controller.html and never create a second simulation.
-const directPlay = (() => {
-  const query = new URLSearchParams(location.search);
-  return (
-    query.has("play") ||
-    (!query.has("tv") &&
-      navigator.maxTouchPoints > 0 &&
-      Math.min(innerWidth, innerHeight) <= 900)
-  );
-})();
+// turn.js sends phones here with ?play.
+const directPlay = new URLSearchParams(location.search).has("play");
 const TouchPlay = (() => {
   const fingers = new Map();
-  let auto = false;
+  let auto = true;
   function update(use = false, paw = false) {
     const racer = players.get("keys");
     if (!racer) return;
@@ -22,7 +15,8 @@ const TouchPlay = (() => {
     racer.drift = keys.has("touchDrift");
     if (use && phase === "race") racer.use = true;
     if (paw && phase === "race") racer.paw = true;
-    racer.auto = auto;
+    // Holding GAS still earns a launch boost.
+    racer.auto = auto && !racer.gas;
     for (const btn of document.querySelectorAll("#touchPad button"))
       btn.classList.toggle("held", keys.has(btn.id));
     $("touchAuto").setAttribute("aria-pressed", String(auto));
@@ -31,14 +25,16 @@ const TouchPlay = (() => {
   }
   function clear() {
     fingers.clear();
-    auto = false;
+    // Phones drive themselves forward, so thumbs are free to steer and throw.
+    auto = true;
     if ($("touchPad")) update();
   }
   function setup() {
     document.body.classList.add("handheld");
     $("joinRemote").hidden = false;
-    $("joinRemote").onclick = () => location.assign("/join");
-    $("tvMode").onclick = () => location.assign("/?tv");
+    $("joinRemote").onclick = () => top.location.assign("/join");
+    $("tvMode").hidden = Math.min(screen.width, screen.height) <= 500;
+    $("tvMode").onclick = () => top.location.assign("/?tv");
     const pad = $("touchPad");
     pad.hidden = false;
     pad.innerHTML =

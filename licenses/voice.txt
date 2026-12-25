@@ -1,0 +1,3 @@
+The spoken lines (say-*.mp3) were written for Bubble Games and generated with
+Kokoro-82M, an open text to speech model by hexgrad, released under the
+Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0

@@ -490,6 +490,12 @@ Party.add("quiz", (G) => {
       const wise = Math.random() < [0.4, 0.6, 0.82][G.level];
       choose(p, wise ? now.a : any(now.o.length));
     },
+    click(p, x, y) {
+      // The answers on the big screen work with a mouse too.
+      const w = Math.min(1180, Stage.W - 80),
+        i = Math.floor(((x - Stage.W / 2 + w / 2 - 34) / (w - 68)) * (now?.o.length || 0));
+      if (y > 496 && y < 608 && i >= 0 && i < now?.o.length) this.pick(p, i);
+    },
     draw(pen, W, H) {
       if (!now) return;
       const w = Math.min(1180, W - 80),

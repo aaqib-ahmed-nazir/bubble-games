@@ -207,7 +207,9 @@ Party.add("vac", (G) => {
     S.scene.remove(s.mesh);
     const { p, prey } = s,
       { x, y, z } = s.to;
-    if (prey === boss && boss && boss.hp > 0) {
+    if (boss && prey === boss) {
+      // Yarn already in the air when the King falls just splats.
+      if (boss.hp <= 0) return S.burst(x, y, z, { n: 6, color: p.color, speed: 2.6, size: 0.18 });
       boss.hp--;
       boss.flash = 0.12;
       const eye = boss.eyes.some((e) => Math.hypot(e.position.x + boss.g.position.x - x, e.position.y - y) < 1.05);

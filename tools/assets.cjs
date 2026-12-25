@@ -4,6 +4,10 @@ const numbered = (prefix, extension, count) =>
   Array.from({ length: count }, (_, i) => prefix + i + "." + extension);
 const games = [
   "ops",
+  "tumble",
+  "lives",
+  "paint",
+  "hot",
   "snow",
   "bump",
   "vac",
@@ -16,6 +20,8 @@ const games = [
   "draw",
 ];
 const tunes = ["hub", "xmas", "sneak", "puzzle", "ops"];
+// Bubble and the announcer.
+const lines = ["go", "ten", "aura", "came", "town", "except", "huss"];
 const scripts = [
   "app",
   "catalog",
@@ -26,6 +32,7 @@ const scripts = [
   "party",
   "props",
   "stage",
+  "sw",
   "wardrobe",
   ...games.map((g) => "g-" + g),
   "audio",
@@ -44,11 +51,13 @@ const scripts = [
   "three.min",
   "tilt",
   "touch",
+  "turn",
   "worlds",
 ];
 const assets = new Set([
   "index.html",
   "controller.html",
+  "phone.html",
   "style.css",
   "party.css",
   "game.webmanifest",
@@ -69,6 +78,7 @@ const assets = new Set([
   ...numbered("track", "webp", 9),
   ...numbered("kart", "webp", 6),
   ...tunes.map((name) => "tune-" + name + ".mp3"),
+  ...lines.map((name) => "say-" + name + ".mp3"),
   ...["kart", ...games].map((name) => "cover-" + name + ".webp"),
 ]);
 const published = new Set([...assets, "hosted.js", "credits.txt"]);

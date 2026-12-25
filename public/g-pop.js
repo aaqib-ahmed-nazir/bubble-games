@@ -4,13 +4,13 @@ Party.add("pop", (G) => {
   const R = 0.866,
     COLS = 7,
     n = G.cast.length,
-    lines = n > 6 || (n > 2 && innerHeight > innerWidth) ? 2 : 1,
+    lines = n > 6 ? 2 : 1,
     ROWS = lines > 1 || n < 4 ? 11 : 14,
     BW = 7.5,
     BH = ROWS * R + 0.7,
     KINDS = G.level ? 5 : 4,
     JUNK = 5;
-  const S = Stage.open({ sky: "#2b2f86", fov: 20, fitted: true, tall: true, reach: 34, sunAt: [-12, 26, 44], sun: 2.1, fill: 2, top: "#ffffff", ground: "#a9b7ff" });
+  const S = Stage.open({ sky: "#2b2f86", fov: 20, fitted: true, reach: 34, sunAt: [-12, 26, 44], sun: 2.1, fill: 2, top: "#ffffff", ground: "#a9b7ff" });
   S.sky("#1c1e63", "#5fb5e8", { stars: 120 });
   const across = Math.ceil(n / lines),
     big = lines > 1 ? 0.94 : 1.45,
@@ -18,7 +18,7 @@ Party.add("pop", (G) => {
     PY = BH + 2.4 + big * 2.9;
   function fit() {
     const aspect = S.camera.aspect;
-    const high = Math.max((lines * PY + 0.4) / 0.8, (across * PX + 0.8) / aspect);
+    const high = Math.max((lines * PY + 0.4) / (directPlay ? 0.96 : 0.8), (across * PX + 0.8) / aspect);
     const d = high / 2 / Math.tan((10 * Math.PI) / 180);
     S.cam(0, high * 0.02, d, 0, high * 0.004, 0);
   }

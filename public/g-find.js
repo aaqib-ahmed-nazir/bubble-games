@@ -168,6 +168,7 @@ Party.add("find", (G) => {
   return {
     seconds: 95,
     unit: (p) => p.score + (p.score === 1 ? " point" : " points"),
+    careful: true,
     keys: ["Move with the mouse or arrow keys", "Click or press Space on Bubble", "A wrong guess freezes you for two seconds"],
     span: [70 / 900, 740 / 900],
     idle: (dt, t) => crowdMove(dt, t),

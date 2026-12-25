@@ -4,15 +4,17 @@
 
 | Check | Result |
 | --- | --- |
-| `npm run verify` | 59 tests passed. All 18 ghost laps reproduced. 98 approved files in the build. |
+| `npm run verify` | 59 tests passed. All 18 ghost laps reproduced. 116 approved files in the build. |
 | `npm audit` | No known advisories. |
-| Public site | `npm run verify:live` matched 102 responses and their headers against the local build. One TV and eight simulated phones joined the live site. |
-| Full Game Nights | The Classic at home and Total Chaos on the hosted build, with seven simulated phones, one phone leaving, one arriving late and a pause. No page errors. |
-| Hostile input | Names containing HTML and malformed messages from four phones in every party game. Names stayed plain text, no errors, and the room carried on. |
+| Whole games, TV and phones | Fifteen party games played from the captain's pick to the results and back, in one sitting, by three simulated phones pressing at random. 60 frames a second throughout. Memory and page size stayed level. |
+| Whole games, one phone | The same fifteen games by touch on a simulated sideways phone. This found one fault, a lost score when the Vacuum King fell with yarn still in the air. Fixed, then 36 more rounds without a repeat. |
+| Full Game Nights | The Classic, including the kart, and Total Chaos, with eight simulated phones in all, one leaving, one arriving late and a pause. No page errors. |
+| Installed app | Install button, saved racer, and opening and playing a full game with the network off. |
+| Hostile input | Names containing HTML and malformed messages from four phones in the first twelve party games. Names stayed plain text, no errors, and the room carried on. |
 | Bubble Ops | Every spot on the map can be reached by computer players. Computer-only matches ended 30–29 and 32–32. 60 frames a second with eight windows at 1600 × 900 on an Apple laptop. |
-| Phones | Upright and sideways layouts checked in a simulated phone browser, both as a controller and playing alone. |
+| Trailer | Every spoken line was transcribed from the finished mix by a speech recogniser to check it is clear. |
 
-**Not covered.** All phones above were simulated on one computer. The hosted checks used the WebSocket fallback, because a firewall on the test computer blocked direct WebRTC. Direct WebRTC was last checked with eight simulated phones on 15 December, and that code has not changed since. Real phones, vibration, TV delay and a busy home Wi-Fi still need a proper playtest.
+**Not covered.** All phones above were simulated in Chromium on one computer. Safari on a real iPhone has not been tried. The hosted checks used the WebSocket fallback, because a firewall on the test computer blocked direct WebRTC. Direct WebRTC was last checked with eight simulated phones on 15 December, and that code has not changed since. Real phones, vibration, TV delay and a busy home Wi-Fi still need a proper playtest.
 
 # Bubble Kart release checks
 

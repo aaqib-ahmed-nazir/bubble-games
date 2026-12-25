@@ -1,7 +1,7 @@
 // One phone, many controllers. The TV says which layout to show and this file
 // draws it. It also sits over the picture when someone plays on one phone.
 const Pad = (() => {
-  let root, emit, view = null, sig = "", beat = 0, state, sent = "", last = 0, wait = 0, cursor;
+  let root, emit, view = null, sig = "", beat = 0, state, sent = "", last = 0, wait = 0, every, cursor;
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -10,8 +10,9 @@ const Pad = (() => {
   };
   const buzz = (p) => navigator.vibrate?.(p);
   const str = (v, n = 60) => (typeof v === "string" ? v.slice(0, n) : "");
-  function mount(element, send) {
+  function mount(element, send, pause = 33) {
     root = element;
+    every = pause;
     emit = send;
     root.oncontextmenu = (e) => e.preventDefault();
     clear();
@@ -36,8 +37,8 @@ const Pad = (() => {
     const body = JSON.stringify(m);
     if (!now && body === sent) return;
     const gap = performance.now() - last;
-    if (!now && gap < 33) {
-      wait = setTimeout(push, 34 - gap);
+    if (!now && gap < every) {
+      wait = setTimeout(push, every + 1 - gap);
       return;
     }
     sent = body;
@@ -62,6 +63,23 @@ const Pad = (() => {
     };
     b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => set(false);
     return b;
+  }
+  // Dragging anywhere on the right looks around, even while holding FIRE.
+  function gaze(e) {
+    const at = new Map();
+    e.addEventListener("pointerdown", (m) => {
+      e.setPointerCapture(m.pointerId);
+      at.set(m.pointerId, [m.clientX, m.clientY]);
+    });
+    e.addEventListener("pointermove", (m) => {
+      const was = at.get(m.pointerId);
+      if (!was) return;
+      const size = Math.min(innerWidth, innerHeight);
+      emit({ type: "gaze", x: (m.clientX - was[0]) / size, y: (m.clientY - was[1]) / size });
+      at.set(m.pointerId, [m.clientX, m.clientY]);
+    });
+    for (const end of ["pointerup", "pointercancel"]) e.addEventListener(end, (m) => at.delete(m.pointerId));
+    return e;
   }
   function tapButton(cls, label, fn) {
     const b = el("button", cls, label);
@@ -355,9 +373,12 @@ const Pad = (() => {
     },
     stick(body) {
       const keys = el("div", "padKeys");
+      const red = button("red", str(view.a, 12), "a");
       if (view.b) keys.append(button("blue small", str(view.b, 12), "b"));
-      keys.append(button("red", str(view.a, 12), "a"));
-      body.append(stick(), keys);
+      keys.append(red);
+      body.append(stick());
+      if (view.gaze) body.append(gaze(el("div", "padGaze")), gaze(red) && keys);
+      else body.append(keys);
     },
     aim(body) {
       body.append(track("AIM"), button("red", str(view.a, 12), "a"));

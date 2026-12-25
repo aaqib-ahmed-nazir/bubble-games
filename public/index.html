@@ -8,7 +8,7 @@
   <title>Bubble Games • Family Party Games</title>
   <meta
     name="description"
-    content="Twelve party games on one screen with your phones as controllers. Race, throw, sneak, draw and puzzle with Bubble the cat. Up to eight players."
+    content="Party games on one screen with your phones as controllers. Race, throw, sneak, draw and puzzle with Bubble the cat. Up to eight players."
   />
   <meta name="theme-color" content="#102451" />
   <meta name="application-name" content="Bubble Games" />
@@ -22,7 +22,7 @@
   <meta property="og:title" content="Bubble Games • Phones are the controllers" />
   <meta
     property="og:description"
-    content="Twelve party games. One TV. Everyone plays with their own phone."
+    content="Sixteen party games. One TV. Everyone plays with their own phone."
   />
   <meta property="og:url" content="https://bubble-game-night.vercel.app/" />
   <meta
@@ -42,6 +42,7 @@
     content="https://bubble-game-night.vercel.app/cover.png"
   />
   <link rel="canonical" href="https://bubble-game-night.vercel.app/" />
+  <script src="/turn.js"></script>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
@@ -77,9 +78,14 @@
         </div>
       </div>
       <div id="hubMini">
-        <button id="hubKeys">Add keyboard player</button
-        ><button id="hubCpu"></button>
+        <button id="hubDress" hidden>👗 Dress up</button
+        ><button id="hubKeys">Add keyboard player</button
+        ><button id="hubCpu"></button
+        ><button id="hubApp" hidden>📲 Get the app</button>
       </div>
+      <button id="hubMe" aria-label="Change my name or character" hidden>
+        <i></i><span><b></b><small></small></span>
+      </button>
       <div id="shelf">
         <div id="pickBar">
           <div>
@@ -206,6 +212,10 @@
     <script src="/wardrobe.js"></script>
     <script src="/party.js"></script>
     <script src="/g-ops.js"></script>
+    <script src="/g-tumble.js"></script>
+    <script src="/g-lives.js"></script>
+    <script src="/g-paint.js"></script>
+    <script src="/g-hot.js"></script>
     <script src="/g-snow.js"></script>
     <script src="/g-bump.js"></script>
     <script src="/g-vac.js"></script>

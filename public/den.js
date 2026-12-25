@@ -100,7 +100,6 @@ const Den = (() => {
     S = Stage.open({
       sky: "#2c2350",
       fov: 30,
-      fitted: document.body.classList.contains("upright"),
       reach: 15,
       sunAt: [-5, 15, 13],
       sun: 2.05,
@@ -147,6 +146,75 @@ const Den = (() => {
     const rig = S.critter(p, 1.12);
     rigs.set(p.id, { p, rig, x, z, y: drop ? 9 : 0, vy: 0, wait: 1, key: p.look.join(), hello: 2.2 });
   }
+  // Nobody here yet? Every other cat is out partying, so Bubble trains.
+  const BOUNCE = 0.86;
+  let talk = "",
+    told = false;
+  function train(c, all, dt, t) {
+    if (all.length > 1) {
+      if (c.alone > 5) {
+        c.came = 2.4;
+        talk = "You came!";
+        Stage.sfx.say("came");
+      } else if (c.came > 0) c.came -= dt;
+      else talk = "";
+      c.alone = 0;
+      return false;
+    }
+    const was = c.alone || 0,
+      at = (c.alone = (was + dt) % 44) - 5;
+    talk = at < 0 || at > 26 ? "" : at < 2.7 ? "In this town, every cat's out partying." : at < 4.6 ? "Except me." : "";
+    if (at < 0 || at > 26) return false;
+    const dx = 2.6 - c.x,
+      dz = 2.6 - c.z,
+      far = Math.hypot(dx, dz),
+      go = Math.min(far, dt * 5);
+    if (far > 0.05) {
+      c.x += (dx / far) * go;
+      c.z += (dz / far) * go;
+      c.rig.turn(dx, dz, Math.min(1, dt * 11));
+    } else c.rig.turn(0.16, 1, Math.min(1, dt * 6));
+    c.y = c.vx = c.vz = 0;
+    const beat = at / BOUNCE,
+      up = Math.abs(Math.sin(beat * Math.PI));
+    yarn.x += (c.x + 1.4 - yarn.x) * Math.min(1, dt * 6);
+    yarn.z += (c.z + 0.75 - yarn.z) * Math.min(1, dt * 6);
+    yarn.y = 0.6 + up * 1.35;
+    yarn.vx = yarn.vy = yarn.vz = 0;
+    c.rig.root.position.set(c.x, up * 0.12, c.z);
+    c.rig.animate(t, dt, { speed: far > 0.05 ? 5 : 0, happy: false, pose: far > 0.05 ? "idle" : "train", beat });
+    const old = was - 5;
+    // He says it out loud once. After that the words are enough.
+    if (!told && old < 0) Stage.sfx.say("town");
+    if (!told && old < 2.7 && at >= 2.7) told = Stage.sfx.say("except");
+    if (Math.floor(beat) !== Math.floor(old / BOUNCE)) {
+      Stage.sfx.land();
+      if (at > 5) {
+        S.float("huss", c.x - 0.9 + Math.sin(beat * 2.4) * 0.5, 3.9, c.z, "#fff", 46);
+        Stage.sfx.say("huss", 0.4, 0.96 + Math.random() * 0.08);
+      }
+    }
+    return true;
+  }
+  function speech() {
+    const c = talk && [...rigs.values()].find((c) => c.p.npc),
+      at = c && S.project(c.x, c.y + c.rig.height * 1.12 + 1.1, c.z);
+    if (!at || at.behind) return;
+    const pen = Stage.pen;
+    pen.font = "34px Title";
+    const w = pen.measureText(talk).width + 56;
+    pen.fillStyle = "#fff";
+    pen.beginPath();
+    pen.moveTo(at.x - 16, at.y + 26);
+    pen.lineTo(at.x + 16, at.y + 26);
+    pen.lineTo(at.x, at.y + 54);
+    pen.fill();
+    Stage.panel(at.x - w / 2, at.y - 34, w, 66, "#fff", 30);
+    pen.fillStyle = "#14204a";
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    pen.fillText(talk, at.x, at.y + 1);
+  }
   function update(dt, t) {
     const all = [...rigs.values()];
     for (const c of all) {
@@ -154,6 +222,7 @@ const Den = (() => {
         pad = p.pad || {};
       let ix = pad.x || 0,
         iz = pad.y || 0;
+      if (p.npc && train(c, all, dt, t)) continue;
       if (p.npc) {
         // Bubble chases the yarn, then loses interest.
         c.wait -= dt;
@@ -257,11 +326,14 @@ const Den = (() => {
     yarn.mesh.quaternion.copy(yarn.spin);
     yarn.mesh.position.set(yarn.x, yarn.y, yarn.z);
     const sway = Stage.calm() ? 0 : Math.sin(t * 0.22) * 0.5;
-    const mid = S.fitted ? 4.4 : 2.6;
-    S.eye.set(mid + sway, 7.6, 27);
-    S.look.x = mid;
+    // A phone lobby stands you in the middle, close up.
+    if (directPlay) {
+      S.eye.set(2.6 + sway, 4.6, 17);
+      S.look.set(2.6, 1.9, 0);
+    } else S.eye.set(2.6 + sway, 7.6, 27);
   }
   function draw() {
+    speech();
     for (const c of rigs.values()) if (!c.p.npc) Stage.tag(c.p, c.x, c.y + c.rig.height * 1.12 + 0.55, c.z, c.p.online === false ? "…" : "");
   }
   return { open, sync, update, draw, dressRoom };

@@ -1,13 +1,26 @@
 # Contributing to Bubble Games
 
+Thank you for helping Bubble. Please read the short [code of conduct](CODE_OF_CONDUCT.md) first.
+
 Good first contributions include quiz questions, doodles for Paw-casso, a clearer controller prompt, a reproducible pairing bug or a whole new game. Describe what a player would notice. A small change that makes the second round more fun is welcome.
+
+## Ways to help
+
+| You have | You could |
+| --- | --- |
+| Five minutes | Report a bug, or a rules card that confused somebody at your party. The [issue forms](https://github.com/aaqib-ahmed-nazir/bubble-games/issues/new/choose) ask the right questions. |
+| Half an hour | Add quiz questions to [g-quiz.js](public/g-quiz.js) or a doodle for the computer players to [g-draw.js](public/g-draw.js). |
+| An evening | Test on a phone, TV or browser that [QA.md](QA.md) lists as not covered, and add what you found. |
+| A weekend | Build a new game. [The steps are below](#add-a-party-game). |
+
+Not sure an idea fits? Open an issue before you build it.
 
 ## Get it running
 
-Use Node.js 22 or later. Clone a repository you have access to and create a branch from `main`.
+Use Node.js 22 or later. Fork the repository, clone your fork and create a branch from `main`.
 
 ```sh
-git clone https://github.com/aaqib-ahmed-nazir/bubble-games.git
+git clone https://github.com/YOUR-NAME/bubble-games.git
 cd bubble-games
 git switch -c my-new-game
 npm ci
@@ -33,6 +46,8 @@ Open [the local TV](http://localhost:3000/?tv). Join with a phone on the same Wi
 | Phone controllers | [pad.js](public/pad.js), [party.css](public/party.css) |
 | One game each | `public/g-*.js` |
 | Party music | [tools/party_music.py](tools/party_music.py) |
+| Spoken lines | [tools/voice.py](tools/voice.py), played with `Stage.sfx.say("go")` |
+| Phone screen turning, install prompt, offline copy | [turn.js](public/turn.js), [sw.js](public/sw.js) |
 
 **Bubble Kart and the shared parts**
 
@@ -50,11 +65,12 @@ Open [the local TV](http://localhost:3000/?tv). Join with a phone on the same Wi
 ### Add a party game
 
 1. Add an entry to [catalog.js](public/catalog.js) with a name, a colour, one line and three short rules.
-2. Create `public/g-yourgame.js` and call `Party.add("yourgame", (G) => ({ … }))`. Open a scene with `Stage.open`, place characters with `S.critter(p)` and return `seconds`, `pads`, `play(dt, t)` and `bot(p, dt)`. [g-snow.js](public/g-snow.js) is a good one to copy.
+2. Create `public/g-yourgame.js` and call `Party.add("yourgame", (G) => ({ … }))`. Open a scene with `Stage.open`, place characters with `S.critter(p)` and return `seconds`, `pads`, `play(dt, t)` and `bot(p, dt)`. [g-snow.js](public/g-snow.js) is a good one to copy. [g-hot.js](public/g-hot.js) is the shortest action game.
 3. Read controls from `p.pad` (`x`, `y`, `a`, `b`) or `p.tap("a")`. Choose the phone layout with `G.view(p, { l: "stick", a: "THROW" })`. The layouts are `stick`, `aim`, `button`, `launch`, `draw`, `choice` and `show`. Score with `G.score(p, 1)`.
 4. Computer players press the same `p.pad`. Give them mistakes. They should lose sometimes.
 5. Add the game to the list in [tools/assets.cjs](tools/assets.cjs), a script tag in [index.html](public/index.html) and a `cover-yourgame.webp` at 720 × 450. Restart the server after changing the list.
-6. Play it with one player, eight players, on one upright phone and with a phone that leaves halfway.
+6. Set `zoom` and `lean` so the camera follows the player when the game runs on one phone.
+7. Play it with one player, eight players, on a phone alone and with a phone that leaves halfway.
 
 A grandparent and a five-year-old should both understand it from the rules card. If it needs a fourth rule, it is probably two games.
 
@@ -82,6 +98,12 @@ Define its display name, hint, selection pools, effect, duration and counterplay
 Use [the playtest checklist](QA.md) for the parts you touched. Record the device and browser when reporting input or rendering issues. Separate physical-device observations from simulated tests. Never include a live invite, personal data or a real child's name in screenshots.
 
 ## Send a change
+
+1. Commit to your branch with a message that says what a player will notice, such as `Make the cleaning robot slower on easy`.
+2. Run `npm run verify`.
+3. Open a pull request against `main`. The template asks what changed, how you checked it and what you could not check. Add a screenshot or a short clip for anything visible.
+4. The same checks run on GitHub. A maintainer reviews, plays it, and merges.
+
 
 - Work on a branch in a fork or in this repository if you have write access. Keep each pull request focused and include a short player-facing description, verification steps and any device coverage gaps.
 - Keep simulation decisions on the TV. Treat all controller payloads, links and stored profiles as untrusted data. Route security reports through [SECURITY.md](SECURITY.md).

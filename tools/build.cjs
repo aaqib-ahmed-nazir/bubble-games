@@ -50,5 +50,21 @@ for (const name of ["qrcode", "dijkstrajs"]) {
       name + "\n" + fs.readFileSync(path.join(dir, license), "utf8"),
     );
 }
+// The service worker keeps one complete copy of a release. Music is kept once
+// it has been heard, so opening the site does not download every tune.
+const { published } = require("./assets.cjs");
+const hash = require("node:crypto").createHash("sha256");
+const keep = [...published].filter(
+  (f) => !/\.mp3$|^(sw\.js|credits\.txt|cover\.png)$/.test(f),
+);
+for (const f of keep) hash.update(f).update(fs.readFileSync(path.join(out, f)));
+const worker = path.join(out, "sw.js");
+fs.writeFileSync(
+  worker,
+  fs
+    .readFileSync(worker, "utf8")
+    .replace('"dev";', JSON.stringify(hash.digest("hex").slice(0, 12)) + ";")
+    .replace("files = []", "files = " + JSON.stringify(keep.map((f) => "/" + f))),
+);
 fs.writeFileSync(path.join(out, "credits.txt"), licenses.join("\n\n"));
 console.log("Bubble Games web build ready in dist/");

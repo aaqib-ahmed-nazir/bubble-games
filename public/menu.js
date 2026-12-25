@@ -538,6 +538,28 @@ function results() {
   Party.kartDone(order);
 }
 function howToPlay() {
+  if (Party.mode !== "kart") {
+    const steps = directPlay
+      ? [
+          "<b>Pick a game</b> and tap Play. You start against the computer.",
+          "<b>Left thumb moves.</b> The big buttons are on the right.",
+          "<b>Win fish</b> 🐟 and spend them on hats and outfits in Dress up.",
+          "<b>Got a TV or laptop?</b> Open this site on it, then tap Join a TV here. Your phone becomes the controller.",
+        ]
+      : [
+          "<b>Scan the code</b> with up to eight phones. Each phone is a controller.",
+          "<b>Pick a game</b> and press Play. Every game shows its controls first.",
+          "<b>No phone?</b> Add a keyboard player.",
+          "<b>Making an evening of it?</b> Game Night adds up the points over several games.",
+        ];
+    modal(
+      '<div id="getApp"><h2>How to play</h2><ol><li>' +
+        steps.join("</li><li>") +
+        '</li></ol><button class="gold" id="ok">Got it!</button></div>',
+    );
+    $("ok").onclick = closeModal;
+    return;
+  }
   modal(`<div id="guide">
   <h2>How to play</h2>
   <p>Scan the QR on up to eight phones on the same Wi-Fi. Pick a driver, hold the phone sideways and start on the TV.</p>
@@ -568,7 +590,7 @@ function howToPlay() {
       "Tap Start Race to race on this device. Tap Join a TV race if someone has a room open on another screen.";
     const tips = $("guide").querySelectorAll("p");
     tips[1].textContent =
-      "Hold GAS to race. Press it when the countdown shows 1 for a launch boost. You can turn on Auto for hands-free acceleration.";
+      "You drive forward by yourself. Hold GAS when the countdown shows 1 for a launch boost. Turn Auto off to work the pedals.";
     tips[2].textContent =
       "Steer with either arrow. Slide your thumb down and release to drift into a turbo. Tap the yellow item to use a pickup.";
     tips[tips.length - 1].hidden = true;

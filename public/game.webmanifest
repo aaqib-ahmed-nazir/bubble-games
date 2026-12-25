@@ -1,7 +1,7 @@
 {
   "name": "Bubble Games",
   "short_name": "Bubble Games",
-  "description": "Twelve family party games with phones as controllers.",
+  "description": "Family party games with phones as controllers.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

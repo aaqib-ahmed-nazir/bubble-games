@@ -130,8 +130,8 @@ Party.add("stack", (G) => {
   let ended = 0;
   return {
     seconds: 60,
-    zoom: 0.72,
-    lean: 0.55,
+    zoom: 0.58,
+    lean: 0.75,
     overTime: 4.4,
     unit: (p) => p.score + (p.score === 1 ? " present" : " presents"),
     keys: ["Space drops the present", "Anything hanging off gets chopped", "Perfect drops grow your present back"],

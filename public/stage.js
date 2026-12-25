@@ -26,22 +26,10 @@ const Stage = (() => {
     addEventListener("resize", resize);
     resize();
   }
-  // On an upright phone the picture sits on top and the controls go below it,
-  // like an old handheld console. Everywhere else it fills the screen.
-  function frame() {
-    const root = document.documentElement.style,
-      scene = document.body.dataset.scene,
-      up = document.body.classList.contains("handheld") && innerHeight > innerWidth * 1.15;
-    document.body.classList.toggle("upright", up);
-    if (!up) return { w: innerWidth, h: innerHeight };
-    const h = scene === "hub" ? innerHeight * 0.36 : Math.min(innerWidth * 0.8, innerHeight * 0.42) * (set?.tall ? 1.32 : 1);
-    root.setProperty("--pic", Math.round(h) + "px");
-    root.setProperty("--picTop", scene === "hub" ? "0px" : "calc(54px + env(safe-area-inset-top))");
-    return { w: innerWidth, h: Math.round(h) };
-  }
   function resize() {
     if (!renderer) return;
-    const { w, h } = frame();
+    const w = innerWidth,
+      h = innerHeight;
     // Large TVs stay smooth: cap the pixels, then trade detail for speed.
     const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (w * h))) * quality;
     renderer.setPixelRatio(ratio);
@@ -92,7 +80,6 @@ const Stage = (() => {
       time: 0,
       fov: o.fov || 40,
       fitted: o.fitted === true,
-      tall: o.tall === true,
       eye: new THREE.Vector3(0, 10, 14),
       look: new THREE.Vector3(),
       shakes: 0,
@@ -531,6 +518,33 @@ const Stage = (() => {
       const paused = typeof phase !== "undefined" && phase === "paused";
       tuneGain.gain.setTargetAtTime(muted || paused ? 0 : 0.27 * ducked, audio.currentTime, 0.08);
     }
+    // A short spoken line. One that loads too late to make sense stays quiet.
+    const voices = new Map();
+    function say(name, vol = 0.9, rate = 1) {
+      if (!ready() || muted) return false;
+      const asked = audio.currentTime;
+      if (!voices.has(name))
+        voices.set(
+          name,
+          fetch("/say-" + name + ".mp3")
+            .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error("No voice"))))
+            .then((d) => audio.decodeAudioData(d)),
+        );
+      voices.get(name).then(
+        (buffer) => {
+          if (muted || audio.currentTime - asked > 0.8) return;
+          const s = audio.createBufferSource(),
+            g = audio.createGain();
+          s.buffer = buffer;
+          s.playbackRate.value = rate;
+          g.gain.value = vol;
+          s.connect(g).connect(out());
+          s.start();
+        },
+        () => voices.delete(name),
+      );
+      return true;
+    }
     // Only a few decoded songs stay in memory for a long night.
     function music(name, rate = 1) {
       wanted = name;
@@ -570,6 +584,7 @@ const Stage = (() => {
     }
     return {
       ...fx,
+      say,
       music,
       level,
       duck: (n) => ((ducked = n), level()),

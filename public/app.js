@@ -504,13 +504,13 @@ function keyboard(auto = false, go = start) {
   if (directPlay) {
     if (Party.mode === "kart")
       input.form.querySelector("p").textContent =
-        "Hold GAS or tap Auto. Slide down while steering to drift. Release for turbo!";
+        "You drive forward by yourself. Slide down while steering to drift. Release for turbo!";
     else input.form.querySelector("p").remove();
     input.removeAttribute("autofocus");
     input.blur();
   } else input.focus();
   $("cancel").onclick = closeModal;
-  if (players.has("keys")) {
+  if (players.has("keys") && !directPlay) {
     let remove = document.createElement("button");
     remove.textContent = "Remove player";
     remove.onclick = () => {
@@ -702,9 +702,13 @@ function host() {
     $("sound").innerHTML = muted ? "<i>&#xf6a9;</i>" : "<i>&#xf028;</i>";
   };
   $("full").onclick = () =>
-    document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen?.();
+    parent.fillScreen
+      ? parent.fillScreen(true)
+      : document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen?.();
+  // iPhones cannot fill the screen from a web page.
+  $("full").hidden = !document.documentElement.requestFullscreen;
   $("help").onclick = howToPlay;
   $("garageButton").onclick = Garage.show;
   $("lockRoom").onclick = () => setRoomLock(!locked);
@@ -833,7 +837,7 @@ function enterRoom() {
     `<form class="panel"><img src="/favicon.svg" class="joinIcon" alt="Bubble">
     <h2>Bubble Games</h2><p>Enter the ${count}-character code on the TV.</p>
     <input id="room" aria-label="Room code" placeholder="Room code" maxlength="${count}" minlength="${count}" pattern="[A-Za-z0-9]{${count}}" autocapitalize="characters" spellcheck="false" autocomplete="off" required>
-    <button class="gold">Find room</button><a href="/?tv">Open the TV lobby</a></form>`;
+    <button class="gold">Find room</button><a href="/">Play on this screen instead</a></form>`;
   $("room").oninput = () => $("room").setCustomValidity("");
   $("phone").querySelector("form").onsubmit = (e) => {
     e.preventDefault();
