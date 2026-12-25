@@ -286,7 +286,10 @@ const Den = (() => {
       else c.rig.turn(0, 1, Math.min(1, dt * 3));
       c.hello -= dt;
       c.rig.root.position.set(c.x, c.y, c.z);
-      c.rig.animate(t, dt, { speed: v, happy: true, pose: c.y > 0.05 ? "air" : c.hello > 0 && v < 0.5 ? "wave" : "idle" });
+      // Stand about for long enough and the dancing starts.
+      c.still = v < 0.5 && c.y < 0.05 ? (c.still || 0) + dt : 0;
+      const dance = c.still % 9 > 5.5 && Critter.moves[(Math.floor(c.still / 9) + c.p.slot) % Critter.moves.length];
+      c.rig.animate(t, dt, { speed: v, happy: true, pose: c.y > 0.05 ? "air" : c.hello > 0 && v < 0.5 ? "wave" : dance || "idle" });
       const dx = yarn.x - c.x,
         dz = yarn.z - c.z,
         d = Math.hypot(dx, dz) || 1;

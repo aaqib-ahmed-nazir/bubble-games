@@ -32,7 +32,7 @@ const Catalog = (() => {
         ],
       },
       how: ["▲ ▼ ◀ ▶ to move. Slide the right side to aim", "Hold FIRE to lock on and blast bubbles", "YARN throws a bomb. Presents hide big toys"],
-      touch: ["▲ ▼ ◀ ▶ to move. Slide the right side to aim", "Hold FIRE to lock on. You can aim with it too", "YARN throws a bomb. Presents hide big toys"],
+      touch: ["▲ ▼ ◀ ▶ to move. Slide the right side to aim", "Hold FIRE to lock on, or slide it to aim", "YARN throws a bomb. Presents hide big toys"],
       song: "tune-ops",
     },
     {
@@ -155,7 +155,7 @@ const Catalog = (() => {
       icon: "🪶",
       color: "#1f9df0",
       line: "Tap to flap. Mind the scratching posts.",
-      how: ["Tap FLAP to go up. Stop and you drop", "Every gap scores. Five in a row, then they count double", "Crash and a bubble carries you for a bit"],
+      how: ["Tap FLAP to go up. Stop and you drop", "Every gap scores. Five in a row doubles points", "Crash and a bubble carries you for a bit"],
       song: "course0",
     },
     {

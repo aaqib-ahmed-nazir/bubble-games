@@ -1050,9 +1050,11 @@ const Party = (() => {
           c.fillText(i + 1, 64, 70);
         })), 0, y / 2, 1.22, 1, 1, 1);
       } else {
-        x = (i - 5) * 2.1;
+        // Last place gets the floor at the front, where everyone can see.
+        const front = i === Math.min(8, table.length) - 1;
+        x = front ? -1.5 : (i - 5) * 2.1;
         y = 0;
-        z = -2.4;
+        z = front ? 3.9 : -2.4;
       }
       return { rig, x, y, z, i };
     });
@@ -1067,15 +1069,27 @@ const Party = (() => {
       S.shape(trophy, "tube", g, 0, -0.9, 0, 0.3, 0.8, 0.3);
       S.shape(trophy, "tube", "#14204a", 0, -1.4, 0, 1.2, 0.4, 1.2);
     }
+    // First place dances, last place takes it badly. The camera goes in for a look.
+    const still = Stage.calm();
+    const dance = Critter.moves[Math.floor(Math.random() * Critter.moves.length)];
+    const last = actors.length > 2 ? actors.length - 1 : -1;
+    const poseOf = (i, t) => {
+      if (t < 1.1) return "air";
+      if (i === 0) return t < 1.7 ? "cheer" : dance;
+      if (i === last) return t < 3.7 ? "stun" : "flop";
+      return (t * 0.7 + i) % 4 < 1.6 ? "cheer" : "idle";
+    };
     let party = 0;
     Stage.run((dt, t) => {
       keysDrive(dt);
+      const near = still ? 0 : Math.max(0, Math.min(1, (t - 1.3) * 3, (4 - t) * 1.4)) ** 2;
+      S.cam(beside - near * 1.7, 4.8 - near * 0.3, 21 - near * 6, beside - near * 1.7, 2.5 + near * 0.9, 0);
       for (const a of actors) {
         const rise = Math.min(1, Math.max(0, t * 1.6 - (a.i < 3 ? (2 - a.i) * 0.55 : 0)));
         const e = 1 - (1 - rise) ** 3;
         a.rig.root.position.set(a.x, a.y - (1 - e) * 6, a.z);
         a.rig.root.rotation.y = Math.PI + Math.sin(t * 1.4 + a.i) * 0.22 + (beside - a.x) * 0.045;
-        a.rig.animate(t, dt, { pose: a.i === 0 || (t * 0.7 + a.i) % 4 < 1.6 ? "cheer" : "idle", happy: true });
+        a.rig.animate(t, dt, { pose: poseOf(a.i, t), happy: a.i !== last });
       }
       if (trophy) {
         trophy.rotation.y = t * 1.5;

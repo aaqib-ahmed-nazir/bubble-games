@@ -53,7 +53,7 @@ const Brag = (() => {
     g.beginPath();
     g.ellipse(W / 2, 968, 250, 44, 0, 0, 7);
     g.fill();
-    g.drawImage(Critter.photo(r.slot, r.look, { size: 860, body: true, yaw: 0.2, pose: r.rank <= 3 ? "cheer" : "stun" }), (W - 860) / 2, 170, 860, 860);
+    g.drawImage(Critter.photo(r.slot, r.look, { size: 860, body: true, yaw: 0.2, pose: r.rank <= 3 ? "cheer" : "flop" }), (W - 860) / 2, 170, 860, 860);
     say(top, 96, 62);
     say(big, 206, 150, "#ffdf17");
     // Three pants, each a little further away.

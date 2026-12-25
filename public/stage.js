@@ -360,7 +360,8 @@ const Stage = (() => {
   function loop(now) {
     raf = requestAnimationFrame(loop);
     if (!set) return;
-    const real = (now - clock) / 1000;
+    // After a slow scene change this frame can be older than the clock.
+    const real = Math.max(0, now - clock) / 1000;
     clock = now;
     const dt = Math.min(0.05, real);
     advance(dt);

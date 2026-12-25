@@ -295,6 +295,79 @@ const Critter = (() => {
     }
     return list;
   }
+  // Victory dances, two beats a second. Each returns how far off the floor the
+  // body is, how far it moves sideways and back, and how low it squats.
+  const dances = {
+    // Six... seven. Six... seven.
+    sixseven(b, set, r) {
+      const w = Math.sin(b * Math.PI);
+      set(r.arms[0], -1.4 + w * 0.65, 0, -0.35);
+      set(r.arms[1], -1.4 - w * 0.65, 0, 0.35);
+      set(r.legs[0], 0);
+      set(r.legs[1], 0);
+      set(r.hips, 0, 0, w * 0.09);
+      set(r.skull, 0, 0, w * 0.22);
+      return [Math.abs(w) * 0.9, 0];
+    },
+    floss(b, set, r) {
+      const w = Math.sin(b * Math.PI * 1.5),
+        front = Math.floor(b * 0.75) % 2 ? -0.75 : 0.65;
+      set(r.arms[0], front, 0, w * 1.15);
+      set(r.arms[1], front, 0, w * 1.15);
+      set(r.legs[0], 0, 0, -w * 0.16);
+      set(r.legs[1], 0, 0, -w * 0.16);
+      set(r.hips, 0, 0, -w * 0.2);
+      set(r.skull, 0, 0, w * 0.2);
+      return [0, -w * 1.9];
+    },
+    // Locked in. The whole body goes down and up like a gym set.
+    pump(b, set, r) {
+      const up = Math.abs(Math.sin(b * Math.PI * 0.5));
+      set(r.arms[0], -1.1 - up * 1.7, 0, -0.5);
+      set(r.arms[1], -1.1 - up * 1.7, 0, 0.5);
+      set(r.legs[0], 0, 0, -0.2);
+      set(r.legs[1], 0, 0, 0.2);
+      set(r.hips, 0);
+      set(r.skull, 0.2 - up * 0.4);
+      return [Math.max(0, up - 0.8) * 9, 0, 0, 0.24 * (1 - up)];
+    },
+    // Farming aura. Slow hands, chin up, no effort at all.
+    aura(b, set, r) {
+      const a = b * Math.PI * 0.5;
+      set(r.arms[0], -1.35 + Math.sin(a) * 0.7, 0, -0.45 + Math.cos(a) * 0.7);
+      set(r.arms[1], -1.35 - Math.sin(a) * 0.7, 0, 0.45 + Math.cos(a) * 0.7);
+      set(r.legs[0], 0);
+      set(r.legs[1], 0);
+      set(r.hips, 0, Math.sin(a * 0.5) * 0.55, Math.cos(a) * 0.1);
+      set(r.skull, -0.2, -Math.sin(a * 0.5) * 0.4);
+      return [Math.abs(Math.sin(a)) * 0.7, Math.cos(a) * 1.3];
+    },
+    flip(b, set, r) {
+      const p = (b % 4) / 1.7,
+        air = p < 1;
+      set(r.arms[0], air ? -1.2 : -0.2, 0, air ? -0.5 : -2.5);
+      set(r.arms[1], air ? -1.2 : -0.2, 0, air ? 0.5 : 2.5);
+      set(r.legs[0], air ? -1.1 : 0);
+      set(r.legs[1], air ? -1.1 : 0);
+      set(r.skull, air ? 0.2 : -0.16);
+      set(r.hips, 0);
+      if (!air) return [Math.max(0, Math.sin((b % 4) * Math.PI * 2)) * 1.6, 0];
+      // Turns about the tummy, not the feet.
+      const a = (r.hips.rotation.x = p * p * (3 - 2 * p) * Math.PI * 2);
+      return [56 * p * (1 - p) + 12 * (1 - Math.cos(a)), 0, -12 * Math.sin(a)];
+    },
+    twirl(b, set, r) {
+      set(r.arms[0], 0, 0, -1.75);
+      set(r.arms[1], 0, 0, 1.75);
+      set(r.legs[0], -0.5);
+      set(r.legs[1], 0.2);
+      set(r.skull, -0.1);
+      r.hips.rotation.y = (b % 2) * Math.PI;
+      return [Math.abs(Math.sin(b * Math.PI)) * 2, 0];
+    },
+  };
+  const moves = Object.keys(dances);
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function build(k, parent, { slot = 0, look = [0, 0, 0, 0], color } = {}) {
     const c = palette(slot, look),
       accent = color || tint[slot];
@@ -366,6 +439,11 @@ const Critter = (() => {
       pose: "idle",
       stride: Math.random() * 6,
       nextBlink: 1 + Math.random() * 3,
+      // The bounce: how stretched the body is, and how fast that is changing.
+      bounce: 0,
+      kick: 0,
+      oldY: null,
+      oldV: 0,
       height: 2.45 + (look[0] ? 0.45 : slot === 5 ? 0.35 : 0),
       face(dx, dz) {
         root.rotation.y = Math.atan2(-dx, -dz);
@@ -386,9 +464,25 @@ const Critter = (() => {
           o.rotation.y += (y - o.rotation.y) * ease;
           o.rotation.z += (z - o.rotation.z) * ease;
         };
+        hips.rotation.x = wrap(hips.rotation.x);
+        hips.rotation.y = wrap(hips.rotation.y);
+        let lean = 0,
+          back = 0,
+          squat = 0;
         let lift = run ? Math.abs(s) * 1.7 * run : Math.sin(t * 2.4 + slot) * 0.22,
           squash = 1 + Math.sin(t * 2.4 + slot) * 0.014;
-        if (pose === "cheer") {
+        if (dances[pose]) [lift, lean, back = 0, squat = 0] = dances[pose](t * 2.1 + beat, set, rig);
+        else if (pose === "flop") {
+          // Fainted. One leg still has something to say.
+          lift = 5;
+          lean = 12;
+          set(arms[0], -0.9, 0, -0.5);
+          set(arms[1], -0.4, 0, 1.9);
+          set(legs[0], 0.15);
+          set(legs[1], 0.15 + Math.max(0, Math.sin(t * 9)) * (Math.sin(t * 1.1 + slot) > 0.3 ? 0.9 : 0));
+          set(hips, 0, 0, 1.45);
+          set(skull, 0, 0, 0.12);
+        } else if (pose === "cheer") {
           lift = Math.max(0, Math.sin(t * 7 + slot)) * 5;
           set(arms[0], -0.2, 0, -2.6 + s * 0.3);
           set(arms[1], -0.2, 0, 2.6 - s * 0.3);
@@ -463,14 +557,38 @@ const Critter = (() => {
           set(hips, -0.17 * run, 0, 0);
           set(skull, 0.1 * run, run ? 0 : Math.sin(t * 0.8 + slot * 2) * 0.16);
         }
-        hips.position.y = 6.2 + lift;
+        // Stretch on the way up, squash on landing, wobble back to normal.
+        const y = root.position.y,
+          v = rig.oldY === null || dt <= 0 ? 0 : (y - rig.oldY) / dt;
+        rig.oldY = y;
+        if (Math.abs(v) < 40) {
+          if (rig.oldV < -3 && v > rig.oldV * 0.3) rig.kick -= Math.min(6, -rig.oldV * 0.42);
+          else if (v - rig.oldV > 4) rig.kick += 2.4;
+          rig.oldV = v;
+        }
+        if (pose !== rig.pose) rig.kick += pose === "stun" || pose === "flop" ? -4 : pose === "idle" || pose === "hold" ? 0 : 2.2;
+        rig.pose = pose;
+        const step = Math.min(dt, 0.034);
+        rig.kick += (Math.min(0.16, Math.abs(rig.oldV) * 0.012) - rig.bounce) * 260 * step;
+        rig.kick *= Math.exp(-step * 11);
+        rig.bounce = Math.max(-0.34, Math.min(0.3, rig.bounce + rig.kick * step));
+        const tall = 1 + rig.bounce - squat,
+          wide = 1 / Math.sqrt(tall);
+        hips.scale.set(wide, tall, wide);
+        hips.position.set(lean, 6.2 * tall + lift, back);
         torso.scale.set(1 / squash, squash, 1 / squash);
         tail.rotation.set(-0.1 - run * 0.4, Math.sin(t * (3 + run * 6) + slot) * 0.42, 0);
         rig.nextBlink -= dt;
         if (rig.nextBlink < -0.13) rig.nextBlink = 1.4 + Math.random() * 3.4;
-        const shut = pose === "stun" ? 0.22 : pose === "train" && rig.nextBlink > 0 ? 0.55 : rig.nextBlink < 0 ? 0.1 : happy || pose === "cheer" ? 0.75 : 1;
-        for (const e of lids) e.scale.y += (shut - e.scale.y) * Math.min(1, dt * 34);
-        const open = pose === "cheer" || pose === "air" || pose === "stun" ? 1.35 : happy ? 1 : 0.42;
+        // A knock on the head: one eye goes big, the other goes small.
+        const daft = pose === "stun" || pose === "flop";
+        const shut = pose === "train" && rig.nextBlink > 0 ? 0.55 : rig.nextBlink < 0 ? 0.1 : pose === "aura" ? 0.5 : happy || pose === "cheer" ? 0.75 : 1;
+        for (const [i, e] of lids.entries()) {
+          const big = daft ? 1 + (i ? 1 : -1) * 0.42 * (Math.sin(t * 5 + slot) > 0 ? 1 : -1) : pose === "air" ? 1.12 : 1;
+          e.scale.x += (big - e.scale.x) * Math.min(1, dt * 20);
+          e.scale.y += ((daft ? big : shut * big) - e.scale.y) * Math.min(1, dt * 34);
+        }
+        const open = pose === "cheer" || pose === "air" || daft || (dances[pose] && pose !== "aura") ? 1.35 : happy ? 1 : 0.42;
         jaw.scale.y += (open - jaw.scale.y) * ease;
       },
     };
@@ -496,7 +614,7 @@ const Critter = (() => {
     const rig = build(k, scene, { slot, look, color });
     rig.root.rotation.y = Math.PI + yaw;
     for (let i = 0; i < 20; i++) rig.animate(0.35, 0.05, { pose, happy });
-    for (const e of rig.lids) e.scale.y = 1;
+    if (pose !== "flop") for (const e of rig.lids) e.scale.set(1, 1, 1);
     rig.root.updateMatrixWorld(true);
     if (body) {
       eye.position.set(0, 1.7, 7.7);
@@ -522,5 +640,5 @@ const Critter = (() => {
     if (look[1]) glasses(k, k.group(body, 0, 24, -9), look[1], slot, look);
     if (look[2]) wear(k, k.group(body, 0, 17, 0), look[2], accent);
   }
-  return { build, photo, dress, palette, tint };
+  return { build, photo, dress, palette, tint, moves };
 })();

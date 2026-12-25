@@ -2305,7 +2305,7 @@ function step(dt) {
 }
 function frame(now) {
   if (phase !== "race") return;
-  let dt = Math.min(0.12, (now - clock) / 1000);
+  let dt = Math.max(0, Math.min(0.12, (now - clock) / 1000));
   clock = now;
   while (dt > 0) {
     let t = Math.min(dt, 1 / 90);

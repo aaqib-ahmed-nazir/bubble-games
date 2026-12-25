@@ -105,7 +105,7 @@ const Daily = (() => {
     modal('<h2>Today\'s Flap 🪶</h2><p id="goal"></p><button class="gold" id="accept">Bet. Let\'s go</button><button id="cancel">Look around first</button>');
     $("goal").textContent = today
       ? "Your friend scored " + d.score + ". You get the same course, and one life."
-      : "Your friend scored " + d.score + " on another day. Here's today's. One life.";
+      : "Your friend scored " + d.score + " on an old course. Try today's. One life.";
     $("accept").onclick = () => {
       closeModal();
       begin();

@@ -926,7 +926,7 @@ const Garage = (() => {
     path(gold, [0, 546], [1200, 546], [1200, 553], [0, 553]);
     const suffix = r?.badge ? "   •   " + r.badge : "";
     label(
-      r ? name + suffix : "1–8 drivers  •  9 tracks  •  5 modes",
+      r ? name + suffix : "1 to 8 drivers  •  9 tracks  •  5 modes",
       63,
       605,
       34,

@@ -1431,7 +1431,7 @@ Party.add("ops", (G) => {
       if (!p.soft) p.pitch = p.tilt;
     },
     keys: ["W A S D to move, mouse or ← → to aim", "Click or Space to fire. You lock on by yourself", "Right click or Shift throws a yarn bomb"],
-    banner: () => (!started ? "" : vac ? "· Wave " + (wave || 1) + "  ❤️ " + Math.max(0, lives) : "· " + tally(teams[0]) + " – " + tally(teams[1])),
+    banner: () => (!started ? "" : vac ? "· Wave " + (wave || 1) + "  ❤️ " + Math.max(0, lives) : "· " + tally(teams[0]) + " - " + tally(teams[1])),
     idle(dt, t) {
       clock += dt;
       if (!over) for (const p of G.cast) pose(p, dt, t);
@@ -1480,7 +1480,7 @@ Party.add("ops", (G) => {
         const w = winner();
         if (over < 1.6) return;
         Stage.text(vac && !lost ? "You survived!" : w ? w.name + " win!" : "It's a draw!", W / 2, H * 0.8, Math.min(118, W * 0.085), w ? w.color : "#ffe14d");
-        Stage.text(vac ? "Wave " + wave + "  ·  " + popped + " vacuums popped" : tally(teams[0]) + "  –  " + tally(teams[1]), W / 2, H * 0.91, vac ? 46 : 62);
+        Stage.text(vac ? "Wave " + wave + "  ·  " + popped + " vacuums popped" : tally(teams[0]) + "  -  " + tally(teams[1]), W / 2, H * 0.91, vac ? 46 : 62);
         return;
       }
       for (const v of views) hud(pen, v, W, H);

@@ -65,7 +65,7 @@ const Wardrobe = (() => {
     const tall = look[0] === 14;
     eye.position.set(0, tall ? 2.1 : 1.9, tall ? 9.4 : 8.2);
     eye.lookAt(0, tall ? 1.72 : 1.45, 0);
-    const here = (room = { renderer, scene, kit: null, rig: null, joy: 0, box: null, pop: 0 });
+    const here = (room = { renderer, scene, kit: null, rig: null, joy: 0, move: "cheer", box: null, pop: 0 });
     function wear(look) {
       if (room !== here) return;
       room.kit?.dispose();
@@ -95,7 +95,7 @@ const Wardrobe = (() => {
     (function turn(now) {
       if (room !== here) return;
       raf = requestAnimationFrame(turn);
-      const dt = Math.min(0.05, (now - then) / 1000 || 0);
+      const dt = Math.max(0, Math.min(0.05, (now - then) / 1000 || 0));
       then = now;
       t += dt;
       const box = canvas.parentNode.getBoundingClientRect();
@@ -110,12 +110,15 @@ const Wardrobe = (() => {
       const root = room.rig.root;
       root.rotation.y = Math.PI + spin + (drag === null ? Math.sin(t * 0.6) * 0.45 : 0);
       if (room.box) present(room, dt, t);
-      room.rig.animate(t, dt, { pose: room.joy ? "cheer" : "idle", happy: true });
+      room.rig.animate(t, dt, { pose: room.joy ? room.move : "idle", happy: true });
       renderer.render(scene, eye);
     })(then);
     return {
       wear,
-      cheer: (s = 1.6) => (here.joy = s),
+      cheer(s = 2.6) {
+        here.joy = s;
+        here.move = Critter.moves[Math.floor(Math.random() * Critter.moves.length)];
+      },
       alive: () => room === here,
       // Hides the animal inside a present. The answer opens it.
       wrap() {

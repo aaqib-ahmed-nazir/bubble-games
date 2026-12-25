@@ -2999,3 +2999,15 @@ nav #garageButton {
     margin-top: 0;
   }
 }
+/* Seen only with JavaScript turned off. */
+.about {
+  max-width: 34rem;
+  max-height: 70vh;
+  overflow: auto;
+  padding: 0 1rem;
+  font: 1rem/1.5 Body, sans-serif;
+}
+.about :is(p, a) {
+  color: #fff;
+  text-shadow: none;
+}

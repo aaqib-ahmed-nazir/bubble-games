@@ -18,7 +18,7 @@ for (const name of ["index.html", "controller.html"]) {
   );
   const references = doc.matchAll(/(?:src|href)="\/([^"?#]+)"/g);
   for (const [, file] of references) {
-    if (file === "join") continue;
+    if (file === "join" || file === "today") continue;
     assert.ok(published.has(file), name + " needs " + file);
   }
 }

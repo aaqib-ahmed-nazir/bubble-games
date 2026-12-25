@@ -350,7 +350,7 @@ function results() {
     place.textContent =
       p.done || series
         ? ["🥇", "🥈", "🥉"][placeIndex] || String(placeIndex + 1)
-        : "–";
+        : "-";
     who.textContent = faces[p.slot] + " " + p.name;
     const badge = badges.get(p);
     if (p.bot) {

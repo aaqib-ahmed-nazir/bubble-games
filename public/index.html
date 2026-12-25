@@ -5,10 +5,10 @@
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
-  <title>Bubble Games • Family Party Games</title>
+  <title>Bubble Games: 19 Free Browser Party Games for Phone and TV</title>
   <meta
     name="description"
-    content="Party games on one screen with your phones as controllers. Race, throw, sneak, draw and puzzle with Bubble the cat. Up to eight players."
+    content="19 free browser party games starring Bubble the ginger cat. Play solo on a phone or laptop, or put it on the TV with up to 8 phones. No app, no sign-up."
   />
   <meta name="theme-color" content="#102451" />
   <meta name="application-name" content="Bubble Games" />
@@ -19,10 +19,10 @@
     content="black-translucent"
   />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Bubble Games • Phones are the controllers" />
+  <meta property="og:title" content="Bubble Games: 19 free party games. No app needed." />
   <meta
     property="og:description"
-    content="Nineteen party games. Play on your phone, or put it on the TV and everyone joins in."
+    content="Play solo or put it on the TV for up to 8 players. Scan the code, grab your phone and try not to get cooked by a cat."
   />
   <meta property="og:url" content="https://games.bubblenapping.top/" />
   <meta
@@ -42,6 +42,26 @@
     content="https://games.bubblenapping.top/cover.png"
   />
   <link rel="canonical" href="https://games.bubblenapping.top/" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoGame",
+      "name": "Bubble Games",
+      "url": "https://games.bubblenapping.top/",
+      "image": "https://games.bubblenapping.top/cover.png",
+      "description": "19 free browser party games starring Bubble the ginger cat. Play solo on a phone or laptop, or put it on the TV with up to 8 phones. No app, no sign-up.",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "isFamilyFriendly": true,
+      "applicationCategory": "Game",
+      "operatingSystem": "Web browser",
+      "gamePlatform": "Web browser",
+      "playMode": ["SinglePlayer", "MultiPlayer", "CoOp"],
+      "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 8 },
+      "genre": ["Party", "Racing", "Puzzle", "Quiz", "Arcade"],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" }
+    }
+  </script>
   <script src="/turn.js"></script>
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
@@ -54,7 +74,6 @@
     type="font/woff2"
     crossorigin
   />
-  <link rel="preload" href="/title.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/icons.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/party.css" />
@@ -62,14 +81,46 @@
     <div id="loading" role="status">
       <img src="/favicon.svg" alt="Bubble" />
       <span>Waking up Bubble…</span>
-      <noscript>Enable JavaScript to play Bubble Games.</noscript>
+      <noscript class="about">
+        <p>
+          Bubble Games is a free set of 19 browser party games starring Bubble
+          the ginger cat. Play solo on a phone or laptop, or put it on the TV
+          and use up to eight phones as controllers. No app, no account. Turn on
+          JavaScript to play.
+        </p>
+        <p>
+          Fancy a quick one? <a href="/today">Today's Flap</a> gives everyone
+          one life on the same course, with a new one every day.
+        </p>
+        <ul>
+          <li>Bubble Kart: nine tracks, silly items.</li>
+          <li>Bubble Ops: split-screen bubble shooter.</li>
+          <li>LeBubble Hoops: shoot, dunk, dodge LeBubble.</li>
+          <li>Tumble Cats: wobbly obstacle race.</li>
+          <li>Nine Lives: four playground dares.</li>
+          <li>Messy Paws: paint the white rug.</li>
+          <li>Hot Yarn: pass it before it pops.</li>
+          <li>Lights Out: hide and seek in the dark.</li>
+          <li>Snowball Showdown: family snowball fight.</li>
+          <li>Bubble Bumpers: knock rivals into the bath.</li>
+          <li>Vacuum Panic: throw yarn at vacuums.</li>
+          <li>Shh! Santa's Asleep: steal cookies, then freeze.</li>
+          <li>Rooftop Dash: leap roofs for fish.</li>
+          <li>Flappy Bubble: tap past scratching posts.</li>
+          <li>Present Stackers: stack swaying presents.</li>
+          <li>Bubble Pop: match three bubbles.</li>
+          <li>Where's Bubble? Spot the cat.</li>
+          <li>Brainy Whiskers: quick puzzles and quiz.</li>
+          <li>Paw-casso: draw and guess fast.</li>
+        </ul>
+      </noscript>
     </div>
     <canvas id="stage" hidden></canvas>
     <canvas id="overlay" hidden></canvas>
     <section id="hub" hidden>
-      <div class="logo hubLogo" aria-label="Bubble Games">
+      <h1 class="logo hubLogo" aria-label="Bubble Games">
         <span>BUBBLE</span><span>GAMES</span>
-      </div>
+      </h1>
       <div class="panel" id="hubJoin">
         <img id="hubQr" alt="Join QR code" hidden />
         <div>
