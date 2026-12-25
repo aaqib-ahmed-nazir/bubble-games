@@ -591,6 +591,10 @@ const Party = (() => {
         if (id !== "shh") Stage.sfx.say("ten");
       }
     }
+    if (n === 67 && mode === "play" && $("clockFace").dataset.n === "68") {
+      Stage.sfx.say("sixseven", 0.7);
+      if (!Stage.calm()) $("clockFace").animate([-9, 9, -9, 9, 0].map((a) => ({ transform: `translateX(-50%) rotate(${a}deg) scale(${a ? 1.3 : 1})` })), { duration: 1000 });
+    }
     $("clockFace").dataset.n = n;
     $("clockFace").textContent = n + (spec.banner ? "  " + spec.banner() : "");
     $("clockFace").classList.toggle("hurry", n <= 10);
@@ -667,6 +671,7 @@ const Party = (() => {
     mode = "results";
     phase = "results";
     Stage.sfx.duck(1);
+    for (const p of board) p.quip = Hype.quip(p.rank, board.length, p.score);
     if (night) {
       for (const p of board) {
         const row = night.points.get(p.id) || { total: 0 };
@@ -683,8 +688,9 @@ const Party = (() => {
     resultViews();
     Stage.sfx.music(season() === "xmas" ? "tune-xmas" : "tune-hub");
     Stage.sfx.win();
+    const winners = board.filter((p) => p.rank === 1);
     if (board[0].slot === 0) setTimeout(() => meow(true), 700);
-    setTimeout(() => mode === "results" && Stage.sfx.say("aura"), 1100);
+    setTimeout(() => mode === "results" && Stage.sfx.say(winners.every((p) => p.bot) ? "cooked" : Hype.pick(["aura", "cinema", "w"])), 1100);
     for (const p of board)
       if (p.id === "keys") Garage.earn(p.name, roundId, prizes[p.rank - 1], p.rank === 1);
   }
@@ -697,13 +703,14 @@ const Party = (() => {
     const table = finale ? standings() : board;
     const champ = table[0];
     const drawn = table.filter((p) => (finale ? p.total === champ.total : p.rank === 1));
-    c.innerHTML = '<small></small><h2></h2><div id="tally"></div><div id="nextRow"></div>';
+    c.innerHTML = '<small></small><h2></h2><p class="quip"></p><div id="tally"></div><div id="nextRow"></div>';
     c.querySelector("small").textContent = night
       ? finale
         ? night.theme.icon + " " + night.theme.name + " champion"
         : "After round " + night.at + " of " + night.list.length
       : Catalog.get(id).icon + " " + Catalog.get(id).name;
     c.querySelector("h2").textContent = drawn.length > 1 ? "It's a tie!" : champ.name + (finale ? " wins the night!" : " wins!");
+    c.querySelector(".quip").textContent = drawn.length > 1 ? "Both locked in. Run it back?" : finale || Math.random() < 0.5 ? "All hail " + Hype.title(champ.slot) + "!" : champ.quip || "Certified W";
     const running = night && !finale;
     for (const [i, p] of table.entries()) {
       const row = document.createElement("div");
@@ -731,7 +738,23 @@ const Party = (() => {
       b.onclick = () => resultPick(i);
       $("nextRow").append(b);
     }
+    const me = board.find((p) => p.id === "keys");
+    const verdict = !night && Brag.verdict(id, me);
+    if (verdict) {
+      const p = document.createElement("p");
+      p.className = "verdict";
+      p.textContent = verdict;
+      $("tally").before(p);
+    }
+    const share = me && Brag.button(me.name, bragOf(me));
+    if (share) $("nextRow").append(share);
     keepButton();
+  }
+  // What a player may brag about: this round, or the whole night at the end.
+  function bragOf(p) {
+    const place = finale ? standings().findIndex((q) => q.id === p.id) + 1 : p.rank;
+    if (id === "kart") return null;
+    return { id, slot: p.slot, look: p.look, rank: place, score: p.score, note: p.note, champ: finale && place === 1 };
   }
   // Fish won before choosing a name would be lost when the page closes.
   function keepButton() {
@@ -768,7 +791,9 @@ const Party = (() => {
         title: !r ? "You're in next!" : place === 1 ? (finale ? "Champion of the night!" : "You won!") : "You came " + place + (["", "st", "nd", "rd"][place] || "th"),
         note: r ? r.note + (night ? " · " + (night.points.get(p.id)?.total ?? 0) + " night points" : "") : "Next game starts soon",
         prize: r ? prizes[r.rank - 1] : 0,
+        quip: r?.quip || "",
         o: p.id === cap ? nextLabels() : [],
+        brag: r ? bragOf(r) : null,
       });
     }
     flush(true);

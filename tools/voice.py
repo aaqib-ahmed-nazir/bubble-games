@@ -23,6 +23,11 @@ LINES = {
     "town": ("In this town, every cat's out partying.", "bm_fable", 1.0, 2.5),
     "except": ("Except me.", "bm_fable", 1.0, 2.5),
     "huss": ("huss", "bm_fable", 1.0, 2),
+    "cinema": ("Absolute cinema.", "am_puck", 0.9, 0),
+    "cooked": ("Oh, we are so cooked.", "am_puck", 0.95, 0),
+    "w": ("That is a certified W!", "am_puck", 0.95, 0),
+    "cook": ("Let them cook!", "am_puck", 0.92, 0),
+    "sixseven": ("Six... Seven!", "am_puck", 0.85, 0),
 }
 norm = lambda a: a / np.abs(a).max() * 0.89
 

@@ -21,10 +21,12 @@ const games = [
 ];
 const tunes = ["hub", "xmas", "sneak", "puzzle", "ops"];
 // Bubble and the announcer.
-const lines = ["go", "ten", "aura", "came", "town", "except", "huss"];
+const lines = ["go", "ten", "aura", "came", "town", "except", "huss", "cinema", "cooked", "w", "cook", "sixseven"];
 const scripts = [
   "app",
   "catalog",
+  "brag",
+  "hype",
   "clay",
   "critter",
   "den",

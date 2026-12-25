@@ -1485,3 +1485,58 @@ body.handheld #hubApp {
   right: calc(var(--safe-right) + 1.2em);
   top: calc(var(--safe-top) + 5.4em);
 }
+/* Sharing the W */
+#nextRow .bragButton,
+.padShow .bragButton {
+  background: #d81f63;
+  color: #fff;
+}
+.padShow .bragButton {
+  border-radius: 1em;
+  padding: 0.6em 1em;
+  font: 1em Title;
+}
+.padShow footer {
+  flex-wrap: wrap;
+}
+.handheld #nextRow {
+  grid-template-columns: 1fr 1fr;
+}
+.resultCard .quip {
+  margin: 0 0 0.5em;
+  color: #c2185b;
+  font-size: 1.25em;
+  font-family: Title;
+}
+.padShow .quip {
+  color: #ffe14d;
+  font-family: Title;
+}
+.verdict {
+  margin: 0 0 0.5em;
+  padding: 0.4em 0.7em;
+  border-radius: 0.7em;
+  background: #fff3bf;
+  color: #7a4300;
+  font-family: Title;
+}
+#garage:has(.brag) {
+  width: min(30em, 94vw);
+}
+#garage .brag #cardArt canvas {
+  width: auto;
+  max-width: 100%;
+  max-height: 46dvh;
+  margin: 0 auto;
+}
+@media (orientation: landscape) and (max-height: 470px) {
+  #garage:has(.brag) {
+    width: min(94vw, 44em);
+  }
+  #garage .brag {
+    grid-template-columns: auto 1fr !important;
+  }
+  #garage .brag #cardArt canvas {
+    max-height: 74dvh;
+  }
+}

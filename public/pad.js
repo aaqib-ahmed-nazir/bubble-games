@@ -416,6 +416,7 @@ const Pad = (() => {
       const rank = Number.isInteger(view.rank) ? view.rank : 0;
       card.append(el("div", "padIcon", ["🐾", "🥇", "🥈", "🥉"][rank] || "🐾"));
       card.append(el("h3", "", str(view.title)), el("p", "", str(view.note, 120)));
+      if (view.quip) card.append(el("p", "quip", str(view.quip, 40)));
       if (view.prize) card.append(el("b", "padPrize", "🐟 +" + (view.prize | 0) + " treats"));
       const row = el("footer");
       (Array.isArray(view.o) ? view.o : []).slice(0, 3).forEach((o, i) =>
@@ -425,6 +426,8 @@ const Pad = (() => {
           }),
         ),
       );
+      const brag = Brag.button(requestedName || "Me", view.brag);
+      if (brag) row.append(brag);
       card.append(row, tapButton("padTool", "👗 Spend treats", () => Wardrobe.open()));
       body.append(card);
     },

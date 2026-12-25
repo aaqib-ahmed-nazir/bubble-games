@@ -68,6 +68,12 @@ The house decorates itself for Christmas, Halloween and New Year. You can also p
 
 Finish games to earn treats, then spend them in the **dressing room**: hats, glasses, outfits and coats for all eight characters. Your outfit follows you into every game, including the kart. Nothing you buy changes how you play. Save a racer to keep your wardrobe on that phone.
 
+### Share the W
+
+Every result has a **Share the W** button, or **Share the L** if it went badly. It makes a picture for the group chat and a "beat my score" link that drops a friend straight into the same game. The picture holds your nickname and score. The link holds only the game and the score.
+
+The announcer speaks fluent internet: aura, absolute cinema, six seven, huss huss. Gran is covered too. Brainy Whiskers has a round that translates the slang for her, and hers for the kids.
+
 ## Bubble Ops in a minute
 
 ![Four players in split screen, each with their own first-person view of the living room](docs/media/ops.webp)

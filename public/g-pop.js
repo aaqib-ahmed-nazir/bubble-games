@@ -226,7 +226,7 @@ Party.add("pop", (G) => {
       for (let i = 0; i < Math.min(3, Math.ceil(total / 4)); i++) G.sfx.pop(i * 2 + 1);
       p.joy = 0.6;
       if (total >= 7) {
-        S.float(total >= 12 ? "MEGA POP!" : "Big pop!", p.ox + BW / 2, y - 1, 1, "#fff36b", 40);
+        S.float(total >= 12 ? Hype.shout("pop") : "Big pop!", p.ox + BW / 2, y - 1, 1, "#fff36b", 40);
         attack(p, Math.min(5, Math.floor((total - 3) / 3)), x, y);
         G.buzz(p, 90);
       }
@@ -265,7 +265,7 @@ Party.add("pop", (G) => {
     p.hurt = 1.3;
     p.shot = null;
     G.score(p, -8, { x: p.ox + BW / 2, y: p.oy - BH + 2, z: 1 });
-    S.float("Overflow!", p.ox + BW / 2, p.oy - BH / 2, 1, "#ff9ca6", 50);
+    S.float(Hype.shout("spill"), p.ox + BW / 2, p.oy - BH / 2, 1, "#ff9ca6", 50);
     G.sfx.splash();
     G.sfx.sad();
     G.buzz(p, 350);

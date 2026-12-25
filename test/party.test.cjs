@@ -143,3 +143,23 @@ test("the quiz bank has one right answer and three different wrong ones", () => 
     assert.ok(r[0].length <= 90 && r.slice(1).every((s) => s.length <= 40), r[0]);
   }
 });
+
+test("a dare link holds a known game and a score and nothing else gets through", () => {
+  assert.deepEqual(Catalog.dare("?dare=snow.28"), { id: "snow", target: 28 });
+  for (const bad of ["", "snow", "snow.", "snow.-1", "snow.1e9", "snow.999999", "kart.5", "__proto__.5", "constructor.3", "<b>.4", "snow.4.5", " snow.4"])
+    assert.equal(Catalog.dare("?dare=" + encodeURIComponent(bad)), null, bad);
+});
+
+test("a phone redraws only a checked result, and every spoken line is shipped", () => {
+  const run = (name, extra) => new Function("Catalog", "Racer", "Garage", "Stage", "return " + /const (\w+) = ([\s\S]*);\s*$/.exec(fs.readFileSync("public/" + name + ".js", "utf8"))[2])(Catalog, Racer, extra, {});
+  const Brag = run("brag", { home: () => "https://game.test/" });
+  const good = { id: "snow", slot: 3, rank: 1, score: 12, note: "12 hits", look: [1, 0, 2, 0], champ: false };
+  assert.deepEqual(Brag.clean({ ...good, extra: "x" }), good);
+  for (const bad of [null, 4, "x", { ...good, id: "nope" }, { ...good, slot: 9 }, { ...good, rank: 0 }, { ...good, rank: "1" }, { ...good, score: NaN }]) assert.equal(Brag.clean(bad), null);
+  assert.deepEqual(Brag.clean({ ...good, look: ["<b>", -1, 1e9], note: "x".repeat(99) }).look, [0, 0, 0, 0]);
+  assert.equal(Brag.link("snow", -4), "https://game.test/?dare=snow.0");
+  const Hype = run("hype");
+  assert.equal(new Set([0, 1, 2, 3, 4, 5, 6, 7].map(Hype.title)).size, 8);
+  for (let i = 0; i < 300; i++) assert.ok(Hype.quip(1 + (i % 8), 8, i).length <= 40);
+  for (const line of fs.readFileSync("tools/voice.py", "utf8").matchAll(/^ {4}"(\w+)": \("/gm)) assert.ok(published.has("say-" + line[1] + ".mp3"), line[1]);
+});

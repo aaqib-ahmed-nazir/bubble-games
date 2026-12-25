@@ -176,6 +176,11 @@ const Catalog = (() => {
     { id: "lucky", name: "Lucky Dip", icon: "🎲", line: "Bubble shuffles the whole shelf", games: [] },
   ];
   const get = (id) => games.find((g) => g.id === id);
-  return { games, nights, get };
+  // "?dare=snow.28": a game and a score to beat. The kart has its own links.
+  function dare(search) {
+    const found = /^([a-z]{2,8})\.(\d{1,5})$/.exec(new URLSearchParams(search).get("dare") || "");
+    return found && found[1] !== "kart" && get(found[1]) ? { id: found[1], target: +found[2] } : null;
+  }
+  return { games, nights, get, dare };
 })();
 if (typeof module !== "undefined") module.exports = Catalog;

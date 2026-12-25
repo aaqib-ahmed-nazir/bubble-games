@@ -81,9 +81,10 @@ Party.add("stack", (G) => {
         x = clamp(last.x, -FULL * 0.5, FULL * 0.5);
         G.sfx.pop(Math.min(7, p.combo + 1));
         G.sfx.place();
-        S.float(p.combo > 1 ? "Perfect x" + p.combo : "Perfect!", p.col, y + 1.5, 1, "#fff36b", 34);
+        S.float({ 1: "Perfect!", 6: "SIX...", 7: "SEVEN!" }[p.combo] || "Perfect x" + p.combo, p.col, y + 1.5, 1, "#fff36b", 34);
         S.burst(p.col + x, y, 1, { n: 16, color: ["#fff36b", "#fff", p.color], speed: 4.6, size: 0.2, up: 2.4 });
         p.joy = 0.6;
+        if (p.combo === 4 && !p.bot) Hype.cook();
       } else {
         p.combo = 0;
         w = over;

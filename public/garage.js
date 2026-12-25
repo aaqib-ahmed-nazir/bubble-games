@@ -966,37 +966,40 @@ const Garage = (() => {
         r.food +
         " treats.",
     );
+    bindShare(body, canvas, "bubble-kart.png", {
+      title: "Bubble Kart",
+      text:
+        "I raced in Bubble Kart! " +
+        (r.mode === "cup" ? "Take on the Cup." : "Can you beat my score?") +
+        (url ? " " + url : ""),
+    });
+  }
+  function bindShare(body, canvas, name, words) {
     canvas.toBlob((blob) => {
       if (!body.isConnected || !blob) return;
-      const file = new File([blob], "bubble-kart.png", { type: "image/png" });
-      const download = () => {
+      const file = new File([blob], name, { type: "image/png" });
+      const share = body.querySelector("#shareCard"),
+        save = body.querySelector("#saveCard");
+      save.onclick = () => {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(file);
         link.download = file.name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 30000);
       };
-      $("saveCard").onclick = download;
-      $("saveCard").disabled = false;
-      const data = {
-        title: "Bubble Kart",
-        text:
-          "I raced in Bubble Kart! " +
-          (r.mode === "cup" ? "Take on the Cup." : "Can you beat my score?") +
-          (url ? " " + url : ""),
-        files: [file],
-      };
+      save.disabled = false;
+      const data = { ...words, files: [file] };
       const native = navigator.share && navigator.canShare?.(data);
-      $("shareCard").hidden = !native;
-      if (!native) $("saveCard").className = "gold";
-      $("shareCard").disabled = false;
-      $("shareCard").onclick = async () => {
+      share.hidden = !native;
+      if (!native) save.className = "gold";
+      share.disabled = false;
+      share.onclick = async () => {
         try {
           await navigator.share(data);
         } catch (e) {
           if (e.name !== "AbortError")
             body.querySelector("p").textContent =
-              "Use Save PNG to download your card.";
+              "Use Save to download your picture.";
         }
       };
     }, "image/png");
@@ -1019,6 +1022,9 @@ const Garage = (() => {
     rewardText,
     showCard,
     picture,
+    sheet: dialog,
+    copyButton,
+    bindShare,
     fromURL,
     challenge,
     cleanResult,

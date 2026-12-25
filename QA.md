@@ -4,11 +4,12 @@
 
 | Check | Result |
 | --- | --- |
-| `npm run verify` | 59 tests passed. All 18 ghost laps reproduced. 116 approved files in the build. |
+| `npm run verify` | 61 tests passed. All 18 ghost laps reproduced. 123 approved files in the build. |
 | `npm audit` | No known advisories. |
 | Whole games, TV and phones | Fifteen party games played from the captain's pick to the results and back, in one sitting, by three simulated phones pressing at random. 60 frames a second throughout. Memory and page size stayed level. |
 | Whole games, one phone | The same fifteen games by touch on a simulated sideways phone. This found one fault, a lost score when the Vacuum King fell with yarn still in the air. Fixed, then 36 more rounds without a repeat. |
 | Full Game Nights | The Classic, including the kart, and Total Chaos, with eight simulated phones in all, one leaving, one arriving late and a pause. No page errors. |
+| Sharing | Win and lose cards made and sent from a sideways phone and a controller phone, a "beat my score" link opened on a phone and a laptop, and broken links ignored. |
 | Installed app | Install button, saved racer, and opening and playing a full game with the network off. |
 | Hostile input | Names containing HTML and malformed messages from four phones in the first twelve party games. Names stayed plain text, no errors, and the room carried on. |
 | Bubble Ops | Every spot on the map can be reached by computer players. Computer-only matches ended 30–29 and 32–32. 60 frames a second with eight windows at 1600 × 900 on an Apple laptop. |

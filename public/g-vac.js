@@ -245,7 +245,7 @@ Party.add("vac", (G) => {
       G.sfx.boom();
       G.sfx.sad();
       G.score(p, -5, { x: 4.6, y: 4, z: 0.9 });
-      S.float("Not the vase!", 4.6, 5.2, 0.9, "#ff8d8d", 48);
+      S.float(Hype.shout("vase"), 4.6, 5.2, 0.9, "#ff8d8d", 48);
       G.buzz(p, 400);
     } else S.burst(x, y, z, { n: 6, color: p.color, speed: 2.6, size: 0.18 });
   }

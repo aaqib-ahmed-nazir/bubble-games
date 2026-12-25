@@ -640,7 +640,7 @@ Party.add("ops", (G) => {
     }
     if (q.hp <= 0) bubbled(q, by);
   }
-  const chains = ["", "", "Double bubble!", "Triple trouble!", "Mega meow!", "Purrfection!"];
+  const chains = ["", "", "Double bubble!", "Triple trouble!", "Absolute cinema!", "Purrfection!"];
   function bubbled(q, by) {
     q.out = 2.9;
     q.hp = 0;
@@ -656,6 +656,7 @@ Party.add("ops", (G) => {
     by.chainAt = clock;
     feed.unshift({ by, q, at: clock });
     feed.length = Math.min(feed.length, 4);
+    if (by.chain > 2 && !by.bot) Hype.cook();
     tell(by, by.chain > 1 ? chains[Math.min(5, by.chain)] : "You bubbled " + q.name + "!", by.chain > 1 ? "#8ff2ff" : "#ffe14d");
     S.burst(q.x, q.y + 1.4, q.z, { n: 26, color: ["#fff", by.crew.color, "#c9f5ff"], speed: 6, size: 0.3, up: 4, gravity: 5 });
     if (ears(q.x, q.z)) G.sfx.splat();

@@ -148,7 +148,7 @@ Party.add("shh", (G) => {
             G.sfx.wrong();
             meow(false);
             S.burst(p.x, 1.4, p.z, { n: 18, color: ["#fff36b", "#fff"], speed: 5, size: 0.22, floor: 0.1 });
-            S.float("Caught!", p.x, 3.4, p.z, "#ff8d8d", 44);
+            S.float(Hype.shout("caught"), p.x, 3.4, p.z, "#ff8d8d", 44);
             G.buzz(p, 380);
           } else if (p.dir > 0 && p.x >= PLATE) {
             p.dir = -1;

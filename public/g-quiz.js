@@ -103,6 +103,27 @@ Party.add("quiz", (G) => {
     ["Which word is spelled wrong?", "Freind", "Because", "Believe", "Receive"],
     ["Which is the longest river in Britain?", "Severn", "Thames", "Trent", "Tay"],
   ];
+  // Slang from both ends of the sofa, so Gran and the kids each get their turn.
+  const slang = [
+    ["Translate for Gran: \"no cap\"", "No lie", "No hat", "No phone", "No thanks"],
+    ["Translate for Gran: \"lock in\"", "Concentrate", "Lose your keys", "Stay at home", "Shut the door"],
+    ["Translate for Gran: \"let them cook\"", "Let them get on with it", "Order a pizza", "Stay out of the sun", "Make some toast"],
+    ["Translate for Gran: \"we're cooked\"", "We're in trouble", "Dinner is ready", "We're too warm", "We're full up"],
+    ["Translate for Gran: \"touch grass\"", "Go outside", "Mow the lawn", "Buy a plant", "Play football"],
+    ["Translate for Gran: \"minus 1000 aura\"", "That was not cool", "It is freezing", "You owe me money", "The battery is flat"],
+    ["Translate for Gran: \"brainrot\"", "Silly videos you can't stop", "Old fruit", "A headache", "Homework"],
+    ["Translate for Gran: \"bet\"", "Okay, deal", "I need a coin", "A racehorse", "Goodnight"],
+    ["Translate for Gran: \"a side quest\"", "A random little adventure", "A side salad", "A quiz question", "A wrong turn"],
+    ["Translate for Gran: \"absolute cinema\"", "That was brilliant", "Pass the popcorn", "Be quiet", "Turn the lights off"],
+    ["Translate for Gran: \"such an NPC\"", "Someone on autopilot", "A police officer", "A new neighbour", "A kind of phone"],
+    ["Translate for Gran: \"a glow up\"", "A big improvement", "A new lamp", "A sunburn", "A Christmas tree"],
+    ["What does \"six seven\" mean?", "Nobody really knows", "Thirteen", "Half past six", "A bus"],
+    ["Translate for the kids: \"the cat's pyjamas\"", "Something excellent", "A dressing gown", "Cat hair", "A lie-in"],
+    ["Translate for the kids: \"codswallop\"", "Nonsense", "Fish and chips", "A big splash", "A sore throat"],
+    ["Translate for the kids: \"spend a penny\"", "Go to the toilet", "Buy a sweet", "Make a wish", "Play a game"],
+    ["Translate for the kids: \"gobsmacked\"", "Very surprised", "Very full", "Slightly hurt", "Chewing gum"],
+    ["Translate for the kids: \"it's brass monkeys\"", "It's very cold", "It's very loud", "It's a zoo", "It's shiny"],
+  ];
   const winter = [
     ["Which of Santa's reindeer has a red nose?", "Rudolph", "Dasher", "Comet", "Blitzen"],
     ["What do people often leave out for Santa in Britain?", "A mince pie", "A sandwich", "An apple pie", "Crisps"],
@@ -390,8 +411,8 @@ Party.add("quiz", (G) => {
   } catch {}
   if (!Array.isArray(old)) old = [];
   const pool = G.season === "xmas" ? [...mix(winter).slice(0, 9), ...mix(facts).slice(0, 14)] : facts;
-  const unseen = mix(pool.filter((f) => !old.includes(f[0])));
-  const trivia = [...unseen, ...mix(pool)].slice(0, 4);
+  const fresh = (list, n) => [...mix(list.filter((f) => !old.includes(f[0]))), ...mix(list)].slice(0, n);
+  const trivia = mix([...fresh(pool, 3), ...fresh(slang, 1)]);
   try {
     localStorage.setItem("bubble-games-asked", JSON.stringify([...trivia.map((f) => f[0]), ...old.filter((s) => typeof s === "string")].slice(0, 70)));
   } catch {}

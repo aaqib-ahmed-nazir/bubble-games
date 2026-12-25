@@ -204,7 +204,7 @@ Party.add("draw", (G) => {
       p.wait = 3;
       p.joy = -1;
       p.list = p.list.filter((_, j) => j !== i);
-      S.float("Nope!", p.home[0], 3.8, p.home[2], "#ff8d8d", 40);
+      S.float(Hype.shout("wrong"), p.home[0], 3.8, p.home[2], "#ff8d8d", 40);
       G.sfx.wrong();
       G.view(p, { l: "show", icon: "🙀", title: "Not that!", note: "Look again..." });
     }
