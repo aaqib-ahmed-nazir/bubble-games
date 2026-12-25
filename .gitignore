@@ -27,5 +27,4 @@ artifacts/
 *.mov
 *.wav
 *.webm
-!docs/media/bubble-kart.mp4
 !public/trailer.mp4

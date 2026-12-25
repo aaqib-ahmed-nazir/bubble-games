@@ -562,44 +562,28 @@ function howToPlay() {
   }
   modal(`<div id="guide">
   <h2>How to play</h2>
-  <p>Scan the QR on up to eight phones on the same Wi-Fi. Pick a driver, hold the phone sideways and start on the TV.</p>
-  <h3>Beat the countdown</h3>
-  <p>Hold <b>2</b> for gas and press <b>1</b> to brake. Press gas when the countdown shows <b>1</b> for a launch boost. Auto-gas is optional.</p>
-  <p>Steer with the pad or tilt. Slide diagonally down while turning, then release for a drift boost. Tap the yellow <b>ITEM</b> button to use a pickup.</p>
-  <h3>Swipe or save it?</h3>
-  <p>When <b>BOP</b> lights up, tap it to swipe a nearby racer. A hit knocks them sideways and takes one treat, or two in Dinner Dash. If <b>BLOCK</b> flashes, tap it for a counter-boost. If you see <b>DODGE</b>, steer away!</p>
-  <p>Tap <b>GUARD</b> for a short shield. It shares a cooldown with BOP. Hold a line behind a kart for a slipstream boost. Turn off Pranks in Race setup for a gentle race.</p>
-  <h3>Feed Bubble together</h3>
-  <p>🐟 Follow food trails to raise top speed. Each driver gets their own treats. Fill the family bowl together for zoomies and a shield for all human racers.</p>
-  <p>🐾 Hit pink paw pads at scratching posts for speed. Green catnip boosts pull in food. Dodge the bouncing yarn balls. Orange dots on the map mark ramps.</p>
-  <p>Follow the gold circles on the map. Drive through blue, pink and gold rings in order for three treats and a turbo. The turquoise stretch on Whisker Reef takes you underwater.</p>
-  <p>Finish a race to bank treats. Open My garage to unlock six kart styles and see Bubble’s challenges. All karts drive the same. Save a local profile to keep your collection.</p>
-  <h3>Choose your line</h3>
-  <p>Blue signs lead to faster stretches. Gold signs lead up to food and a jump. Stay on your side until the roads meet. Mirror flips the turns. Surprise me draws tracks without repeats.</p>
-  <p>Charge your drift on the ice, grab stars over the city, and collect three glowing lanterns for a turbo. Hop over syrup, ride the canyon wind and catch fuel in midair in space.</p>
-  <h3>Pick a mode</h3>
-  <p>🏁 Quick Race is a sprint to the finish. 🏆 Bubble Cup adds points across three races. 🐟 Dinner Dash is a timed food hunt. Golden fish over ramps are worth five. Distance breaks ties.</p>
-  <p>👑 Crown Chase needs two or more racers. Cross the gold line first or bop the wearer to take the crown. Keep moving to score. Watch the gold bar! Every six seconds the crown jumps back onto the road. It escapes early if you park or fall too far behind. Most crown time wins. Captures, then distance, break ties.</p>
-  <p>🐾 Beat Bubble is a one-lap time trial against a ghost. Each track has a different run. The cyan diamond on the minimap marks Bubble. Tap Today’s track for a new challenge every day.</p>
-  <h3>What's in the boxes?</h3>
+  <p id="guideDrive"></p>
+  <p><b>Drift</b> by sliding down while you turn. Let go for a turbo.</p>
+  <p><b>BOP</b> swipes the racer next to you. <b>GUARD</b> blocks it. Turn off Pranks for a gentle race.</p>
+  <p><b>Treats</b> 🐟 raise your top speed and unlock karts in My garage. All karts drive the same.</p>
+  <h3>Modes</h3>
+  <p><b>Quick Race</b> First to finish.</p>
+  <p><b>Bubble Cup</b> Points over three races.</p>
+  <p><b>Dinner Dash</b> Most food before time runs out.</p>
+  <p><b>Crown Chase</b> Bop the wearer to take the crown. Longest time wins.</p>
+  <p><b>Beat Bubble</b> One lap against a ghost.</p>
+  <h3>Items</h3>
   <div id="guideItems"></div>
-  <p>Keyboard controls use WASD or arrows, Shift to drift, Space for items, E to bop or block and Esc to pause.</p>
   <button class="gold" id="ok">Got it!</button></div>`);
-  if (directPlay) {
-    $("guide").querySelector("p").textContent =
-      "Tap Start Race to race on this device. Tap Join a TV race if someone has a room open on another screen.";
-    const tips = $("guide").querySelectorAll("p");
-    tips[1].textContent =
-      "You drive forward by yourself. Hold GAS when the countdown shows 1 for a launch boost. Turn Auto off to work the pedals.";
-    tips[2].textContent =
-      "Steer with either arrow. Slide your thumb down and release to drift into a turbo. Tap the yellow item to use a pickup.";
-    tips[tips.length - 1].hidden = true;
-  }
+  $("guideDrive").innerHTML = directPlay
+    ? "You drive forward by yourself. Steer with the arrows and hold <b>GAS</b> as the countdown shows 1 for a launch boost."
+    : "Hold <b>2</b> for gas, <b>1</b> to brake. Press gas as the countdown shows 1 for a launch boost. On a keyboard: arrows, Shift to drift, Space for items, E to bop.";
   for (let i = 1; i < items.length; i++) {
     const row = document.createElement("div");
     row.innerHTML = "<b>" + items[i] + "</b>" + itemTips[i];
     $("guideItems").append(row);
   }
+  $("modal").scrollTop = 0;
   $("ok").onclick = closeModal;
 }
 

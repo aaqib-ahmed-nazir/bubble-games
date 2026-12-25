@@ -665,10 +665,7 @@ const Garage = (() => {
     copyButton($("copyHome"), home());
     $("localPrivacy").onclick = () => {
       dialog("Playing together").innerHTML =
-        '<p>Profiles and scores stay in this browser. You can delete them in My garage. Guest play needs no account.</p><p>Your nickname, driver, kart style, a random seat key and controls go to the TV. The seat key lets this browser reconnect. Only join a TV you trust.</p><p>Keep the QR and room code private. Lock the room when your group is ready. A shared result card includes your nickname. Challenge links contain the race settings and score only.</p><p id="networkInfo"></p><button id="backGarage">Back to garage</button>';
-      $("networkInfo").textContent = window.HostedConnection
-        ? "Vercel serves the game. The same site pairs devices, using brief connection offers and Google STUN to help find a direct path. Some networks use a WebSocket relay on Vercel. Peers can learn each other’s network addresses. No central profile or leaderboard."
-        : "Local play uses a direct connection to the game server on your Wi-Fi.";
+        '<p>Your profile and scores stay in this browser. The TV only gets your nickname, look and controls.</p><p>Anyone with the room code can join, so lock the room once everyone is in.</p><button id="backGarage">Back to garage</button>';
       $("backGarage").onclick = show;
     };
   }

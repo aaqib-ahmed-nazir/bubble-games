@@ -9,7 +9,6 @@ dist
 .DS_Store
 *.log
 test.cjs
-QA.md
 README.md
 public/island.webp
 server.cjs
@@ -32,8 +31,6 @@ artifacts
 tools/pace.cjs
 tools/crown.cjs
 tools/package.py
-SECURITY.md
-RELEASE.md
 docs
 .github
 CONTRIBUTING.md
