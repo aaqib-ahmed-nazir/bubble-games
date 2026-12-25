@@ -16,8 +16,21 @@ const Catalog = (() => {
       kind: "Shooting",
       icon: "🧼",
       color: "#ff6a2b",
-      line: "Two tiny squads. One giant living room.",
+      line: "Tiny squads. Four giant rooms. Three ways to play.",
       teams: true,
+      picks: {
+        map: [
+          { id: "living", name: "🛋️ Living Room" },
+          { id: "kitchen", name: "🧇 Midnight Kitchen" },
+          { id: "bath", name: "🛁 Bath Bay", how: "The wet floor is slippery" },
+          { id: "moon", name: "🚀 Cardboard Moon", how: "Cushions send you flying on the moon" },
+        ],
+        mode: [
+          { id: "pops", name: "🫧 Team Pops", line: "Bubble the other team. Most pops wins." },
+          { id: "hill", name: "🌿 Catnip Hill", line: "Stand in the green light. Keep the other team out." },
+          { id: "vac", name: "🤖 Vacuum Invasion", line: "Everyone on one team. Nine lives. Endless vacuums." },
+        ],
+      },
       how: ["Stick up to run, sideways to turn", "Hold FIRE to lock on and blast bubbles", "YARN throws a bomb. Presents hide big toys"],
       touch: ["Left thumb runs. Right thumb looks around", "Hold FIRE to lock on. Slide it to aim", "YARN throws a bomb. Presents hide big toys"],
       song: "tune-ops",

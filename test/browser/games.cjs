@@ -179,6 +179,12 @@ async function runCase(page, cfg) {
     Party.opts.level = level;
     Party.opts.decor = "auto";
     Party.opts.rounds = 5;
+    // Bubble Ops has several rooms and rules. Each case tries another pair.
+    const picks = Catalog.get(gameId).picks;
+    if (picks) {
+      const n = count + level + fill;
+      Party.opts.picks = { map: picks.map[(n + level) % picks.map.length].id, mode: picks.mode[n % picks.mode.length].id };
+    }
 
     players.clear();
     for (let i = 0; i < count; i++) {

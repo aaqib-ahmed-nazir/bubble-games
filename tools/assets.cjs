@@ -27,6 +27,8 @@ const scripts = [
   "catalog",
   "brag",
   "hype",
+  "invite",
+  "ops-maps",
   "clay",
   "critter",
   "den",

@@ -368,6 +368,10 @@ const Pad = (() => {
         go.textContent = "Ready!";
         choose(1);
       });
+      // Whoever holds the crown may change the place and the rules.
+      const row = el("div", "padPicks");
+      (Array.isArray(view.o) ? view.o : []).slice(0, 2).forEach((o, i) => row.append(tapButton("", str(o, 30) + " ⟳", () => choose(i + 2))));
+      if (row.children.length) card.append(row);
       card.append(go);
       body.append(card);
     },

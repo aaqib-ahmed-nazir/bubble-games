@@ -6,6 +6,7 @@ const Brag = (() => {
   const link = (id, score) => Garage.home() + "?dare=" + id + "." + Math.max(0, Math.min(99999, Math.floor(score) || 0));
   const won = (r) => r.rank === 1;
   function lines(r) {
+    if (r.drip) return ["The squad came through.", "NEW DRIP"];
     if (r.champ) return ["While you were out partying,", "I WON THE NIGHT"];
     if (won(r)) return ["In this town, everyone's out partying.", "I GOT THE W"];
     if (r.rank <= 3) return ["In this town, everyone's out partying.", "SO CLOSE. LOCKED IN."];
@@ -20,7 +21,7 @@ const Brag = (() => {
     c.width = W;
     c.height = H;
     const sky = g.createLinearGradient(0, 0, 0, H);
-    const tones = r.champ ? ["#1b1050", "#a44bd8"] : r.rank <= 3 ? [info.color, "#ffd23d"] : ["#27355f", "#7f93c9"];
+    const tones = r.champ || r.drip ? ["#1b1050", "#a44bd8"] : r.rank <= 3 ? [info.color, "#ffd23d"] : ["#27355f", "#7f93c9"];
     sky.addColorStop(0, tones[0]);
     sky.addColorStop(1, tones[1]);
     g.fillStyle = sky;
@@ -76,8 +77,8 @@ const Brag = (() => {
       g.font = Math.min(size, (size * (W - 230)) / g.measureText(text).width) + "px Title";
       g.fillText(text, W / 2, y);
     };
-    fit(name + "  •  " + (["1st", "2nd", "3rd"][r.rank - 1] || r.rank + "th"), 1082, 64);
-    fit(r.champ ? "Champion of Game Night" : info.name + "  •  " + r.note, 1154, 46);
+    fit(r.drip ? name + " unlocked" : name + "  •  " + (["1st", "2nd", "3rd"][r.rank - 1] || r.rank + "th"), 1082, 64);
+    fit(r.drip || (r.champ ? "Champion of Game Night" : info.name + "  •  " + r.note), 1154, r.drip ? 62 : 46);
     say("BUBBLE GAMES", 1276, 76, "#ffdf17");
     return c;
   }
@@ -89,21 +90,27 @@ const Brag = (() => {
       Garage.sheet("Share").append("Couldn't make the picture. Check your connection.");
       return;
     }
-    const url = link(r.id, r.score),
+    const url = Invite.link(r.drip ? Garage.home() : link(r.id, r.score)),
       info = Catalog.get(r.id);
-    const words = r.champ
+    const words = r.drip
+      ? "I unlocked the " + r.drip + " in Bubble Games. Finish one game and you get secret drip too:"
+      : r.champ
       ? "I won Game Night. While you were out partying, I was playing Bubble Games."
       : won(r)
         ? "I got the W in " + info.name + ". While you were out partying, I was playing Bubble Games. Beat that:"
         : "Minus 1000 aura in " + info.name + ". Get the W for me:";
-    const body = Garage.sheet(won(r) || r.champ ? "Share the W" : "Share the L");
+    const body = Garage.sheet(r.drip ? "Flex it" : won(r) || r.champ ? "Share the W" : "Share the L");
     body.classList.add("brag");
     body.innerHTML =
-      '<div id="cardArt"></div><p class="cardNote">Only your nickname and score go on the picture.</p><div class="garageActions"><button id="shareCard" class="gold" disabled>Send to friends</button><button id="saveCard" disabled>Save picture</button></div><button id="challengeLink">Copy "beat my score" link</button>';
+      '<div id="cardArt"></div><p class="cardNote">Only your nickname and score go on the picture.' + (Invite.hosted() ? " If a friend plays from your link, you both unlock an outfit." : "") + '</p><div class="garageActions"><button id="shareCard" class="gold" disabled>Send to friends</button><button id="saveCard" disabled>Save picture</button></div><button id="challengeLink">Copy "beat my score" link</button>';
     const art = picture(name, r);
     art.setAttribute("role", "img");
-    art.setAttribute("aria-label", name + ", place " + r.rank + " in " + info.name + ", " + r.note);
+    art.setAttribute("aria-label", r.drip ? name + " wearing the " + r.drip : name + ", place " + r.rank + " in " + info.name + ", " + r.note);
     body.querySelector("#cardArt").append(art);
+    if (r.drip) {
+      body.querySelector("#challengeLink").textContent = "Copy invite link";
+      body.querySelector(".cardNote").textContent = "Only your nickname goes on the picture.";
+    }
     Garage.copyButton(body.querySelector("#challengeLink"), url);
     Garage.bindShare(body, art, "bubble-games.png", { title: "Bubble Games", text: words + " " + url });
   }

@@ -118,7 +118,11 @@ const Garage = (() => {
       Racer.wardrobe[rail].map((it, i) => [rail + i, it]),
     ),
   );
-  const freePiece = (tag) => pieces.get(tag)?.cost === 0;
+  // Invite gifts belong to the browser, whichever racer is chosen.
+  const freePiece = (tag) => {
+    const it = pieces.get(tag);
+    return it?.cost === 0 && (it.friends ?? 0) <= Invite.friends();
+  };
   const balance = (p) =>
     p.food +
     p.bonus -
@@ -147,7 +151,7 @@ const Garage = (() => {
     ];
     const closet = unique(
       p.closet,
-      (tag) => pieces.has(tag) && !freePiece(tag),
+      (tag) => pieces.get(tag)?.cost > 0,
       pieces.size,
     ).filter((tag) => {
       if (spent + pieces.get(tag).cost > money) return false;
@@ -408,7 +412,8 @@ const Garage = (() => {
       tag = rail + i;
     if (at < 0 || !Number.isInteger(i) || !pieces.has(tag)) return false;
     if (!freePiece(tag) && !p.closet.includes(tag)) {
-      if (!allowPurchase || balance(p) < pieces.get(tag).cost) return false;
+      const it = pieces.get(tag);
+      if (!allowPurchase || it.friends || balance(p) < it.cost) return false;
       p.closet.push(tag);
     }
     p.look[at] = i;
@@ -486,6 +491,7 @@ const Garage = (() => {
       return;
     }
     btn.onclick = async () => {
+      Invite.shared();
       try {
         await navigator.clipboard.writeText(url);
         const label = btn.textContent;
@@ -662,10 +668,10 @@ const Garage = (() => {
       sync();
       $("garage").close();
     };
-    copyButton($("copyHome"), home());
+    copyButton($("copyHome"), Invite.link(home()));
     $("localPrivacy").onclick = () => {
       dialog("Playing together").innerHTML =
-        '<p>Your profile and scores stay in this browser. The TV only gets your nickname, look and controls.</p><p>Anyone with the room code can join, so lock the room once everyone is in.</p><button id="backGarage">Back to garage</button>';
+        '<p>Your profile and scores stay in this browser. The TV only gets your nickname, look and controls.</p><p>Links you share carry a random number, so we can count friends who play. Visits are counted without cookies or names.</p><p>Anyone with the room code can join, so lock the room once everyone is in.</p><button id="backGarage">Back to garage</button>';
       $("backGarage").onclick = show;
     };
   }
@@ -952,7 +958,7 @@ const Garage = (() => {
     $("backGarage").hidden = !back;
     $("backGarage").onclick = show;
     const r = entry.result;
-    const url = challenge(r);
+    const url = Invite.link(challenge(r));
     if (r.mode === "cup") $("challengeLink").textContent = "Copy game link";
     copyButton($("challengeLink"), url);
     const canvas = await picture(entry.name, r);
@@ -997,6 +1003,7 @@ const Garage = (() => {
       if (!native) save.className = "gold";
       share.disabled = false;
       share.onclick = async () => {
+        Invite.shared();
         try {
           await navigator.share(data);
         } catch (e) {
@@ -1020,6 +1027,7 @@ const Garage = (() => {
     equipment,
     equip,
     earn,
+    has: freePiece,
     outfit,
     wearPiece,
     rewardText,

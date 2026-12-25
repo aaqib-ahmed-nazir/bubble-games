@@ -29,11 +29,23 @@
   frame.allow = "autoplay; fullscreen; screen-wake-lock";
   frame.src = "/?" + query;
   let typing = false;
+  const iphone = navigator.standalone !== undefined && short <= 500;
+  // Saved to the Home Screen, an iPhone reports a page shorter than its screen
+  // and leaves a dark strip along the bottom. The game takes the whole screen.
+  function room() {
+    const w = innerWidth,
+      h = innerHeight;
+    if (!iphone || !navigator.standalone || typing) return [w, h];
+    const long = Math.max(screen.width, screen.height),
+      full = w > h ? short : long,
+      gap = full - h;
+    return [w, w === (w > h ? long : short) && gap > 0 && gap < 110 ? full : h];
+  }
   function fit() {
     // A keyboard opens the way the phone is held, so typing is upright.
-    const w = innerWidth,
-      h = innerHeight,
+    const [w, h] = room(),
       side = h > w && !typing;
+    document.body.style.height = h + "px";
     Object.assign(frame.style, {
       width: (side ? h : w) + "px",
       height: (side ? w : h) + "px",
@@ -50,7 +62,8 @@
     ])
       page?.style.setProperty(
         "--safe-" + edge.toLowerCase(),
-        pad["padding" + (side ? turned : edge)],
+        // Held sideways, an iPhone has no notch along the top, but may say so.
+        edge === "Top" && iphone && w > h ? "0px" : pad["padding" + (side ? turned : edge)],
       );
   }
   frame.onload = () => {
@@ -68,7 +81,9 @@
   };
   document.body.append(frame);
   fit();
-  addEventListener("resize", fit);
+  // An iPhone settles on its new size a moment after it has been turned.
+  const settle = () => [0, 120, 450, 1000].forEach((ms) => setTimeout(fit, ms));
+  for (const turn of ["resize", "orientationchange", "pageshow"]) addEventListener(turn, settle);
   // Android can add the app in one tap. On an iPhone it is done by hand.
   window.isApp =
     navigator.standalone === true ||

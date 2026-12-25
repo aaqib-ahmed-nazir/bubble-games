@@ -2947,3 +2947,54 @@ nav #garageButton {
   text-overflow: ellipsis;
   max-width: 48%;
 }
+
+/* Finger-sized buttons, and nothing off the edge, on the smallest phones. */
+#options {
+  flex-wrap: wrap;
+}
+#phone:not(.pad) {
+  grid-template-columns: minmax(0, 1fr);
+}
+#phone form #openGarage {
+  padding: 0.6em 0;
+}
+#joinRemote {
+  min-height: 34px;
+}
+@media (pointer: coarse) {
+  #roster button {
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+@media (max-width: 420px), (max-height: 460px) {
+  #phone form #driverStrip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #phone form #driverStrip button {
+    aspect-ratio: auto;
+    height: 34px;
+  }
+  #phone form #driverStrip .bubbleIcon {
+    width: 30px;
+  }
+}
+@media (max-width: 420px) and (orientation: portrait) {
+  #options {
+    gap: 0.35em 0.6em;
+  }
+  #options button,
+  #quit {
+    min-height: 32px;
+    padding: 0.4em 0.8em;
+  }
+}
+@media (orientation: landscape) and (max-height: 330px) {
+  #phone form.signup {
+    padding: 0.8em 1.4em;
+    row-gap: 0.4em;
+  }
+  .signup footer {
+    margin-top: 0;
+  }
+}

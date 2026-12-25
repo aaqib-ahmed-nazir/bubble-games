@@ -42,6 +42,8 @@ const Racer = (() => {
   // Outfits are four small numbers: hat, face, wear and coat. They travel with
   // the nickname and only ever change how a player looks.
   const item = (name, cost = 0) => ({ name, cost });
+  // Never for sale. These unlock when friends play from an invite link.
+  const gift = (name, friends) => ({ name, cost: 0, friends });
   const wardrobe = {
     hat: [
       item("No hat"),
@@ -58,6 +60,7 @@ const Racer = (() => {
       item("Viking helmet", 45),
       item("Halo", 55),
       item("Royal crown", 90),
+      gift("Bestie hearts", 1),
     ],
     face: [
       item("Bare face"),
@@ -81,6 +84,7 @@ const Racer = (() => {
       item("Hero cape", 30),
       item("Angel wings", 50),
       item("Jet pack", 65),
+      gift("Butterfly wings", 3),
     ],
     coat: [
       item("Natural"),
@@ -92,6 +96,7 @@ const Racer = (() => {
       item("Lava", 35),
       item("Galaxy", 60),
       item("Solid gold", 110),
+      gift("Aurora coat", 5),
     ],
   };
   const rails = Object.keys(wardrobe);

@@ -798,7 +798,7 @@ test("garage records a finish once, guest play does not persist, challenges omit
   const localStorage = new Map();
   localStorage.setItem = localStorage.set;
   localStorage.getItem = localStorage.get;
-  const source = ["driver", "game", "garage"]
+  const source = ["driver", "game", "invite", "garage"]
     .map((n) => fs.readFileSync("public/" + n + ".js", "utf8"))
     .join("\n");
   const G = new Function(
@@ -902,7 +902,7 @@ test("all 18 Beat Bubble ghosts can be played and timed without claiming any dri
   )(assert);
 });
 test("a Beat Bubble link carries a valid millisecond target, without the driver or the LAN address", () => {
-  const source = ["driver", "game", "garage"]
+  const source = ["driver", "game", "invite", "garage"]
     .map((n) => fs.readFileSync("public/" + n + ".js", "utf8"))
     .join("\n");
   const G = new Function(source + "\nreturn Garage;")();
@@ -1179,7 +1179,7 @@ function mockGarage() {
   const storage = new Map();
   storage.setItem = storage.set;
   storage.getItem = storage.get;
-  const source = ["driver", "game", "garage"]
+  const source = ["driver", "game", "invite", "garage"]
     .map((n) => fs.readFileSync("public/" + n + ".js", "utf8"))
     .join("\n");
   const load = () =>
@@ -1251,10 +1251,38 @@ test("party treats pay once per round and clothes are bought once", () => {
   assert.equal(G.wallet().balance, 2);
   assert.ok(G.wearPiece("hat", 0) && G.wearPiece("hat", 3));
   assert.equal(G.wallet().balance, 2);
-  for (const bad of [["hat", 99], ["hat", -1], ["hat", "1"], ["shoes", 1], ["__proto__", 1]])
+  for (const bad of [
+    ["hat", 99],
+    ["hat", -1],
+    ["hat", "1"],
+    ["shoes", 1],
+    ["__proto__", 1],
+  ])
     assert.equal(G.wearPiece(bad[0], bad[1], true), false);
   assert.deepEqual([...load().outfit("Milo")], [3, 0, 0, 0]);
   assert.equal(load().wallet().balance, 2);
+});
+test("invite outfits are never sold and unlock only with enough friends", () => {
+  const { load, storage } = mockGarage(),
+    G = load();
+  G.selectProfile("Milo", 0, true);
+  G.earn("Milo", "round-0001", 60, true);
+  for (const [rail, i] of [
+    ["hat", 14],
+    ["wear", 9],
+    ["coat", 9],
+  ])
+    assert.equal(G.wearPiece(rail, i, true), false);
+  assert.equal(G.wallet().balance, 60);
+  storage.setItem("bubble-invite-v1", JSON.stringify({ friends: 3 }));
+  const later = load();
+  assert.ok(later.wearPiece("hat", 14) && later.wearPiece("wear", 9));
+  assert.equal(later.wearPiece("coat", 9, true), false);
+  assert.deepEqual([...load().outfit("Milo")], [14, 0, 9, 0]);
+  for (const bad of ["null", "{", JSON.stringify({ friends: "9", code: 4 })]) {
+    storage.setItem("bubble-invite-v1", bad);
+    assert.deepEqual([...load().outfit("Milo")], [0, 0, 0, 0]);
+  }
 });
 test("new and legacy racer profiles bound malformed prices, duplicate ownership and kart IDs", () => {
   const { load, storage } = mockGarage();

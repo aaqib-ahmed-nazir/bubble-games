@@ -30,7 +30,8 @@ const Wardrobe = (() => {
       room = null;
     }
   }
-  async function open(slotHint) {
+  // The window itself. The dressing room and the squad drip share it.
+  function frame(title, html) {
     $("garage")?.close();
     let d = $("wardrobe");
     if (!d) {
@@ -39,23 +40,19 @@ const Wardrobe = (() => {
       document.body.append(d);
       d.addEventListener("close", shut);
     }
-    d.innerHTML =
-      '<header><h2>Dressing room</h2><b id="purse"></b><button aria-label="Close">×</button></header><div id="mirror"><canvas></canvas><div id="mirrorName"></div></div><section><div id="rails" role="group" aria-label="Clothes"></div><div id="hangers"></div><footer><span id="tagName"></span><button id="wearIt" class="gold"></button></footer></section>';
+    shut();
+    d.className = "";
+    d.innerHTML = '<header><h2></h2><b id="purse"></b><button aria-label="Close">×</button></header><div id="mirror"><canvas></canvas><div id="mirrorName"></div></div>' + html;
+    d.querySelector("h2").textContent = title;
     d.querySelector("header button").onclick = () => d.close();
     if (!d.open) d.showModal();
-    try {
-      await load();
-    } catch {
-      $("mirrorName").textContent = "Couldn’t load the mirror. Check your connection.";
-      return;
-    }
-    if (!d.open) return;
-    const w = Garage.wallet();
-    const slot = [slotHint, typeof me !== "undefined" ? me?.slot : null, players.get("keys")?.slot, w.selection].find(Racer.slot) ?? 0;
-    let rail = "hat",
-      trial = w.look.slice();
+    return d;
+  }
+  const mySlot = (hint) => [hint, typeof me !== "undefined" ? me?.slot : null, players.get("keys")?.slot, Garage.wallet().selection].find(Racer.slot) ?? 0;
+  // A turning 3D animal. Drag it to look around the back.
+  function mirror(slot, look) {
     shut();
-    const canvas = d.querySelector("canvas");
+    const canvas = $("mirror").querySelector("canvas");
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xffffff, 0xd8c6ff, 2.1));
@@ -63,20 +60,22 @@ const Wardrobe = (() => {
     sun.position.set(-3, 5, 7);
     scene.add(sun);
     const eye = new THREE.PerspectiveCamera(28, 1, 0.1, 40);
-    eye.position.set(0, 1.9, 8.2);
-    eye.lookAt(0, 1.45, 0);
-    room = { renderer, scene, kit: null, rig: null, joy: 0 };
-    function build() {
+    // Step back a little for the tallest hat.
+    const tall = look[0] === 14;
+    eye.position.set(0, tall ? 2.1 : 1.9, tall ? 9.4 : 8.2);
+    eye.lookAt(0, tall ? 1.72 : 1.45, 0);
+    const here = (room = { renderer, scene, kit: null, rig: null, joy: 0, box: null, pop: 0 });
+    function wear(look) {
       room.kit?.dispose();
       if (room.rig) scene.remove(room.rig.root);
       room.kit = Clay.kit();
       const stand = room.kit.group(scene);
-      room.rig = Critter.build(room.kit, stand, { slot, look: trial });
+      room.rig = Critter.build(room.kit, stand, { slot, look });
       room.kit.shape(stand, "tube", Critter.tint[slot], 0, -0.16, 0, 3, 0.3, 3);
       room.kit.shape(stand, "tube", "#ffffff", 0, -0.02, 0, 2.7, 0.08, 2.7);
       room.rig.root = stand;
     }
-    build();
+    wear(look);
     let then = performance.now(),
       t = 0,
       spin = 0.35,
@@ -91,7 +90,6 @@ const Wardrobe = (() => {
       drag = e.clientX;
     };
     canvas.onpointerup = canvas.onpointercancel = () => (drag = null);
-    const here = room;
     (function turn(now) {
       if (room !== here) return;
       raf = requestAnimationFrame(turn);
@@ -99,18 +97,92 @@ const Wardrobe = (() => {
       then = now;
       t += dt;
       const box = canvas.parentNode.getBoundingClientRect();
-      if (renderer.domElement.dataset.size !== box.width + "x" + box.height) {
-        renderer.domElement.dataset.size = box.width + "x" + box.height;
+      if (canvas.dataset.size !== box.width + "x" + box.height) {
+        canvas.dataset.size = box.width + "x" + box.height;
         renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
         renderer.setSize(box.width, box.height, false);
         eye.aspect = box.width / Math.max(1, box.height);
         eye.updateProjectionMatrix();
       }
       room.joy = Math.max(0, room.joy - dt);
-      room.rig.root.rotation.y = Math.PI + spin + (drag === null ? Math.sin(t * 0.6) * 0.45 : 0);
+      const root = room.rig.root;
+      root.rotation.y = Math.PI + spin + (drag === null ? Math.sin(t * 0.6) * 0.45 : 0);
+      if (room.box) present(room, dt, t);
       room.rig.animate(t, dt, { pose: room.joy ? "cheer" : "idle", happy: true });
       renderer.render(scene, eye);
     })(then);
+    return {
+      wear,
+      cheer: (s = 1.6) => (here.joy = s),
+      alive: () => room === here,
+      // Hides the animal inside a present. The answer opens it.
+      wrap() {
+        const k = Clay.kit(),
+          g = k.group(scene),
+          lid = k.group(g, 0, 1.95, 0);
+        k.slab(g, "#d81f63", 0, 0.95, 0, 2.3, 1.9, 2.3, 0.2);
+        k.slab(g, "#ffe14d", 0, 0.95, 0, 0.5, 1.94, 2.36, 0.1);
+        k.slab(g, "#ffe14d", 0, 0.95, 0, 2.36, 1.94, 0.5, 0.1);
+        k.slab(lid, "#ff4f8f", 0, 0.1, 0, 2.6, 0.5, 2.6, 0.18);
+        k.slab(lid, "#ffe14d", 0, 0.12, 0, 0.5, 0.52, 2.66, 0.1);
+        k.slab(lid, "#ffe14d", 0, 0.12, 0, 2.66, 0.52, 0.5, 0.1);
+        for (const x of [-1, 1]) k.shape(lid, "ball", "#ffe14d", x * 0.42, 0.55, 0, 0.8, 0.5, 0.42, 0, 0, x * 0.5);
+        here.box = { k, g, lid };
+        room.rig.root.visible = false;
+        return () => (here.pop = 0.001);
+      },
+    };
+  }
+  // The present wobbles until it is opened, then the animal jumps out.
+  function present(r, dt, t) {
+    const { k, g, lid } = r.box,
+      root = r.rig.root;
+    if (!r.pop) {
+      const beat = Math.max(0, Math.sin(t * 3.2)) ** 3;
+      g.rotation.set(0, 0.5 + Math.sin(t * 0.8) * 0.2, Math.sin(t * 34) * 0.07 * beat);
+      lid.position.y = 1.95 + beat * 0.12;
+      return;
+    }
+    r.pop += dt;
+    const p = Math.min(1, r.pop / 0.55);
+    lid.position.set(p * 2.4, 1.95 + 5 * p - 1.6 * p * p, 0);
+    lid.rotation.z = -p * 5;
+    g.scale.set(1 + p * 0.25, Math.max(0.001, 1 - p), 1 + p * 0.25);
+    root.visible = true;
+    root.scale.setScalar(Math.max(0.001, p < 1 ? 1 + 2.7 * (p - 1) ** 3 + 1.7 * (p - 1) ** 2 : 1));
+    root.rotation.y += (1 - p) * 7;
+    if (p < 1) return;
+    r.scene.remove(g);
+    k.dispose();
+    r.box = null;
+  }
+  // Paper falls over the window for a few seconds.
+  function confetti(d) {
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    for (let i = 0; i < 60; i++) {
+      const bit = document.createElement("i");
+      bit.className = "drip";
+      bit.style.cssText = `left:${Math.random() * 100}%;background:${["#ffe14d", "#ff4f8f", "#59d8ff", "#6ff0a6", "#b07cff"][i % 5]};animation-delay:${Math.random() * 0.5}s;--x:${Math.random() * 14 - 7}em`;
+      bit.onanimationend = () => bit.remove();
+      d.append(bit);
+    }
+  }
+  async function open(slotHint) {
+    const d = frame(
+      "Dressing room",
+      '<section><div id="rails" role="group" aria-label="Clothes"></div><div id="hangers"></div><footer><span id="tagName"></span><button id="wearIt" class="gold"></button></footer></section>',
+    );
+    try {
+      await load();
+    } catch {
+      $("mirrorName").textContent = "Couldn’t load the mirror. Check your connection.";
+      return;
+    }
+    if (!d.open || !$("rails")) return;
+    let rail = "hat",
+      trial = Garage.wallet().look.slice();
+    const glass = mirror(mySlot(slotHint), trial);
+    const build = () => glass.wear(trial);
     function paint(message = "") {
       const w = Garage.wallet(),
         at = Racer.rails.indexOf(rail);
@@ -130,12 +202,13 @@ const Wardrobe = (() => {
           return b;
         }),
       );
-      const owns = (i) => !Racer.wardrobe[rail][i].cost || w.closet.includes(rail + i);
+      const owns = (i) => Garage.has(rail + i) || w.closet.includes(rail + i);
+      const pals = (n) => n + (n === 1 ? " friend" : " friends");
       $("hangers").replaceChildren(
         ...Racer.wardrobe[rail].map((it, i) => {
           const b = document.createElement("button");
           b.append(it.name, document.createElement("small"));
-          b.lastChild.textContent = w.look[at] === i ? "Wearing" : owns(i) ? "Yours" : it.cost + " 🐟";
+          b.lastChild.textContent = w.look[at] === i ? "Wearing" : owns(i) ? "Yours" : it.friends ? "🎁 " + pals(it.friends) : it.cost + " 🐟";
           b.setAttribute("aria-pressed", String(trial[at] === i));
           b.classList.toggle("locked", !owns(i));
           b.onclick = () => {
@@ -153,12 +226,14 @@ const Wardrobe = (() => {
         short = it.cost - w.balance;
       $("tagName").textContent = message || it.name;
       const buy = $("wearIt");
-      buy.textContent = owns(i) ? "Done" : short > 0 ? "Need " + short + " more 🐟" : "Buy for " + it.cost + " 🐟";
-      buy.disabled = !owns(i) && short > 0;
+      buy.textContent = owns(i) ? "Done" : it.friends ? "Invite friends" : short > 0 ? "Need " + short + " more 🐟" : "Buy for " + it.cost + " 🐟";
+      buy.disabled = !owns(i) && (it.friends ? !Invite.hosted() : short > 0);
       buy.onclick = () => {
         if (owns(i)) return d.close();
+        if (it.friends) return Invite.show();
         if (!Garage.wearPiece(rail, i, true)) return paint("Couldn’t save that. Try again.");
-        room.joy = 1.6;
+        glass.cheer();
+        confetti(d);
         if (typeof tone === "function") {
           tone(760, 0.18, 980);
           setTimeout(() => tone(980, 0.25, 1470), 115);
@@ -167,6 +242,7 @@ const Wardrobe = (() => {
       };
     }
     paint();
+    Invite.check().then(() => glass.alive() && paint());
   }
-  return { open, load };
+  return { open, load, frame, mirror, mySlot, confetti };
 })();

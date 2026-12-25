@@ -28,7 +28,7 @@ jobs:
   browser:
     name: Party games in headless Chrome
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     env:
       MOTION_HTTPS: "off"
     steps:

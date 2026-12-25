@@ -262,3 +262,27 @@ test("canonical links use the configured production hostname only", () => {
     assert.throws(() => publicOrigin(raw));
   }
 });
+
+test("invite perks count each friend once, never the inviter, and stop at five", async () => {
+  const cache = local(),
+    api = createPairing(cache);
+  const code = "ab".repeat(8),
+    pal = (n) => n.toString(16).padStart(16, "0");
+  const friend = (n) =>
+    api.request({ kind: "friend", code, friend: pal(n) }, site);
+  const total = async (where = site) =>
+    (await api.request({ kind: "friends", code }, where)).friends;
+  assert.equal(await total(), 0);
+  await Promise.all([friend(1), friend(1), friend(2)]);
+  assert.equal(await total(), 2);
+  assert.equal(await total("preview.example"), 0);
+  for (const bad of [
+    { kind: "friend", code, friend: code },
+    { kind: "friend", code },
+    { kind: "friend", code: "x", friend: pal(3) },
+    { kind: "friends", code: { toString: () => code } },
+  ])
+    assert.equal((await api.request(bad, site)).error, "invalid");
+  for (let i = 3; i < 12; i++) await friend(i);
+  assert.equal(await total(), 5);
+});

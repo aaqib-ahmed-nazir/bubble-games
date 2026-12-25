@@ -419,3 +419,23 @@ class HostedConnection {
   }
 }
 window.HostedConnection = HostedConnection;
+// Visit counts, without cookies. Room codes and invite numbers are cut off
+// before anything is sent, so only "play", "tv" or "controller" is counted.
+if (/^https:/.test(location.protocol) && location.hostname !== "localhost") {
+  window.va = (...args) => (window.vaq = window.vaq || []).push(args);
+  window.va("beforeSend", (event) => {
+    const at = new URL(event.url);
+    const page = /^\/[a-z0-9]{4,6}\/?$/i.test(at.pathname)
+      ? "/controller"
+      : at.searchParams.has("tv")
+        ? "/tv"
+        : at.searchParams.has("play")
+          ? "/play"
+          : at.pathname;
+    return { ...event, url: at.origin + page };
+  });
+  const script = document.createElement("script");
+  script.src = "/_vercel/insights/script.js";
+  script.defer = true;
+  document.head.append(script);
+}

@@ -23,6 +23,7 @@ const Critter = (() => {
     { fur: "#ff5a3c", belly: "#ffd76a", mark: "#8c1d2f", paw: "#ffb02e" },
     { fur: "#5b3bd1", belly: "#8ff2ff", mark: "#ff7be0", paw: "#ff7be0", glow: 0.35 },
     { fur: "#ffc21c", belly: "#ffe896", mark: "#d48300", paw: "#fff0b0", metal: 0.55, rough: 0.28 },
+    { fur: "#6ff0d6", belly: "#ffd0f3", mark: "#9a5cff", paw: "#fff07a", glow: 0.3 },
   ];
   const palette = (slot, look) => coats[look?.[3]] || base[slot] || base[0];
   const tint = ["#ff473f", "#1386ff", "#ffb000", "#ac59ed", "#0ac782", "#ff5ca8", "#05ccd9", "#9f6b54"];
@@ -110,6 +111,12 @@ const Critter = (() => {
         const t = (i * Math.PI * 2) / 7;
         s("cone", gold, 6.5 * Math.sin(t), 6, 6.5 * Math.cos(t), 4.6, 6.4, 3.4, 0, t);
         s("ball", i % 2 ? "#4df1ff" : "#ff4b6d", 6.6 * Math.sin(t), 9.2, 6.6 * Math.cos(t), 2);
+      }
+    } else if (id === 14) {
+      s("tube", "#ff5ca8", 0, 0.2, 0, 17, 2, 16.5);
+      for (const x of [-1, 1]) {
+        s("tube", "#ffffff", x * 5, 5, 0, 1.2, 10, 1.2, 0, 0, -x * 0.3);
+        s("heart", k.mat(x < 0 ? "#ff3d77" : "#ff8fc4", { glow: 0.35 }), x * 7, 12.6, 0, 9, 9, 5, 0, Math.PI, -x * 0.2);
       }
     }
   }
@@ -202,6 +209,14 @@ const Critter = (() => {
         s("cone", k.mat("#ff9c1f", { glow: 0.9 }), x * 3.7, -15.6, 9.4, 3.6, 5.6, 3.6, Math.PI);
         s("soft", "#27233d", x * 5, -3.6, -5.6, 1.8, 10, 2, 0.24);
       }
+    } else if (id === 9) {
+      for (const x of [-1, 1]) {
+        s("ball", "#ff6fc9", x * 11, 0, 9, 13, 17, 2, 0, 0, -x * 0.7);
+        s("ball", "#59d8ff", x * 9, -11, 9, 10, 12, 2, 0, 0, x * 0.6);
+        s("ball", "#fff07a", x * 12, 1.5, 9.6, 5, 7, 2, 0, 0, -x * 0.7);
+        s("ball", "#fff07a", x * 9.6, -11.6, 9.6, 4, 5, 2, 0, 0, x * 0.6);
+      }
+      s("ball", INK, 0, -5, 9.4, 2.4, 15, 2.4);
     }
   }
   function head(k, g, slot, c, m) {

@@ -1,30 +1,35 @@
-// Bubble Ops. Two teams of toy-sized pets fight over a giant living room with
-// soap blasters. Every person gets their own first-person window on the TV.
+// Bubble Ops. Toy-sized pets with soap blasters, four giant rooms and three
+// ways to play. Every person gets their own first-person window on the TV.
 Party.add("ops", (G) => {
   const HX = 21,
     HZ = 15,
     STEP = 0.72,
     EYE = 1.95;
   const xmas = G.season === "xmas";
+  // Team Pops counts bubbles, Catnip Hill counts seconds on the hill, and in
+  // Vacuum Invasion everybody is on the same side.
+  const mode = G.pick?.mode || "pops",
+    hill = mode === "hill",
+    vac = mode === "vac";
   const teams = [
-    { name: "Toe Beans", color: "#ff5c8a", pops: 0, eyes: 0 },
-    { name: "Whiskers", color: "#2fb4ff", pops: 0, eyes: 0 },
+    { name: vac ? "Bubble Squad" : "Toe Beans", color: "#ff5c8a", pops: 0, eyes: 0, held: 0 },
+    { name: vac ? "The vacuums" : "Whiskers", color: vac ? "#ff9a3d" : "#2fb4ff", pops: 0, eyes: 0, held: 0 },
   ];
+  const tally = (m) => (hill ? Math.floor(m.held) : m.pops);
+  const map = OpsMaps[G.pick?.map] || OpsMaps.living,
+    GRAVITY = map.gravity || 23;
   const S = Stage.open({
-    sky: "#3b2c5e",
     fov: 58,
     reach: 27,
     sunAt: [-13, 26, 15],
     sun: 2.1,
-    sunColor: "#ffe2b8",
     fill: 1.75,
-    top: "#fff3e2",
-    ground: "#c99f86",
     fitted: true,
+    ...map.stage,
   });
-  S.sky("#1c1540", "#4b3a78", { stars: 60 });
+  S.sky(...map.dusk, { stars: 60 });
 
-  // ---- the living room ---------------------------------------------------
+  // ---- the battlefield ---------------------------------------------------
   const solids = [];
   const block = (x, z, w, d, y0, y1) => solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y0, y1 });
   const both = (fn) => [1, -1].forEach(fn);
@@ -44,286 +49,31 @@ Party.add("ops", (G) => {
     for (const s of [-1, 1]) S.slab(set, covers[n % 7], x, y + s * (h * 0.42), z, w, h * 0.17, d, 0.05);
     S.slab(set, covers[n % 7], x, y, z + (d / 2 - 0.06) * (n % 2 ? 1 : -1), w, h * 0.98, 0.14, 0.05);
   }
-  const floor = S.sketch(1024, 1024, (g) => {
-    for (let r = 0; r < 16; r++)
-      for (let c = -1; c < 4; c++) {
-        g.fillStyle = ["#c98d58", "#c18450", "#d0965f", "#bb7e4b", "#c78a53"][(r * 3 + c * 7 + 9) % 5];
-        g.fillRect(c * 300 + (r % 3) * 110, r * 64, 298, 62);
-        g.strokeStyle = "#8a552e33";
-        g.lineWidth = 3;
-        for (let i = 0; i < 3; i++) {
-          g.beginPath();
-          g.moveTo(c * 300 + (r % 3) * 110 + 14, r * 64 + 14 + i * 17);
-          g.bezierCurveTo(c * 300 + 120, r * 64 + 6 + i * 19, c * 300 + 220, r * 64 + 26 + i * 15, c * 300 + (r % 3) * 110 + 284, r * 64 + 15 + i * 17);
-          g.stroke();
-        }
-      }
-  });
-  const boards = S.picture(floor, { alpha: false, lit: true });
+  const pads = [];
   const lying = (m, x, y, z, w, d) => {
     const p = S.shape(S.scene, "plane", m, x, y, z, w, d, 1, -Math.PI / 2);
     p.castShadow = false;
     p.receiveShadow = true;
     return p;
   };
-  lying(boards, 0, 0, 0, HX * 2, HZ * 2);
-  const rug = S.sketch(1024, 768, (g, w, h) => {
-    const ring = (x, tone) => {
-      g.fillStyle = tone;
-      g.beginPath();
-      g.roundRect(x, x, w - x * 2, h - x * 2, 120);
-      g.fill();
-    };
-    ["#7a3fd0", "#ffcf5a", "#8f55e6", "#ff8fb8", "#8f55e6"].forEach((t, i) => ring(8 + i * 34, t));
-    g.fillStyle = "#a877f2";
-    for (let i = 0; i < 12; i++) {
-      const x = 250 + (i % 4) * 176,
-        y = 220 + Math.floor(i / 4) * 164;
-      g.beginPath();
-      g.ellipse(x, y + 16, 27, 22, 0, 0, 7);
-      for (const [a, b] of [[-32, -10], [-12, -28], [12, -28], [32, -10]]) {
-        g.moveTo(x + a, y + b);
-        g.arc(x + a, y + b, 11, 0, 7);
+  // Four walls of one pattern, with a skirting board and a rail.
+  function walls(paper, trim) {
+    for (const [x, z, w, ry] of [[0, -HZ, HX * 2, 0], [0, HZ, HX * 2, Math.PI], [-HX, 0, HZ * 2, Math.PI / 2], [HX, 0, HZ * 2, -Math.PI / 2]])
+      for (let i = 0; i < 3; i++) {
+        const part = w / 3,
+          off = (i - 1) * part;
+        S.shape(S.scene, "plane", paper, x + Math.cos(ry) * off, 6.5, z - Math.sin(ry) * off, part, 13, 1, 0, ry).castShadow = false;
       }
-      g.fill();
-    }
-  });
-  lying(S.picture(rug, { lit: true }), 0, 0.03, 0, 25, 18);
-  const paper = S.picture(
-    S.sketch(512, 256, (g, w, h) => {
-      g.fillStyle = "#3f6f9f";
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 8; i++) {
-        g.fillStyle = i % 2 ? "#4679ab" : "#3f6f9f";
-        g.fillRect(i * 64, 0, 64, h);
-        g.fillStyle = "#6f9dc8";
-        g.font = "34px Title";
-        g.textAlign = "center";
-        g.fillText(i % 2 ? "★" : "♥", i * 64 + 32, i % 2 ? 90 : 200);
-      }
-    }),
-    { alpha: false, lit: true },
-  );
-  for (const [x, z, w, ry] of [[0, -HZ, HX * 2, 0], [0, HZ, HX * 2, Math.PI], [-HX, 0, HZ * 2, Math.PI / 2], [HX, 0, HZ * 2, -Math.PI / 2]])
-    for (let i = 0; i < 3; i++) {
-      const part = w / 3,
-        off = (i - 1) * part;
-      S.shape(S.scene, "plane", paper, x + Math.cos(ry) * off, 6.5, z - Math.sin(ry) * off, part, 13, 1, 0, ry).castShadow = false;
-    }
-  both((s) => {
-    S.slab(set, "#fff4e2", 0, 0.7, s * (HZ - 0.12), HX * 2, 1.4, 0.3, 0.05);
-    S.slab(set, "#fff4e2", s * (HX - 0.12), 0.7, 0, 0.3, 1.4, HZ * 2, 0.05);
-    S.slab(set, "#fff4e2", 0, 12.9, s * HZ, HX * 2, 0.6, 0.6, 0.1);
-    S.slab(set, "#fff4e2", s * HX, 12.9, 0, 0.6, 0.6, HZ * 2, 0.1);
-  });
-  // The coffee table is the high ground. Books lead up from both ends.
-  lay(set, "#9a5f38", 0, 0, 9.6, 5.2, 2.85, 3.3, 0.16);
-  S.slab(set, "#b5764a", 0, 3.27, 0, 9.2, 0.12, 4.8, 0.05);
-  both((a) => both((b) => lay(set, "#7f4a2a", a * 4.3, b * 2.1, 0.55, 0.55, 0, 2.85, 0.08)));
-  both((s) => {
-    for (let i = 0; i < 6; i++) book(s * (5.2 + i * 0.8), 0, 0.8, 2.2, 0, 3.3 - i * 0.55, i + (s > 0 ? 0 : 3));
-  });
-  block(0, 0, 1.5, 1.5, 3.3, 4.6);
-  const mug = S.group(S.scene, 0, 3.3, 0);
-  S.shape(mug, "cup", "#ff8a3d", 0, 0.66, 0, 1.7, 1.32, 1.7);
-  S.shape(mug, "ring", "#ff8a3d", 0.98, 0.66, 0, 1, 1, 1.4);
-  S.shape(mug, "tube", "#5b2f1c", 0, 1.29, 0, 1.5, 0.08, 1.5);
-  for (const [x, z] of [[0.2, 0.2], [-0.3, 0.1], [0, -0.32]]) S.slab(mug, "#fff", x, 1.38, z, 0.36, 0.22, 0.32, 0.08);
-  S.fuse(mug);
-  // North: the sofa. South: the hearth. The same shape to fight over.
-  const plush = xmas ? "#c43a50" : "#2f9c8f",
-    deep = xmas ? "#9d2a3f" : "#23786e";
-  lay(soft, plush, 0, -13.4, 12, 3.2, 0, 2.2, 0.4);
-  S.slab(soft, plush, 0, 4, -14.5, 12.6, 4.6, 1, 0.45);
-  for (const s of [-1, 1]) S.slab(soft, deep, s * 3, 2.1, -13.2, 5.8, 0.5, 2.9, 0.22);
-  S.slab(set, "#c96f52", 0, 1.1, 13.4, 12, 2.2, 3.2, 0.12);
-  block(0, 13.4, 12, 3.2, 0, 2.2);
-  for (let i = 0; i < 16; i++) S.slab(set, i % 3 ? "#d98a6a" : "#b85f45", -5.6 + (i % 8) * 1.6, 0.62 + Math.floor(i / 8) * 0.85, 11.8, 1.36, 0.66, 0.14, 0.06);
-  S.slab(set, "#8a5a45", 0, 2.2, 13.4, 12.3, 0.2, 3.3, 0.08);
-  both((s) => {
-    lay(soft, deep, s * 6.6, -13.4, 1.4, 3.4, 0, 3.4, 0.4);
-    lay(set, "#a9553d", s * 6.6, 13.4, 1.4, 3.4, 0, 3.4, 0.12);
-    for (let i = 0; i < 3; i++) {
-      const top = 1.65 - i * 0.55,
-        z = s * (11.4 - i * 0.8);
-      if (s < 0) lay(soft, ["#ffd23d", "#ff8fb8", "#7fd6ff"][i], 0, z, 3.4, 0.8, 0, top, 0.2);
-      else lay(set, ["#e7dccb", "#d8c8b2", "#e7dccb"][i], 0, z, 3.4, 0.8, 0, top, 0.1);
-    }
-  });
-  const fire = Props.fireplace(S, S.scene, 0, 14.6);
-  fire.scale.set(1.25, 1.12, 0.8);
-  fire.rotation.y = Math.PI;
-  fire.position.y = 2.2;
-  // Cardboard forts in two corners. Jump on the cushion or take the stairs.
-  const box = S.picture(
-    S.sketch(512, 288, (g, w, h) => {
-      g.fillStyle = "#d9a566";
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#c08a4c";
-      g.fillRect(0, h * 0.42, w, 34);
-      g.strokeStyle = "#a8733b";
-      g.lineWidth = 10;
-      g.strokeRect(5, 5, w - 10, h - 10);
-      g.fillStyle = "#7b4c22";
-      g.textAlign = "center";
-      g.font = "58px Title";
-      g.fillText("THIS WAY UP", w / 2, 92);
-      g.font = "44px Title";
-      g.fillText("contains: cat", w / 2, 236);
-    }),
-    { alpha: false, lit: true },
-  );
-  const pads = [];
-  both((s) => {
-    lay(set, "#d9a566", s * 18.2, s * -12.2, 5.6, 5.6, 0, 2.75, 0.08);
-    S.shape(S.scene, "plane", box, s * 18.2, 1.4, s * -9.38, 5.5, 2.6, 1, 0, s > 0 ? 0 : Math.PI);
-    lay(set, "#c99351", s * 18.9, s * -9.6, 4.2, 0.4, 2.75, 3.75, 0.06);
-    for (let i = 0; i < 4; i++) book(s * (15 - i * 0.8), s * -12.8, 0.8, 2.4, 0, 2.2 - i * 0.55, i + 2);
-    const cushion = S.group(S.scene, s * 17, 0, s * -7.4);
-    S.shape(cushion, "ball", "#ff5ca8", 0, 0.22, 0, 2.7, 0.8, 2.7);
-    S.shape(cushion, "disc", "#ffe14d", 0, 0.6, 0, 1.3, 0.06, 1.3);
-    S.fuse(cushion);
-    pads.push({ x: s * 17, z: s * -7.4, r: 1.15, v: 15, mesh: cushion, squash: 0 });
-    // Cereal hides each team's corner from the first shot.
-    block(s * 14.8, 0, 1, 5.6, 0, 4.4);
-    S.slab(set, "#ffb01f", s * 14.8, 2.2, 0, 1, 4.4, 5.6, 0.05);
-    for (const f of [-1, 1]) {
-      const art = S.shape(S.scene, "plane", cereal(), s * 14.8 + f * 0.52, 2.2, 0, 5.5, 4.3, 1, 0, (f * Math.PI) / 2);
-      art.receiveShadow = true;
-    }
-    book(s * 8.6, s * 5.3, 4.2, 1.3, 0, 1.35, s > 0 ? 1 : 5);
-    book(s * 13.2, s * 8.6, 1.5, 3.8, 0, 1.35, s > 0 ? 4 : 0);
-    book(s * 10.6, s * -4.4, 1.3, 3.2, 0, 1.35, s > 0 ? 6 : 2);
-    // Lettered bricks, a milk carton, yarn and a tin of fish.
-    for (const [x, z, y, l, n] of [[9.4, -8.9, 0, "C", 0], [11.6, -8.9, 0, "A", 3], [9.4, -8.9, 2.2, "T", 2]]) {
-      block(s * x, s * z, 2.2, 2.2, y, y + 2.2);
-      const brick = S.shape(S.scene, S.rounded(2.2, 2.2, 2.2, 0.14), letter(l, covers[n]), s * x, y + 1.1, s * z);
-      brick.castShadow = brick.receiveShadow = true;
-    }
-    block(s * 10.4, s * 9.3, 1.8, 1.8, 0, 3.7);
-    S.slab(set, "#ffffff", s * 10.4, 1.5, s * 9.3, 1.8, 3, 1.8, 0.06);
-    S.shape(set, "cone", "#e6f1ff", s * 10.4, 3.4, s * 9.3, 2.5, 0.9, 2.5, 0, Math.PI / 4);
-    S.slab(set, "#e6f1ff", s * 10.4, 3.8, s * 9.3, 1.8, 0.5, 0.16, 0.04);
-    for (const ry of [0, Math.PI / 2, Math.PI, -Math.PI / 2])
-      S.shape(S.scene, "plane", milk(), s * 10.4 + Math.sin(ry) * 0.92, 1.5, s * 9.3 + Math.cos(ry) * 0.92, 1.7, 2.8, 1, 0, ry);
-    block(s * 4.4, s * -7.4, 2.5, 2.5, 0, 2.7);
-    const wool = s > 0 ? "#ff5c8a" : "#2fb4ff";
-    S.shape(set, "ball", wool, s * 4.4, 1.4, s * -7.4, 2.9);
-    for (let i = 0; i < 9; i++) S.shape(set, "ring", i % 2 ? "#ffffff" : wool, s * 4.4, 1.4, s * -7.4, 3.3, 3.3, 0.9, i * 0.7, i * 1.1);
-    lay(set, "#aeb9cc", s * -5.6, s * -6.6, 2.4, 1.5, 0, 1.2, 0.3);
-    S.slab(set, "#e8354a", s * -5.6, 0.6, s * -6.6, 2.44, 0.6, 1.54, 0.28);
-    // Slippers by the wall, for scale.
-    for (const o of [0, 1.7]) {
-      S.shape(soft, "ball", "#b7a5ff", s * 1.9 + o + (s < 0 ? -1.7 : 0) + s * 14, 0.5, s * 14, 1.4, 1, 1.6);
-    }
-  });
-  // Two quiet corners: the tree (or a plant) and the scratching post.
-  both((s) => block(s * -17.8, s * -11.8, 3.4, 3.4, 0, 9));
-  if (xmas) {
-    Props.tree(S, S.scene, -17.8, -11.8, 1.45);
-    const heap = S.group(S.scene);
-    [[-15.2, -13.4, 1.5], [-19.6, -9, 1.7], [-15.4, -11.2, 1.1]].forEach(([x, z, w], i) => {
-      Props.gift(S, heap, x, 0, z, w, w * 0.8, w, Props.wraps[i * 2]);
-      block(x, z, w, w, 0, w * 0.8);
+    both((s) => {
+      S.slab(set, trim, 0, 0.7, s * (HZ - 0.12), HX * 2, 1.4, 0.3, 0.05);
+      S.slab(set, trim, s * (HX - 0.12), 0.7, 0, 0.3, 1.4, HZ * 2, 0.05);
+      S.slab(set, trim, 0, 12.9, s * HZ, HX * 2, 0.6, 0.6, 0.1);
+      S.slab(set, trim, s * HX, 12.9, 0, 0.6, 0.6, HZ * 2, 0.1);
     });
-    S.fuse(heap);
-    for (const s of [-1, 1]) {
-      Props.lights(S, S.scene, [-20.6, 11, s * 14.6], [0, 11, s * 14.6], 22, 1.6);
-      Props.lights(S, S.scene, [0, 11, s * 14.6], [20.6, 11, s * 14.6], 22, 1.6);
-    }
-  } else {
-    const plant = S.group(S.scene, -17.8, 0, -11.8);
-    S.shape(plant, "cup", "#ff8a3d", 0, 1.3, 0, 3.4, 2.6, 3.4);
-    for (let i = 0; i < 16; i++) {
-      const a = i * 2.4;
-      S.shape(plant, "ball", i % 2 ? "#249b57" : "#38b86c", Math.cos(a) * 1.3, 4 + (i % 5) * 0.9, Math.sin(a) * 1.3, 0.9, 3.6, 0.5, Math.sin(a) * 0.6, a, -Math.cos(a) * 0.6);
-    }
-    S.fuse(plant);
   }
-  const post = Props.catTree(S, S.scene, 17.8, 11.8);
-  post.scale.setScalar(1.35);
-  for (const [x, z, ry] of [[-10.5, -HZ + 0.1, 0], [10.5, -HZ + 0.1, 0]]) {
-    const w = Props.windowPane(S, S.scene, x, 7.6, z, true);
-    if (w) {
-      w.scale.setScalar(1.9);
-      w.rotation.y = ry;
-    }
-  }
+  const plan = map.build({ S, HX, HZ, xmas, set, soft, pads, covers, block, lay, book, both, lying, walls, art: {} });
   S.fuse(set);
   S.fuse(soft, true);
-  function cereal() {
-    return (cereal.m ??= S.picture(
-      S.sketch(704, 550, (g, w, h) => {
-        const sky = g.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, "#ffcf3d");
-        sky.addColorStop(1, "#ff7a1f");
-        g.fillStyle = sky;
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = "#ffffff40";
-        for (let i = 0; i < 14; i++) {
-          g.beginPath();
-          g.moveTo(w * 0.7, h * 0.62);
-          g.arc(w * 0.7, h * 0.62, 700, i * 0.449, i * 0.449 + 0.2);
-          g.fill();
-        }
-        g.drawImage(Critter.photo(0, [13, 0, 0, 0], { size: 420, body: true, pose: "cheer", yaw: 0.3 }), w * 0.42, h * 0.2, 430, 430);
-        g.fillStyle = "#fff";
-        g.strokeStyle = "#c4183b";
-        g.lineWidth = 22;
-        g.lineJoin = "round";
-        g.font = "104px Title";
-        for (const [t, y] of [["KITTY", 130], ["CRUNCH", 236]]) {
-          g.strokeText(t, 34, y);
-          g.fillText(t, 34, y);
-        }
-        g.font = "34px Title";
-        g.lineWidth = 10;
-        g.strokeText("Now 9% less hair!", 36, h - 40);
-        g.fillText("Now 9% less hair!", 36, h - 40);
-      }),
-      { alpha: false, lit: true },
-    ));
-  }
-  function milk() {
-    return (milk.m ??= S.picture(
-      S.sketch(256, 420, (g, w, h) => {
-        g.fillStyle = "#fff";
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = "#2f8fe8";
-        g.beginPath();
-        g.moveTo(0, h * 0.6);
-        g.bezierCurveTo(w * 0.3, h * 0.48, w * 0.6, h * 0.74, w, h * 0.56);
-        g.lineTo(w, h);
-        g.lineTo(0, h);
-        g.fill();
-        g.font = "84px Title";
-        g.textAlign = "center";
-        g.fillText("MILK", w / 2, 140);
-        g.fillStyle = "#fff";
-        g.font = "30px Title";
-        g.fillText("mine. hands off", w / 2, h - 54);
-      }),
-      { alpha: false, lit: true },
-    ));
-  }
-  function letter(l, tone) {
-    return S.picture(
-      S.sketch(256, 256, (g) => {
-        g.fillStyle = tone;
-        g.fillRect(0, 0, 256, 256);
-        g.fillStyle = "#fff6e2";
-        g.beginPath();
-        g.roundRect(24, 24, 208, 208, 26);
-        g.fill();
-        g.fillStyle = tone;
-        g.font = "180px Title";
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.fillText(l, 128, 138);
-      }),
-      { alpha: false, lit: true },
-    );
-  }
 
   // ---- moving about ------------------------------------------------------
   const near = (s, x, z, r) => x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r;
@@ -334,6 +84,13 @@ Party.add("ops", (G) => {
   }
   const bumped = (x, z, feet, r = 0.55) =>
     Math.abs(x) > HX - 0.8 || Math.abs(z) > HZ - 0.8 || solids.some((s) => s.y1 > feet + STEP && s.y0 < feet + 2.3 && near(s, x, z, r));
+  // Dropping off the side of a staircase can leave someone pressed into it.
+  function ease(p, dt, r) {
+    const s = solids.find((s) => s.y1 > p.y + STEP && s.y0 < p.y + 2.3 && near(s, p.x, p.z, r - 0.01));
+    if (!s) return;
+    const [d, k, way] = [[p.x - s.x0 + r, "x", -1], [s.x1 + r - p.x, "x", 1], [p.z - s.z0 + r, "z", -1], [s.z1 + r - p.z, "z", 1]].sort((a, b) => a[0] - b[0])[0];
+    p[k] += way * Math.min(d, dt * 5);
+  }
   const inside = (x, y, z) => solids.find((s) => y > s.y0 && y < s.y1 && near(s, x, z, 0));
   // Does anything solid sit between two points?
   function clear(ax, ay, az, bx, by, bz) {
@@ -355,23 +112,23 @@ Party.add("ops", (G) => {
       return true;
     });
   }
-  const sees = (p, q) => clear(p.x, p.y + EYE, p.z, q.x, q.y + 1.5, q.z);
+  const sees = (p, q) => clear(p.x, p.y + EYE, p.z, q.x, q.y + (q.aim || 1.5), q.z);
   // Computer players follow a map of paths worked out from the furniture.
   const nodes = [];
   const spot = (x, z, y = 9) => nodes.push({ x, z, y: ground(x, z, y - STEP) });
-  both((s) => {
-    for (const [x, z, y] of [
-      [18.6, 0], [17.4, 5], [17.4, -5], [17, -7.4, 0.8], [18.4, -12], [16.2, -12.8], [11, -12.8, 0.8], [12.6, 0, 0.8], [12.6, 4.6], [12.6, -5.6],
-      [7.6, -5.2], [10.8, 0, 0.8], [3.4, 0], [6.7, 3.2, 0.8], [6.7, -3.2, 0.8], [1.6, -5, 0.8], [2.6, -9.6, 0.8], [8.6, -10.9], [7, -9.2], [13.6, -10.6], [10.2, 11.6],
-      [14.7, 11.7], [16.6, 8], [7.7, 7.7], [2.6, 9.2, 0.8], [8.1, 10.5], [4.6, 9.4], [2, 3.6, 0.8], [2.4, 0, 0.8],
-    ])
-      spot(s * x, s * z, y);
-    spot(0, s * 1.7);
-    spot(0, s * 9.2, 0.8);
-    spot(0, s * 13.4);
-    spot(s * 4, 13.4);
-    spot(s * 4, -13.4);
-  });
+  const PATH = plan.paths ? 10.5 : 3.7;
+  if (plan.paths) for (const [x, z, y] of plan.paths) spot(x, z, y);
+  else {
+    for (const c of pads) spot(c.x, c.z, 0.8);
+    const add = (x, z, y) => !bumped(x, z, y, 0.6) && Math.abs(ground(x, z, y) - y) < 0.01 && nodes.push({ x, z, y });
+    for (let x = -20; x <= 20; x += 2.5)
+      for (let z = -12.5; z <= 12.5; z += 2.5) {
+        add(x, z, 0);
+        for (const s of solids) if (s.y1 < 6 && near(s, x, z, -0.2)) add(x, z, s.y1);
+      }
+    // Every step of every staircase
+    for (const s of solids) if (s.y1 < 3 && Math.min(s.x1 - s.x0, s.z1 - s.z0) < 1) nodes.push({ x: (s.x0 + s.x1) / 2, z: (s.z0 + s.z1) / 2, y: s.y1 });
+  }
   function walks(a, b) {
     const d = Math.hypot(b.x - a.x, b.z - a.z),
       n = Math.ceil(d / 0.2);
@@ -385,11 +142,15 @@ Party.add("ops", (G) => {
     return Math.abs(y - b.y) < 0.5;
   }
   const N = nodes.length,
-    dist = nodes.map((a, i) => nodes.map((b, j) => (i === j ? 0 : Math.hypot(a.x - b.x, a.z - b.z) < 10.5 && walks(a, b) ? Math.hypot(a.x - b.x, a.z - b.z) : 1e9))),
+    dist = nodes.map((a, i) => nodes.map((b, j) => (i === j ? 0 : Math.hypot(a.x - b.x, a.z - b.z) < PATH && walks(a, b) ? Math.hypot(a.x - b.x, a.z - b.z) : 1e9))),
     hop = nodes.map((_, i) => nodes.map((_, j) => (dist[i][j] < 1e9 ? j : -1)));
+  const leaps = new Map();
   for (const p of pads) {
-    const a = nodes.findIndex((n) => Math.hypot(n.x - p.x, n.z - p.z) < 0.4),
-      b = nodes.findIndex((n) => n.y > 2 && Math.hypot(n.x - p.x, n.z - p.z) < 5.5);
+    const far = (n) => Math.hypot(n.x - p.x, n.z - p.z);
+    const a = nodes.findIndex((n) => far(n) < 0.4);
+    let b = -1;
+    nodes.forEach((n, i) => n.y > 2 && far(n) < 5.5 && (b < 0 || far(n) < far(nodes[b])) && (b = i));
+    leaps.set(a, b);
     dist[a][b] = 6;
     hop[a][b] = b;
   }
@@ -400,10 +161,15 @@ Party.add("ops", (G) => {
           dist[i][j] = dist[i][k] + dist[k][j];
           hop[i][j] = hop[i][k];
         }
+  // Only places that can be walked to, and away from again.
+  const base = nodes.findIndex((n) => Math.hypot(n.x - 18.6, n.z) < 2 && n.y < 0.1);
+  const open = nodes.map((_, i) => dist[base][i] < 1e9 && dist[i][base] < 1e9),
+    spots = nodes.map((_, i) => i).filter((i) => open[i]);
   const closest = (x, y, z) => {
     let best = 0,
       far = 1e9;
     nodes.forEach((n, i) => {
+      if (!open[i]) return;
       const d = Math.hypot(n.x - x, n.z - z) + Math.abs(n.y - y) * 4;
       if (d < far) [far, best] = [d, i];
     });
@@ -416,8 +182,12 @@ Party.add("ops", (G) => {
     soaker: { name: "Super Soaker", clip: 6, gap: 0.62, dmg: 13, speed: 32, wild: 0.085, shots: 8, load: 0, once: 12 },
     foam: { name: "Foam Machine", clip: 90, gap: 0.062, dmg: 9, speed: 40, wild: 0.034, load: 0, once: 90 },
     duck: { name: "Duck Launcher", clip: 5, gap: 0.8, dmg: 96, speed: 24, wild: 0.004, load: 0, once: 5, blast: 3.6 },
+    straw: { name: "Long Straw", clip: 6, gap: 0.85, dmg: 100, speed: 95, wild: 0.0005, load: 0, once: 6 },
+    balls: { name: "Bouncy Balls", clip: 18, gap: 0.22, dmg: 34, speed: 27, wild: 0.02, load: 0, once: 18, bounces: 3 },
   };
+  const toys = Object.keys(guns).slice(1);
   guns.soaker.clip = 12;
+  const covers3 = ["#ff5ca8", "#7be05a", "#ffe14d"];
   function gun(parent, kind, tone) {
     const g = S.group(parent);
     const s = (...a) => S.shape(g, ...a);
@@ -438,6 +208,16 @@ Party.add("ops", (G) => {
       s("ball", "#ffd92e", 0, 0.06, -0.66, 0.34);
       s("ball", "#ff9417", 0, 0.03, -0.86, 0.16, 0.07, 0.14);
       for (const x of [-1, 1]) s("ball", "#221527", x * 0.08, 0.13, -0.8, 0.05);
+    } else if (kind === "straw") {
+      S.slab(g, "#17b36b", 0, 0, 0.12, 0.22, 0.28, 0.7, 0.08);
+      s("tube", "#ffffff", 0, 0.05, -0.66, 0.17, 1.3, 0.17, Math.PI / 2);
+      for (let i = 0; i < 5; i++) s("tube", "#ff4f6d", 0, 0.05, -0.12 - i * 0.27, 0.18, 0.12, 0.18, Math.PI / 2);
+      s("tube", "#2b2742", 0, 0.3, 0.06, 0.18, 0.5, 0.18, Math.PI / 2);
+      s("ball", "#8ff2ff", 0, 0.3, -0.18, 0.17);
+    } else if (kind === "balls") {
+      S.slab(g, "#19b9d8", 0, 0, 0.06, 0.34, 0.32, 0.8, 0.12);
+      s("tube", "#ffe14d", 0, 0.02, -0.5, 0.34, 0.44, 0.34, Math.PI / 2);
+      for (let i = 0; i < 7; i++) s("ball", covers3[i % 3], ((i % 3) - 1) * 0.12, 0.28 + (i > 3 ? 0.13 : 0), 0.24 - (i % 4) * 0.13, 0.19);
     } else {
       S.slab(g, tone, 0, 0, 0, 0.26, 0.3, 0.86, 0.09);
       s("tube", "#ffffff", 0, 0.03, -0.56, 0.17, 0.42, 0.17, Math.PI / 2);
@@ -486,17 +266,22 @@ Party.add("ops", (G) => {
   const humans = G.cast.filter((p) => !p.bot);
   const sides = [0, 0];
   for (const p of [...humans, ...G.cast.filter((p) => p.bot)]) {
-    p.team = sides[0] <= sides[1] ? 0 : 1;
+    p.team = vac || sides[0] <= sides[1] ? 0 : 1;
     sides[p.team]++;
     p.crew = teams[p.team];
   }
+  // Robot vacuums are kept apart from the cast, because they win no fish.
+  const vacs = [];
+  const foesOf = (team) => (!vac ? G.cast.filter((q) => q.team !== team) : team ? G.cast : vacs);
+  const everyone = () => (vac ? [...G.cast, ...vacs] : G.cast);
   const homes = [[18.6, 4.2], [18.6, -3.8], [16.8, 6.4], [19.3, 7], [18.4, 0.6]];
   function born(p, first) {
-    const s = p.team ? 1 : -1;
-    const foes = G.cast.filter((q) => q.team !== p.team && !(q.out > 0));
+    const mates = G.cast.filter((q) => q.team === p.team),
+      turn = mates.indexOf(p);
+    const s = (vac ? turn % 2 : p.team) ? 1 : -1;
+    const foes = foesOf(p.team).filter((q) => !(q.out > 0));
     const rate = ([x, z]) => Math.min(30, ...foes.map((q) => Math.hypot(q.x - x * s, q.z - z * s))) + Math.random() * 3;
-    const mates = G.cast.filter((q) => q.team === p.team);
-    const [x, z] = first ? homes[mates.indexOf(p) % 5] : [...homes].sort((a, b) => rate(b) - rate(a))[0];
+    const [x, z] = first ? homes[(vac ? turn >> 1 : turn) % 5] : [...homes].sort((a, b) => rate(b) - rate(a))[0];
     Object.assign(p, {
       x: x * s, z: z * s, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.atan2(x * s - s * 9, z * s - Math.sign(z) * s * 5), pitch: 0, hp: 100, out: 0, safe: 1.8, kind: "blaster", ammo: guns.blaster.clip,
       cool: 0, load: 0, lock: null, ping: 0, calm: 0, eye: EYE, sawAt: clock, nudge: 0, foe: null, goal: -1, at: null, stuck: 0, air: false,
@@ -614,7 +399,7 @@ Party.add("ops", (G) => {
       if (shots.length > 250) shots.shift();
       const w = () => (Math.random() + Math.random() - 1) * wild;
       const v = [tx / d + w(), ty / d + w() * 0.7, tz / d + w()];
-      shots.push({ p, g, x: mx, y: my, z: mz, vx: v[0] * g.speed, vy: v[1] * g.speed, vz: v[2] * g.speed, life: g.blast ? 2.4 : 1.1, size: g.blast ? 0.62 : 0.2 + Math.random() * 0.14, tone: g.blast ? "#ffd92e" : p.crew.color });
+      shots.push({ p, g, x: mx, y: my, z: mz, vx: v[0] * g.speed, vy: v[1] * g.speed, vz: v[2] * g.speed, life: g.blast ? 2.4 : g.bounces ? 2.6 : 1.1, left: g.bounces || 0, size: g.blast ? 0.62 : g.bounces || p.kind === "straw" ? 0.42 : 0.2 + Math.random() * 0.14, tone: g.blast ? "#ffd92e" : g.bounces ? covers3[p.ammo % 3] : p.crew.color });
     }
     S.burst(mx, my, mz, { n: 2, color: ["#fff", "#c9f5ff"], speed: 1.4, up: 1.2, size: 0.14, life: 0.35, gravity: 1 });
     if (p.ammo > 0) return;
@@ -625,8 +410,8 @@ Party.add("ops", (G) => {
     } else p.load = g.load;
   }
   function harm(q, amount, by) {
-    if (q.out > 0 || q.safe > 0 || over || q.team === by.team) return;
-    if (by.bot && !q.bot) amount *= [0.4, 0.62, 0.9][G.level];
+    if (q.out > 0 || q.safe > 0 || over || q.team === by.team || !started) return;
+    if (by.bot && (!q.bot || by.vac)) amount *= [0.4, 0.62, 0.9][G.level];
     q.hp -= amount;
     q.calm = 0;
     q.hurt = 1;
@@ -641,42 +426,271 @@ Party.add("ops", (G) => {
     if (q.hp <= 0) bubbled(q, by);
   }
   const chains = ["", "", "Double bubble!", "Triple trouble!", "Absolute cinema!", "Purrfection!"];
+  let opened = false;
+  // Points, streaks and rewards for whoever popped something.
+  function credit(by, q) {
+    G.score(by, q.boss ? 5 : 1);
+    by.crew.pops++;
+    by.streak++;
+    by.kills++;
+    by.chain = clock - by.chainAt < 4 ? by.chain + 1 : 1;
+    by.chainAt = clock;
+    if (by.chain > 2 && !by.bot) Hype.cook();
+    const first = !opened && !vac,
+      back = by.by === q;
+    opened = true;
+    if (back) by.by = null;
+    tell(
+      by,
+      q.boss ? "👑 Boss popped! +5" : by.chain > 1 ? chains[Math.min(5, by.chain)] : first ? "First pop!" : back ? "Payback!" : vac ? "Popped!" : "You bubbled " + q.name + "!",
+      by.chain > 1 ? "#8ff2ff" : back ? "#ff9fd0" : "#ffe14d",
+    );
+    G.sfx.pop(Math.min(6, by.streak));
+    G.buzz(by, 60);
+    // Vacuums come in crowds, so they count for half.
+    const run = vac ? by.streak / 2 : by.streak;
+    if (run === 3) {
+      by.crew.eyes = 9;
+      for (const m of G.cast) if (m.team === by.team) tell(m, "👁️ Cat's eyes! You can see them all", "#9dff8a");
+      G.sfx.power();
+    } else if (run === 5 || (run > 5 && run % 4 === 0)) {
+      for (const m of G.cast) tell(m, m.team === by.team ? "🦆 DUCK STRIKE!" : "🦆 Incoming ducks. Run!", m.team === by.team ? "#ffe14d" : "#ff8d8d");
+      const foes = foesOf(by.team);
+      for (let i = 0; i < 9; i++) {
+        const f = foes[i % foes.length] || by;
+        ducks.push({ by, x: clamp(f.x + (Math.random() - 0.5) * 7, -19, 19), z: clamp(f.z + (Math.random() - 0.5) * 7, -13, 13), y: 17 + i * 3.4, mesh: null });
+      }
+      G.sfx.alert();
+    }
+  }
   function bubbled(q, by) {
+    if (q.vac) return scrap(q, by);
     q.out = 2.9;
     q.hp = 0;
     q.by = by;
     q.lock = null;
     q.streak = 0;
     q.liftY = q.y;
-    G.score(by, 1);
-    by.crew.pops++;
-    by.streak++;
-    by.kills++;
-    by.chain = clock - by.chainAt < 4 ? by.chain + 1 : 1;
-    by.chainAt = clock;
     feed.unshift({ by, q, at: clock });
     feed.length = Math.min(feed.length, 4);
-    if (by.chain > 2 && !by.bot) Hype.cook();
-    tell(by, by.chain > 1 ? chains[Math.min(5, by.chain)] : "You bubbled " + q.name + "!", by.chain > 1 ? "#8ff2ff" : "#ffe14d");
     S.burst(q.x, q.y + 1.4, q.z, { n: 26, color: ["#fff", by.crew.color, "#c9f5ff"], speed: 6, size: 0.3, up: 4, gravity: 5 });
     if (ears(q.x, q.z)) G.sfx.splat();
-    G.sfx.pop(Math.min(6, by.streak));
     G.buzz(q, 320);
-    G.buzz(by, 60);
-    if (by.streak === 3) {
-      by.crew.eyes = 9;
-      for (const m of G.cast) if (m.team === by.team) tell(m, "👁️ Cat's eyes! You can see them all", "#9dff8a");
-      G.sfx.power();
-    } else if (by.streak === 5 || (by.streak > 5 && by.streak % 4 === 0)) {
-      for (const m of G.cast) tell(m, m.team === by.team ? "🦆 DUCK STRIKE!" : "🦆 Incoming ducks. Run!", m.team === by.team ? "#ffe14d" : "#ff8d8d");
-      const foes = G.cast.filter((c) => c.team !== by.team);
-      for (let i = 0; i < 9; i++) {
-        const f = foes[i % foes.length];
-        ducks.push({ by, x: clamp(f.x + (Math.random() - 0.5) * 7, -19, 19), z: clamp(f.z + (Math.random() - 0.5) * 7, -13, 13), y: 17 + i * 3.4, mesh: null });
+    if (by.vac) lose();
+    else credit(by, q);
+  }
+
+  // ---- robot vacuums -----------------------------------------------------
+  const kinds = {
+    plain: { hp: 44, speed: 4.3, size: 1, bite: 32, tone: "#3c4468", lid: "#58628f" },
+    quick: { hp: 24, speed: 6.9, size: 0.74, bite: 22, tone: "#e8354a", lid: "#ff7a6b" },
+    boss: { hp: 300 + G.cast.length * 60, speed: 3.5, size: 2.2, bite: 64, tone: "#7a3fd0", lid: "#a877f2" },
+  };
+  // One model of each, copied for every vacuum that rolls in.
+  const models = vac && Object.fromEntries(Object.entries(kinds).map(([k, v]) => {
+    const g = S.group(S.scene);
+    S.shape(g, "disc", v.tone, 0, 0.42, 0, 2.3, 0.6, 2.3);
+    S.shape(g, "disc", v.lid, 0, 0.75, 0, 1.7, 0.16, 1.7);
+    S.shape(g, "dome", S.mat("#ff3046", { glow: 0.8 }), 0, 0.82, 0, 0.7, 0.6, 0.7);
+    for (const s of [-1, 1]) {
+      S.shape(g, "ball", "#ffffff", s * 0.42, 0.62, 1.02, 0.56, 0.5, 0.3);
+      S.shape(g, "ball", "#221527", s * 0.38, 0.6, 1.16, 0.26);
+      S.slab(g, "#221527", s * 0.44, 0.98, 1.06, 0.62, 0.13, 0.14, 0.04, 0, 0, s * 0.42);
+    }
+    if (k === "boss") for (let i = 0; i < 5; i++) S.shape(g, "cone", "#ffd23d", Math.cos(i * 1.257) * 0.42, 1.2, Math.sin(i * 1.257) * 0.42, 0.34, 0.6, 0.34);
+    S.fuse(g);
+    g.visible = false;
+    return [k, g];
+  }));
+  let wave = 0,
+    rest = 1.5,
+    lives = 9,
+    popped = 0,
+    lost = false;
+  const queue = [];
+  function lose() {
+    lives--;
+    for (const m of humans) if (lives > 0 && lives < 4) tell(m, lives === 1 ? "Last life!" : lives + " lives left", "#ff8d8d");
+    if (lives > 0 || lost) return;
+    lost = true;
+    G.done();
+  }
+  function scrap(v, by) {
+    v.out = 1;
+    popped++;
+    vacs.splice(vacs.indexOf(v), 1);
+    S.scene.remove(v.mesh);
+    S.burst(v.x, v.y + 0.7, v.z, { n: v.boss ? 70 : 20, color: ["#fff", v.tone, "#ffe14d"], speed: v.boss ? 10 : 6, size: 0.3, up: 5, gravity: 8 });
+    if (ears(v.x, v.z)) v.boss ? G.sfx.boom() : G.sfx.splat();
+    if (v.boss) lives = Math.min(9, lives + 1);
+    credit(by, v);
+  }
+  function rollIn(kind) {
+    const k = kinds[kind];
+    // They come in on the floor, away from everybody.
+    const far = (i) => Math.min(...G.cast.map((p) => Math.hypot(p.x - nodes[i].x, p.z - nodes[i].z)), 14) + Math.random() * 6;
+    const at = spots.filter((i) => nodes[i].y < 0.1).map((i) => [far(i), i]).sort((a, b) => b[0] - a[0])[0][1];
+    const mesh = models[kind].clone();
+    mesh.visible = true;
+    S.scene.add(mesh);
+    const { x, z } = nodes[at];
+    // Every wave is a little tougher and a little quicker.
+    const grit = 1 + wave * 0.09;
+    vacs.push({ ...k, speed: k.speed * Math.min(1.45, 1 + wave * 0.025), vac: true, bot: true, boss: kind === "boss", team: 1, crew: teams[1], name: "a vacuum", mesh, x, z, y: 0, vx: 0, vz: 0, hp: k.hp * grit, max: k.hp * grit, out: 0, safe: 0, streak: 0, ping: 9, wide: 1.1 * k.size, tall: 1.5 * k.size, aim: 0.7 * k.size, at, goal: at, look: 0, cool: 1, back: 0, hurt: 0, born: clock, yaw: 0 });
+    S.burst(x, 0.5, z, { n: 14, color: ["#cfcae0", "#fff"], speed: 4, size: 0.4, up: 2 });
+  }
+  function waves(dt) {
+    if (!queue.length && !vacs.length && (rest -= dt) <= 0) {
+      wave++;
+      rest = 2.4;
+      const n = Math.min(20, Math.round((4 + wave * 2) * (0.5 + G.cast.length * 0.12)));
+      for (let i = 0; i < n; i++) queue.push(wave > 1 && i % 3 === 2 ? "quick" : "plain");
+      if (wave % 3 === 0) queue.unshift("boss");
+      queue.wait = 0;
+      for (const m of humans) tell(m, wave % 3 ? "Wave " + wave : "Wave " + wave + ". Big one!", "#ffb45e");
+      G.sfx.alert();
+    }
+    if (queue.length && (queue.wait -= dt) <= 0) {
+      rollIn(queue.shift());
+      queue.wait = 0.4;
+    }
+    for (const v of vacs) roll(v, dt);
+  }
+  function roll(v, dt) {
+    v.cool -= dt;
+    v.look -= dt;
+    v.back = Math.max(0, v.back - dt);
+    v.hurt = Math.max(0, v.hurt - dt * 4);
+    if (v.look <= 0) {
+      v.look = 0.35 + Math.random() * 0.2;
+      const q = G.cast.filter((q) => q.out <= 0).map((q) => [Math.hypot(q.x - v.x, q.z - v.z) + Math.abs(q.y - v.y) * 2, q]).sort((a, b) => a[0] - b[0])[0];
+      v.prey = q && q[1];
+      if (v.prey) v.goal = closest(v.prey.x, v.prey.y, v.prey.z);
+      v.near = q && q[0] < 7 && walks(v, v.prey);
+    }
+    const q = v.prey;
+    let to = v.near && q && q.out <= 0 ? q : nodes[v.at];
+    if (v.jump) {
+      // Boing: the same cushions work for them.
+      const j = v.jump;
+      j.t += dt / 0.9;
+      const f = Math.min(1, j.t);
+      v.x = j.x + (j.to.x - j.x) * f;
+      v.z = j.z + (j.to.z - j.z) * f;
+      v.y = j.y + (j.to.y - j.y) * f + Math.sin(f * Math.PI) * 2.2;
+      if (f === 1) v.jump = null;
+      to = j.to;
+    } else {
+      const next = hop[v.at][v.goal],
+        left = Math.hypot(to.x - v.x, to.z - v.z);
+      // In a crowd it is enough to get near the corner and see round it.
+      if (to !== q && (left < 0.4 || (left < 2 && next >= 0 && leaps.get(v.at) !== next && walks(v, nodes[next])))) {
+        if (next >= 0 && next !== v.at) {
+          if (leaps.get(v.at) === next) v.jump = { t: 0, x: v.x, y: v.y, z: v.z, to: nodes[next] };
+          v.at = next;
+        }
+        to = nodes[v.at];
+      }
+      const d = Math.hypot(to.x - v.x, to.z - v.z) || 1,
+        push = (v.back > 0 ? -0.7 : d < (to === q ? v.wide + 0.3 : 0.1) ? 0 : 1) * v.speed * [0.8, 1, 1.15][G.level];
+      v.vx += (((to.x - v.x) / d) * push - v.vx) * Math.min(1, dt * 7);
+      v.vz += (((to.z - v.z) / d) * push - v.vz) * Math.min(1, dt * 7);
+      if (!bumped(v.x + v.vx * dt, v.z, v.y, 0.5)) v.x += v.vx * dt;
+      else v.vx = 0;
+      if (!bumped(v.x, v.z + v.vz * dt, v.y, 0.5)) v.z += v.vz * dt;
+      else v.vz = 0;
+      if (to === q) v.at = closest(v.x, v.y, v.z);
+      for (const o of vacs) {
+        const dx = v.x - o.x,
+          dz = v.z - o.z,
+          m = Math.hypot(dx, dz) || 0.01,
+          gap = (v.wide + o.wide) * 0.9;
+        if (o === v || m >= gap || Math.abs(o.y - v.y) > 1) continue;
+        const nx = v.x + (dx / m) * (gap - m) * 0.2,
+          nz = v.z + (dz / m) * (gap - m) * 0.2;
+        if (!bumped(nx, nz, v.y, 0.5)) [v.x, v.z] = [nx, nz];
+      }
+      ease(v, dt, 0.5);
+      v.still = push > 0 && Math.hypot(v.vx, v.vz) < 1.2 ? (v.still || 0) + dt : 0;
+      if (v.still > 0.8) {
+        const free = spots.filter((i) => Math.hypot(nodes[i].x - v.x, nodes[i].z - v.z) < 7 && walks(v, nodes[i]));
+        if (free.length) v.at = free[Math.floor(Math.random() * free.length)];
+        v.still = 0;
+        v.near = false;
+        v.look = 1;
+      }
+      const g = ground(v.x, v.z, v.y);
+      v.y += (g - v.y) * Math.min(1, dt * 12);
+    }
+    if (q && q.out <= 0 && v.cool <= 0 && Math.abs(q.y - v.y) < 1.8 && Math.hypot(q.x - v.x, q.z - v.z) < v.wide + 0.85) {
+      v.cool = 1;
+      v.back = 0.4;
+      const d = Math.hypot(q.x - v.x, q.z - v.z) || 1;
+      q.vx += ((q.x - v.x) / d) * 8;
+      q.vz += ((q.z - v.z) / d) * 8;
+      harm(q, v.bite, v);
+      if (ears(v.x, v.z, 10)) G.sfx.whirr();
+    }
+    const face = q && to === q ? q : to;
+    v.yaw += wrap(Math.atan2(face.x - v.x, face.z - v.z) - v.yaw) * Math.min(1, dt * 8);
+    const grow = Math.min(1, (clock - v.born) * 3) * v.size;
+    v.mesh.position.set(v.x, v.y + Math.abs(Math.sin(clock * 9 + v.born)) * 0.05, v.z);
+    v.mesh.rotation.y = v.yaw;
+    v.mesh.scale.set(grow * (1 + v.hurt * 0.14), grow * (1 - v.hurt * 0.2), grow * (1 + v.hurt * 0.14));
+  }
+
+  // ---- the hill ----------------------------------------------------------
+  const HILL = 3.5;
+  let hillAt = 0,
+    hillFor = 26,
+    holder = null;
+  const flag = hill && S.group(S.scene);
+  if (flag) {
+    flag.ring = S.shape(flag, "ring", S.mat("#ffffff", { flat: true }), 0, 0.1, 0, HILL * 2.3, HILL * 2.3, 1.2, -Math.PI / 2);
+    flag.beam = S.shape(flag, "tube", S.keep(new THREE.MeshBasicMaterial({ color: "#9dff8a", transparent: true, opacity: 0.17, depthWrite: false, side: THREE.DoubleSide })), 0, 6, 0, HILL * 2, 12, HILL * 2);
+    flag.ring.material = S.keep(new THREE.MeshBasicMaterial({ color: "#9dff8a" }));
+    for (const m of [flag.ring, flag.beam]) m.castShadow = m.receiveShadow = false;
+    plant();
+  }
+  function plant() {
+    const [x, z] = plan.hills[hillAt];
+    Object.assign(flag, { x, z, y: ground(x + 2.4, z, 5) });
+    flag.position.set(x, flag.y, z);
+    flag.inside = spots.filter((i) => Math.hypot(nodes[i].x - x, nodes[i].z - z) < HILL - 0.5);
+  }
+  const onHill = (p) => p.out <= 0 && Math.hypot(p.x - flag.x, p.z - flag.z) < HILL;
+  function holdHill(dt) {
+    if ((hillFor -= dt) <= 0) {
+      hillFor = 24;
+      hillAt = (hillAt + 1) % plan.hills.length;
+      plant();
+      for (const p of G.cast) {
+        p.goal = -1;
+        tell(p, "🌿 The catnip moved!", "#9dff8a");
       }
       G.sfx.alert();
     }
+    const here = G.cast.filter(onHill),
+      both = here.some((p) => p.team) && here.some((p) => !p.team);
+    const was = holder;
+    holder = here.length && !both ? here[0].crew : null;
+    flag.busy = both;
+    if (holder && holder !== was) for (const p of here) tell(p, "The hill is yours!", holder.color);
+    if (holder) {
+      holder.held += dt;
+      for (const p of here) {
+        p.hold = (p.hold || 0) + dt;
+        if (p.hold < 2) continue;
+        p.hold -= 2;
+        G.score(p, 1);
+      }
+    }
+    const tone = both ? "#ffffff" : holder ? holder.color : "#9dff8a";
+    flag.ring.material.color.set(tone);
+    flag.beam.material.color.set(tone);
+    flag.beam.material.opacity = both ? 0.12 + Math.sin(clock * 14) * 0.06 : 0.17;
   }
+
   function blast(x, y, z, reach, amount, by, tones) {
     S.burst(x, y + 0.3, z, { n: 44, color: tones, speed: 9, size: 0.4, up: 6, gravity: 8, life: 0.9 });
     for (let i = 0; i < 6; i++) {
@@ -690,7 +704,7 @@ Party.add("ops", (G) => {
       const d = Math.hypot(v.p.x - x, v.p.z - z);
       if (d < 11) v.shake = Math.max(v.shake || 0, 1 - d / 11);
     }
-    for (const q of G.cast) {
+    for (const q of everyone()) {
       const d = Math.hypot(q.x - x, q.y + 1.2 - y, q.z - z);
       if (d > reach + 0.6 || !clear(x, y + 0.5, z, q.x, q.y + 1.5, q.z)) continue;
       q.vx += ((q.x - x) / (d || 1)) * 7;
@@ -712,10 +726,11 @@ Party.add("ops", (G) => {
     G.sfx.throw();
   }
   function flyShots(dt) {
+    const targets = [foesOf(0), foesOf(1)];
     for (let i = shots.length - 1; i >= 0; i--) {
       const b = shots[i];
       b.life -= dt;
-      if (b.g.blast) b.vy -= 5 * dt;
+      if (b.g.blast || b.g.bounces) b.vy -= (b.g.blast ? 5 : 9) * dt;
       const steps = Math.ceil((Math.hypot(b.vx, b.vy, b.vz) * dt) / 0.45);
       let gone = b.life <= 0;
       for (let k = 0; k < steps && !gone; k++) {
@@ -726,10 +741,19 @@ Party.add("ops", (G) => {
         b.x += b.vx * h;
         b.y += b.vy * h;
         b.z += b.vz * h;
-        const q = G.cast.find((q) => q.team !== b.p.team && q.out <= 0 && b.y > q.y - 0.1 && b.y < q.y + 2.7 && Math.hypot(q.x - b.x, q.z - b.z) < 0.78 + b.size * 0.5);
+        const q = targets[b.p.team].find((q) => q.out <= 0 && b.y > q.y - 0.1 && b.y < q.y + (q.tall || 2.7) && Math.hypot(q.x - b.x, q.z - b.z) < (q.wide || 0.78) + b.size * 0.5);
         const s = !q && inside(b.x, b.y, b.z);
         const wall = Math.abs(b.x) > HX - 0.1 || Math.abs(b.z) > HZ - 0.1 || b.y < 0.02 || b.y > 13;
         if (!q && !s && !wall) continue;
+        const nx = s ? ox < s.x0 || ox > s.x1 : Math.abs(b.x) > HX - 0.1,
+          nz = !nx && (s ? oz < s.z0 || oz > s.z1 : Math.abs(b.z) > HZ - 0.1);
+        if (!q && b.left-- > 0) {
+          if (nx) b.vx *= -0.9;
+          else if (nz) b.vz *= -0.9;
+          else b.vy = s && oy < s.y0 ? -Math.abs(b.vy) : Math.max(4.5, Math.abs(b.vy) * 0.8);
+          [b.x, b.y, b.z] = [ox, Math.max(0.05, oy), oz];
+          continue;
+        }
         gone = true;
         if (b.g.blast) blast(ox, Math.max(0.1, oy), oz, b.g.blast, b.g.dmg, b.p, ["#ffd92e", "#fff", "#ff9417"]);
         else if (q) {
@@ -738,8 +762,6 @@ Party.add("ops", (G) => {
           harm(q, b.g.dmg, b.p);
         } else {
           S.burst(ox, oy, oz, { n: 3, color: ["#fff", b.tone], speed: 2, size: 0.15, up: 1.6, life: 0.5 });
-          const nx = s ? ox < s.x0 || ox > s.x1 : Math.abs(b.x) > HX - 0.1,
-            nz = !nx && (s ? oz < s.z0 || oz > s.z1 : Math.abs(b.z) > HZ - 0.1);
           smear(nx && s ? (ox < s.x0 ? s.x0 : s.x1) : b.x, nx || nz ? oy : s ? (oy > s.y1 ? s.y1 : s.y0) : 0.04, nz && s ? (oz < s.z0 ? s.z0 : s.z1) : b.z, b.tone, 0.3 + Math.random() * 0.35, nx, !nx && !nz, nz);
         }
       }
@@ -760,7 +782,7 @@ Party.add("ops", (G) => {
   function flyYarn(dt) {
     for (const y of [...yarns]) {
       y.fuse -= dt;
-      y.vy -= 15 * dt;
+      y.vy -= (GRAVITY * 0.65) * dt;
       const nx = y.x + y.vx * dt,
         nz = y.z + y.vz * dt,
         ny = y.y + y.vy * dt;
@@ -776,7 +798,7 @@ Party.add("ops", (G) => {
       } else y.y = ny;
       y.mesh.position.set(y.x, y.y, y.z);
       y.mesh.rotation.x += dt * 9;
-      const close = G.cast.some((q) => q.team !== y.p.team && q.out <= 0 && Math.hypot(q.x - y.x, q.y + 1.2 - y.y, q.z - y.z) < 1.3);
+      const close = foesOf(y.p.team).some((q) => q.out <= 0 && Math.hypot(q.x - y.x, q.y + 1.2 - y.y, q.z - y.z) < 1.3);
       if (y.fuse > 0 && !close) continue;
       S.scene.remove(y.mesh);
       yarns.splice(yarns.indexOf(y), 1);
@@ -811,10 +833,11 @@ Party.add("ops", (G) => {
     }
   }
   // Presents hold bigger toys. They sit where people like to argue.
-  const gifts = [[0, 13.4], [0, -13.4], [2.6, 1.2], [-18.4, 12], [18.4, -12]].map(([x, z], i) => {
+  const deal = Math.floor(Math.random() * toys.length);
+  const gifts = plan.gifts.map(([x, z], i) => {
     const y = ground(x, z, 9);
     const mesh = S.fuse(Props.gift(S, S.scene, x, 0, z, 1.1, 0.95, 1.1, Props.wraps[i]));
-    return { x, y, z, mesh, wait: 3 + i * 2.5, kind: ["soaker", "foam", "duck"][i % 3] };
+    return { x, y, z, mesh, wait: 3 + i * 2.5, kind: toys[(i + deal) % toys.length] };
   });
   function openGifts(dt, t) {
     for (const g of gifts) {
@@ -833,7 +856,7 @@ Party.add("ops", (G) => {
       if (!p.bot) G.sfx.power();
       G.buzz(p, 90);
       g.wait = 13 + Math.random() * 5;
-      g.kind = ["soaker", "foam", "duck"][Math.floor(Math.random() * 3)];
+      g.kind = toys[Math.floor(Math.random() * toys.length)];
     }
   }
 
@@ -845,13 +868,13 @@ Party.add("ops", (G) => {
       time = d / guns[p.kind].speed;
     const dx = q.x + q.vx * time * 0.85 - p.x,
       dz = q.z + q.vz * time * 0.85 - p.z;
-    return { d, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(q.y + 1.35 - (p.y + EYE), d) };
+    return { d, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(q.y + (q.aim ?? 1.35) - (p.y + EYE), d) };
   }
   function pickTarget(p, cone) {
     let best = null,
       low = cone;
-    for (const q of G.cast) {
-      if (q.team === p.team || q.out > 0) continue;
+    for (const q of foesOf(p.team)) {
+      if (q.out > 0) continue;
       const a = lead(p, q);
       if (a.d > 27) continue;
       const off = Math.abs(wrap(a.yaw - p.yaw)) + a.d * 0.004 - (q === p.lock ? 0.2 : 0);
@@ -918,8 +941,8 @@ Party.add("ops", (G) => {
     p.nerve = (p.nerve || 0) - dt;
     if (p.think <= 0) {
       p.think = 0.28 + Math.random() * 0.2;
-      const seen = G.cast
-        .filter((q) => q.team !== p.team && q.out <= 0 && sees(p, q))
+      const seen = foesOf(p.team)
+        .filter((q) => q.out <= 0 && sees(p, q))
         .map((q) => ({ q, d: Math.hypot(q.x - p.x, q.z - p.z) + Math.abs(wrap(lead(p, q).yaw - p.yaw)) * 5 + (q === p.foe ? -4 : 0) }))
         .sort((a, b) => a.d - b.d)[0];
       const foe = seen && seen.d < 30 ? seen.q : null;
@@ -929,14 +952,20 @@ Party.add("ops", (G) => {
       if (Math.random() < 0.25) p.side = Math.random() < 0.5 ? -1 : 1;
       if (p.goal < 0 || p.goalFor < clock) {
         const open = gifts.filter((g) => g.wait <= 0 && p.kind === "blaster");
-        const foes = G.cast.filter((q) => q.team !== p.team && q.out <= 0);
+        const foes = foesOf(p.team).filter((q) => q.out <= 0);
         const to = open.length && Math.random() < 0.45 ? open[Math.floor(Math.random() * open.length)] : foes.length && Math.random() < 0.75 ? foes[Math.floor(Math.random() * foes.length)] : null;
-        p.goal = to ? closest(to.x, to.y, to.z) : Math.floor(Math.random() * N);
+        const climb = hill && flag.inside.length && Math.random() < 0.7;
+        p.goal = climb ? flag.inside[Math.floor(Math.random() * flag.inside.length)] : to ? closest(to.x, to.y, to.z) : spots[Math.floor(Math.random() * spots.length)];
         p.goalFor = clock + 5 + Math.random() * 4;
       }
     }
     if (p.at == null || p.y < p.low - 1) go(p, closest(p.x, p.y, p.z), p.y);
     let to = nodes[p.at];
+    // Standing right above the next spot is not the same as being there.
+    if (!p.air && p.y - to.y > 2 && Math.hypot(to.x - p.x, to.z - p.z) < 0.3) {
+      go(p, closest(p.x, p.y, p.z), p.y);
+      to = nodes[p.at];
+    }
     if (Math.hypot(to.x - p.x, to.z - p.z) < 0.75 && Math.abs(to.y - p.y) < 1.4) {
       if (p.at === p.goal) p.goal = -1;
       else if (hop[p.at][p.goal] >= 0) go(p, hop[p.at][p.goal], nodes[p.at].y);
@@ -952,7 +981,7 @@ Party.add("ops", (G) => {
     if (p.stuck > 0.7) {
       p.stuck = -0.4;
       // Head for any spot that can be reached in a straight line from here.
-      const open = nodes.map((n, i) => i).filter((i) => Math.hypot(nodes[i].x - p.x, nodes[i].z - p.z) < 9 && walks(p, nodes[i]));
+      const open = spots.filter((i) => Math.hypot(nodes[i].x - p.x, nodes[i].z - p.z) < 9 && walks(p, nodes[i]));
       go(p, open.length ? open[Math.floor(Math.random() * open.length)] : closest(p.x, p.y, p.z), 0);
       p.goal = -1;
     }
@@ -1019,7 +1048,7 @@ Party.add("ops", (G) => {
       m.mz /= len;
     }
     const top = (p.bot ? [5, 5.8, 6.6][G.level] : 7.2) * (m.fire ? 0.76 : 1),
-      grip = p.air ? 3.4 : 12;
+      grip = p.air ? 3.4 : plan.grip ? plan.grip(p) : 12;
     p.vx += (m.mx * top - p.vx) * Math.min(1, dt * grip);
     p.vz += (m.mz * top - p.vz) * Math.min(1, dt * grip);
     if (!bumped(p.x + p.vx * dt, p.z, p.y)) p.x += p.vx * dt;
@@ -1036,8 +1065,9 @@ Party.add("ops", (G) => {
         nz = p.z + (dz / d) * (1.2 - d) * 0.5;
       if (!bumped(nx, nz, p.y)) [p.x, p.z] = [nx, nz];
     }
+    ease(p, dt, 0.55);
     const was = p.y;
-    p.vy -= 23 * dt;
+    p.vy -= GRAVITY * dt;
     p.y += p.vy * dt;
     const g = ground(p.x, p.z, was);
     if (p.vy <= 0 && (p.y <= g || (!p.air && p.y - g < STEP))) {
@@ -1135,7 +1165,17 @@ Party.add("ops", (G) => {
   }
 
   // ---- what each window shows --------------------------------------------
+  const unit = (p) => (hill ? p.score + " pts" : p.score + (p.score === 1 ? " pop" : " pops"));
   const v3 = new THREE.Vector3();
+  const edges = { at: -9 };
+  function notch(side, W) {
+    if (clock - edges.at > 1) {
+      const page = getComputedStyle(document.documentElement);
+      for (const e of ["left", "bottom"]) edges[e] = ((parseFloat(page.getPropertyValue("--safe-" + e)) || 0) * W) / innerWidth;
+      edges.at = clock;
+    }
+    return edges[side];
+  }
   function hud(pen, v, W, H) {
     const held = directPlay;
     const p = v.p,
@@ -1147,6 +1187,9 @@ Party.add("ops", (G) => {
       k = clamp(Math.min(h / 620, w / 700), 0.62, 1.35),
       cx = x + w / 2,
       cy = y + h / 2,
+      // Rounded corners and notches eat the edges of a phone.
+      left = x + 22 * k + (held ? notch("left", W) : 0),
+      foot = held ? notch("bottom", W) * 0.6 : 0,
       // The clock hangs over whichever window starts in the middle.
       top = y + (!fy && fx === 0.5 ? 84 : 0);
     pen.save();
@@ -1157,14 +1200,28 @@ Party.add("ops", (G) => {
       v3.set(X, Y, Z).project(v.camera);
       return { x: x + ((v3.x + 1) / 2) * w, y: y + ((1 - v3.y) / 2) * h, behind: v3.z > 1 };
     };
-    for (const q of G.cast) {
+    if (hill && p.out <= 0) {
+      // Always shows the way to the catnip.
+      const s = at(flag.x, flag.y + 4.2, flag.z),
+        d = Math.round(Math.hypot(flag.x - p.x, flag.z - p.z)),
+        side = wrap(Math.atan2(p.x - flag.x, p.z - flag.z) - p.yaw),
+        // The radar and the score own the top left corner.
+        off = s.behind || s.x < x + (s.y < top + 230 * k ? 170 : 40) * k || s.x > x + w - 40 * k;
+      if (!onHill(p)) {
+        const sx = off ? (side > 0 ? x + 44 * k : x + w - 44 * k) : s.x,
+          sy = off ? cy - 40 * k : clamp(s.y, y + 90 * k, y + h - 150 * k);
+        Stage.text(off ? (side > 0 ? "◀" : "▶") : "🌿", sx, sy, 38 * k, "#9dff8a");
+        Stage.text(d + "m", sx, sy + 32 * k, 20 * k, "#fff");
+      } else Stage.text(flag.busy ? "Fight for it!" : "Holding the hill", cx, y + h * 0.2, 28 * k, flag.busy ? "#fff" : p.crew.color);
+    }
+    for (const q of everyone()) {
       if (q === p || q.out > 0) continue;
       const mate = q.team === p.team,
         d = Math.hypot(q.x - p.x, q.z - p.z),
         shown = mate || (d < 24 && p.out <= 0 && sees(p, q));
       // Lost? After a few quiet seconds the other team shows through walls.
-      if (!shown && !(teams[p.team].eyes > 0 || (p.out <= 0 && clock - p.sawAt > 5))) continue;
-      const s = at(q.x, q.y + 3.15, q.z);
+      if (!shown && !(teams[p.team].eyes > 0 || (p.out <= 0 && clock - p.sawAt > 5) || (q.vac && vacs.length < 4 && !queue.length))) continue;
+      const s = at(q.x, q.y + (q.vac ? q.tall + 0.5 : 3.15), q.z);
       if (s.behind) continue;
       const size = clamp(30 - d * 0.62, 15, 26) * k;
       if (!shown) {
@@ -1173,10 +1230,11 @@ Party.add("ops", (G) => {
         pen.globalAlpha = 1;
         continue;
       }
-      Stage.text(q.name, s.x, s.y, size, q.crew.color);
-      if (!mate && q.hp < 100) {
+      if (!q.vac) Stage.text(q.name, s.x, s.y, size, q.crew.color);
+      else if (q.boss) Stage.text("Boss", s.x, s.y, size, q.crew.color);
+      if (!mate && q.hp < (q.max || 100)) {
         Stage.panel(s.x - 30 * k, s.y + size * 0.62, 60 * k, 8 * k, "#14204acc", 4 * k);
-        Stage.panel(s.x - 28 * k, s.y + size * 0.62 + 2 * k, 56 * k * Math.max(0.04, q.hp / 100), 4 * k, "#ffffff", 2 * k);
+        Stage.panel(s.x - 28 * k, s.y + size * 0.62 + 2 * k, 56 * k * Math.max(0.04, q.hp / (q.max || 100)), 4 * k, "#ffffff", 2 * k);
       }
     }
     // Soap creeps in from the edges as health drops.
@@ -1243,10 +1301,10 @@ Party.add("ops", (G) => {
       const g = guns[p.kind],
         // Thumbs cover the corners when a phone is held sideways.
         bx = held ? cx + 60 * k : x + w - 22 * k,
-        by = y + h - 30 * k;
+        by = y + h - 30 * k - foot;
       Stage.text(p.load > 0 && p.ammo <= 0 ? "Refilling" : String(p.ammo), bx, by - 22 * k, (p.load > 0 && p.ammo <= 0 ? 34 : 60) * k, p.ammo < 6 ? "#ff9d7a" : "#fff", "right");
       Stage.text(g.name, bx, by + 14 * k, 21 * k, "#dff4ff", "right");
-      const hx = x + 22 * k,
+      const hx = left,
         hw = 190 * k;
       Stage.panel(hx, by - 2 * k, hw, 22 * k, "#14204ac0", 11 * k);
       Stage.panel(hx + 3 * k, by + 1 * k, Math.max(16 * k, (hw - 6 * k) * (p.hp / 100)), 16 * k, p.hp > 45 ? "#5fe08a" : "#ff6b6b", 8 * k);
@@ -1256,7 +1314,7 @@ Party.add("ops", (G) => {
       }
       pen.globalAlpha = 1;
       if (p.streak > 1) Stage.text("🔥 " + p.streak, hx, by - 24 * k, 28 * k, "#ffd23d", "left");
-      radar(pen, p, x + 80 * k, top + 154 * k, 58 * k);
+      radar(pen, p, left + 58 * k, top + 154 * k, 58 * k);
     }
     const said = clock - p.noteAt;
     if (said < 1.7) {
@@ -1264,8 +1322,8 @@ Party.add("ops", (G) => {
       Stage.wrap(p.note, cx, y + h * (p.out > 0 ? 0.56 : 0.33), (40 + Math.max(0, 0.14 - said) * 150) * k, w * 0.9, p.noteTone, 2);
       pen.globalAlpha = 1;
     }
-    Stage.text(p.name, x + 22 * k, top + 36 * k, 27 * k, p.crew.color, "left");
-    Stage.text(p.score + (p.score === 1 ? " pop" : " pops"), x + 22 * k, top + 66 * k, 22 * k, "#fff", "left");
+    Stage.text(p.name, left, top + 36 * k, 27 * k, p.crew.color, "left");
+    Stage.text(unit(p), left, top + 66 * k, 22 * k, "#fff", "left");
     pen.restore();
   }
   function radar(pen, p, x, y, r) {
@@ -1283,21 +1341,25 @@ Party.add("ops", (G) => {
     pen.stroke();
     const c = Math.cos(p.yaw),
       s = Math.sin(p.yaw);
-    for (const q of G.cast) {
-      if (q === p || q.out > 0 || (q.team !== p.team && q.ping <= 0 && teams[p.team].eyes <= 0)) continue;
-      let dx = q.x - p.x,
+    const place = (q) => {
+      const dx = q.x - p.x,
         dz = q.z - p.z,
         rx = (dx * c - dz * s) / 20,
-        ry = (dx * s + dz * c) / 20;
-      const m = Math.hypot(rx, ry);
-      if (m > 0.88) {
-        rx *= 0.88 / m;
-        ry *= 0.88 / m;
-      }
-      pen.fillStyle = q.crew.color;
+        ry = (dx * s + dz * c) / 20,
+        k = Math.min(1, 0.88 / (Math.hypot(rx, ry) || 1));
+      return [rx * k, ry * k];
+    };
+    const mark = (q, tone, size) => {
+      const [rx, ry] = place(q);
+      pen.fillStyle = tone;
       pen.beginPath();
-      pen.arc(x + rx * r, y + ry * r, r * 0.1, 0, 7);
+      pen.arc(x + rx * r, y + ry * r, r * size, 0, 7);
       pen.fill();
+    };
+    if (hill) mark(flag, "#9dff8a", 0.22);
+    for (const q of everyone()) {
+      if (q === p || q.out > 0 || (q.team !== p.team && q.ping <= 0 && teams[p.team].eyes <= 0)) continue;
+      mark(q, q.crew.color, q.boss ? 0.16 : 0.1);
     }
     pen.fillStyle = "#fff";
     pen.beginPath();
@@ -1312,7 +1374,7 @@ Party.add("ops", (G) => {
       a: "FIRE",
       b: "YARN",
       gaze: directPlay && p.id === "keys",
-      live: p.out > 0 ? "Bubbled! Back in " + Math.ceil(p.out) : "❤️ " + Math.ceil(p.hp / 10) * 10 + "  🧶 " + p.yarn + "  · " + p.score + " pops",
+      live: p.out > 0 ? "Bubbled! Back in " + Math.ceil(p.out) : "❤️ " + Math.ceil(p.hp / 10) * 10 + "  🧶 " + p.yarn + "  · " + unit(p),
       glow: p.kind !== "blaster",
       mood: p.out > 0 ? "#8ff2ff" : p.hp < 45 ? "#ff6b6b" : p.crew.color,
     });
@@ -1320,7 +1382,8 @@ Party.add("ops", (G) => {
   function finale(dt, t) {
     over += dt;
     flyShots(dt);
-    const w = winner();
+    const w = winner(),
+      [high, deep] = plan.stand;
     let up = 0,
       out = 0;
     for (const p of G.cast) {
@@ -1333,7 +1396,7 @@ Party.add("ops", (G) => {
         const i = up++,
           n = w ? G.cast.filter((q) => q.crew === w).length : G.cast.length;
         p.bubble.visible = false;
-        r.root.position.set((i - (n - 1) / 2) * (n > 4 ? 1.15 : 1.9), 3.3, n > 4 ? 1.2 + (i % 2) * 0.8 : 1.6);
+        r.root.position.set((i - (n - 1) / 2) * (n > 4 ? 1.15 : 1.9), high, n > 4 ? deep - 0.4 + (i % 2) * 0.8 : deep);
         r.animate(t, dt, { pose: "cheer", happy: true });
       } else {
         const i = out++,
@@ -1348,14 +1411,21 @@ Party.add("ops", (G) => {
       }
     }
     if (Math.random() < dt * 7) S.burst((Math.random() - 0.5) * 9, 7.5, 1 + Math.random() * 2, { n: 12, color: w ? [w.color, "#fff", "#ffe14d"] : Props.wraps, speed: 4, up: 2, size: 0.22, life: 1.8, gravity: 5, flat: 0.4 });
-    S.cam(Math.sin(over * 0.3) * 1.5, 5, 11.6, 0, 4.5, 1);
+    if (lost) {
+      // Somebody has to stand on top.
+      const v = models.boss;
+      v.visible = true;
+      v.position.set(0, high + Math.abs(Math.sin(t * 5)) * 0.5, deep + 0.2);
+      v.scale.setScalar(1.5);
+    }
+    S.cam(Math.sin(over * 0.3) * 1.5, high + 1.7, deep + 10, 0, high + 1.2, deep - 0.6);
   }
-  const winner = () => (teams[0].pops === teams[1].pops ? null : teams[0].pops > teams[1].pops ? teams[0] : teams[1]);
+  const winner = () => (vac ? teams[lost ? 1 : 0] : tally(teams[0]) === tally(teams[1]) ? null : tally(teams[0]) > tally(teams[1]) ? teams[0] : teams[1]);
   return {
-    seconds: 110,
+    seconds: vac ? 150 : 110,
     overTime: 5.4,
     chips: false,
-    unit: (p) => p.score + (p.score === 1 ? " pop" : " pops") + " · " + p.crew.name,
+    unit: (p) => unit(p) + " · " + p.crew.name,
     gaze(p, x, y) {
       if (!p || p.out > 0) return;
       p.yaw -= clamp(x, -0.3, 0.3) * 3.2;
@@ -1363,7 +1433,7 @@ Party.add("ops", (G) => {
       if (!p.soft) p.pitch = p.tilt;
     },
     keys: ["Arrow keys to walk and turn", "Hold Space to fire. You lock on by yourself", "Shift throws a yarn bomb"],
-    banner: () => (started ? "· " + teams[0].pops + " – " + teams[1].pops : ""),
+    banner: () => (!started ? "" : vac ? "· Wave " + (wave || 1) + "  ❤️ " + Math.max(0, lives) : "· " + tally(teams[0]) + " – " + tally(teams[1])),
     idle(dt, t) {
       clock += dt;
       if (!over) for (const p of G.cast) pose(p, dt, t);
@@ -1374,7 +1444,7 @@ Party.add("ops", (G) => {
       started = true;
       for (const p of humans) {
         phone(p);
-        tell(p, "You're on " + p.crew.name, p.crew.color);
+        tell(p, vac ? "Nine lives. Stay together!" : "You're on " + p.crew.name, p.crew.color);
         p.noteAt = clock + 1;
       }
     },
@@ -1386,6 +1456,8 @@ Party.add("ops", (G) => {
       const w = winner();
       // The winning side shares a small bonus, so teamwork beats camping.
       if (w) for (const p of G.cast) if (p.crew === w) p.score += 2;
+      for (const v of vacs) v.mesh.visible = false;
+      if (flag) flag.visible = false;
       for (const d of ducks) if (d.mesh) S.scene.remove(d.mesh, d.mark);
       ducks.length = 0;
       G.sfx.win();
@@ -1394,6 +1466,8 @@ Party.add("ops", (G) => {
       clock += dt;
       for (const m of teams) m.eyes = Math.max(0, m.eyes - dt);
       for (const p of G.cast) live(p, dt, t);
+      if (vac) waves(dt);
+      if (hill) holdHill(dt);
       openGifts(dt, t);
       flyShots(dt);
       flyYarn(dt);
@@ -1407,8 +1481,8 @@ Party.add("ops", (G) => {
       if (over) {
         const w = winner();
         if (over < 1.6) return;
-        Stage.text(w ? w.name + " win!" : "It's a draw!", W / 2, H * 0.8, Math.min(118, W * 0.085), w ? w.color : "#ffe14d");
-        Stage.text(teams[0].pops + "  –  " + teams[1].pops, W / 2, H * 0.91, 62);
+        Stage.text(vac && !lost ? "You survived!" : w ? w.name + " win!" : "It's a draw!", W / 2, H * 0.8, Math.min(118, W * 0.085), w ? w.color : "#ffe14d");
+        Stage.text(vac ? "Wave " + wave + "  ·  " + popped + " vacuums popped" : tally(teams[0]) + "  –  " + tally(teams[1]), W / 2, H * 0.91, vac ? 46 : 62);
         return;
       }
       for (const v of views) hud(pen, v, W, H);
@@ -1423,6 +1497,6 @@ Party.add("ops", (G) => {
         });
       }
     },
-    debug: { nodes, dist, teams, solids, views, gifts, ducks, bubbled, clear, walks },
+    debug: { nodes, dist, teams, solids, views, gifts, ducks, bubbled, clear, walks, spots, pads, vacs, flag, mode, map: G.pick?.map, state: () => ({ wave, lives, popped, holder: holder?.name, lost }) },
   };
 });

@@ -507,6 +507,10 @@ const Stage = (() => {
       blast: (kind) =>
         kind === "duck"
           ? (hiss(0.2, 500, 140, 0.24, 0.7), beep(240, 90, 0.18, "square", 0.05))
+          : kind === "straw"
+            ? (beep(1700, 260, 0.16, "sine", 0.12), hiss(0.12, 5200, 900, 0.16))
+            : kind === "balls"
+              ? beep(260 + Math.random() * 120, 720, 0.11, "sine", 0.1)
           : kind === "soaker"
             ? hiss(0.2, 2600, 500, 0.22, 0.6)
             : (beep(980 + Math.random() * 160, 360, 0.07, "triangle", 0.05), hiss(0.035, 4200, 2400, 0.05)),

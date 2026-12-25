@@ -91,7 +91,7 @@ test("outfits are bounded on arrival and on every change", () => {
   assert.deepEqual(joins.map((m) => m.look), [[1, 2, 3, 4], [0, 0, 0, 3]]);
   phones[0].say({ type: "look", look: [13, 9, 8, 8, 5] });
   assert.deepEqual(host.last("look").look, [13, 9, 8, 8]);
-  phones[0].say({ type: "look", look: [14, 10, 9, 9] });
+  phones[0].say({ type: "look", look: [15, 10, 10, 10] });
   assert.deepEqual(host.last("look").look, [0, 0, 0, 0]);
   assert.deepEqual(Racer.look({ length: 4 }), [0, 0, 0, 0]);
   for (const rail of Racer.rails) {
@@ -113,6 +113,14 @@ test("latecomers get in only while the TV says the door is open", () => {
   assert.equal(join("latecomer2").last("joined").game, "snow");
   host.say({ type: "phase", phase: "race", game: "<script>", open: "yes" });
   assert.match(join("latecomer3").sent[0].error, /Game underway/);
+});
+
+test("every Bubble Ops room on the picker exists, with short names and rules", () => {
+  const maps = fs.readFileSync("public/ops-maps.js", "utf8");
+  const { map, mode } = Catalog.get("ops").picks;
+  for (const m of map) assert.match(maps, new RegExp("const " + m.id + " = \\{"), m.id);
+  for (const o of [...map, ...mode]) assert.ok(o.name.length <= 22, o.name);
+  for (const o of mode) assert.ok(o.line.length <= 60, o.id);
 });
 
 test("every game on the shelf ships its code, cover and song", () => {

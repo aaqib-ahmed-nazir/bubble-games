@@ -764,12 +764,32 @@ function host() {
   if (query.has("trailer")) {
     Party.trailer();
     query.delete("trailer");
-    history.replaceState(null, "", location.pathname + (query.size ? "?" + query : ""));
+    history.replaceState(
+      null,
+      "",
+      location.pathname + (query.size ? "?" + query : ""),
+    );
+  }
+  const invited = Invite.arrive(location.search);
+  if (query.has("pal")) {
+    query.delete("pal");
+    history.replaceState(
+      null,
+      "",
+      location.pathname + (query.size ? "?" + query : ""),
+    );
   }
   Brag.offer(location.search, (id) => {
     if (players.size) Party.play(id);
     else keyboard(true, () => Party.play(id));
   });
+  if (invited && !$("modal").open) {
+    modal(
+      '<div id="invited"></div><h2>You’re in the squad!</h2><p>Finish one game and you and your friend both unlock the Bestie hearts. They’re not for sale.</p><button class="gold" id="ok">Bet. Let’s go</button>',
+    );
+    $("invited").append(Invite.poster());
+    $("ok").onclick = closeModal;
+  }
   window.onkeydown = window.onkeyup = key;
   window.onblur = releaseKeyboard;
   setInterval(() => {

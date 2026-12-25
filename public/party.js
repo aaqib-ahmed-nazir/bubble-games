@@ -20,7 +20,7 @@ const Party = (() => {
     lastPlayed = "",
     decor = "";
   const votes = new Map();
-  let opts = { fill: 4, level: 1, decor: "auto", rounds: 5 };
+  let opts = { fill: 4, level: 1, decor: "auto", rounds: 5, picks: { map: "living", mode: "pops" } };
   let easy = false;
   try {
     const saved = JSON.parse(localStorage.getItem("bubble-games-setup") || "{}");
@@ -28,6 +28,7 @@ const Party = (() => {
     if ([0, 1, 2].includes(saved.level)) opts.level = saved.level;
     if (["auto", "xmas", "spooky", "party", "cosy"].includes(saved.decor)) opts.decor = saved.decor;
     if ([3, 5, 7].includes(saved.rounds)) opts.rounds = saved.rounds;
+    for (const k in opts.picks) if (typeof saved.picks?.[k] === "string") opts.picks[k] = saved.picks[k];
   } catch {}
   const keepOpts = () => {
     try {
@@ -79,7 +80,8 @@ const Party = (() => {
       ready.add(m.id);
       Stage.sfx.ding();
       paintReady();
-    } else if (seat && m.t === token) spec.pick?.(seat, m.n);
+    } else if (mode === "intro" && m.id === captain() && (m.n === 2 || m.n === 3)) change(m.n === 2 ? "map" : "mode");
+    else if (seat && m.t === token) spec.pick?.(seat, m.n);
     else if (mode === "results" && m.id === captain()) resultPick(m.n);
   }
   const player = (pid) => cast.find((p) => p.id === pid);
@@ -182,6 +184,7 @@ const Party = (() => {
       Den.update(dt, t);
       flush();
     });
+    Invite.check().then(() => mode === "hub" && Invite.announce());
   }
   // On a phone there is a player from the start. The badge changes who it is.
   function seatMe() {
@@ -402,6 +405,20 @@ const Party = (() => {
       },
     }));
   }
+  // Some games have a choice of places and rules. Game Night picks for you.
+  const chosen = (info, k) => info.picks[k].find((o) => o.id === (night ? G?.pick : opts.picks)?.[k]) || info.picks[k][0];
+  const howTo = (info, list) => {
+    const extra = info.picks && chosen(info, "map").how;
+    return extra ? [...list.slice(0, 2), extra] : list;
+  };
+  function change(k, to) {
+    const list = Catalog.get(id)?.picks?.[k];
+    if (mode !== "intro" || night || !list) return;
+    opts.picks[k] = to || list[(list.indexOf(chosen(Catalog.get(id), k)) + 1) % list.length].id;
+    keepOpts();
+    Stage.sfx.pop(3);
+    play(id);
+  }
   function play(next, byPhone) {
     if (next === "kart") return night ? kartRound() : kartFromHub(byPhone);
     if (!makers[next]) return;
@@ -424,6 +441,7 @@ const Party = (() => {
     $("stage").hidden = $("overlay").hidden = $("pause").hidden = false;
     G = {
       cast,
+      pick: info.picks && Object.fromEntries(Object.entries(info.picks).map(([k, list]) => [k, night ? Hype.pick(list).id : chosen(info, k).id])),
       get level() {
         return easy ? 0 : opts.level;
       },
@@ -467,7 +485,13 @@ const Party = (() => {
     for (const p of cast)
       if (!p.bot) {
         players.get(p.id).taps = { a: 0, b: 0 };
-        view(p.id, { l: "ready", t: ++token, title: info.icon + " " + info.name, how: info.how });
+        view(p.id, {
+          l: "ready",
+          t: ++token,
+          title: info.icon + " " + info.name,
+          how: info.picks ? [chosen(info, "mode").line, ...howTo(info, info.how).slice(-3)] : info.how,
+          o: info.picks && !night && p.id === captain() ? [chosen(info, "map").name, chosen(info, "mode").name] : undefined,
+        });
       }
     timer = 40;
     Stage.run(frame);
@@ -487,9 +511,24 @@ const Party = (() => {
     c.querySelector("img").src = "/cover-" + id + ".webp";
     c.querySelector("small").textContent = night ? night.theme.icon + " Round " + (night.at + 1) + " of " + night.list.length : info.icon + " " + info.kind;
     c.querySelector("h2").textContent = info.name;
-    c.querySelector("p").textContent = info.line;
+    c.querySelector("p").textContent = info.picks ? chosen(info, "mode").line : info.line;
+    if (info.picks) {
+      for (const k in info.picks) {
+        const row = document.createElement("div");
+        row.className = "picks";
+        for (const o of info.picks[k]) {
+          const b = document.createElement("button");
+          b.textContent = o.name;
+          b.className = o === chosen(info, k) ? "on" : "";
+          b.disabled = !!night;
+          b.onclick = () => change(k, o.id);
+          row.append(b);
+        }
+        c.querySelector("ol").before(row);
+      }
+    }
     const keys = players.has("keys") && !directPlay && !captain();
-    for (const h of keys && spec.keys ? spec.keys : (directPlay && info.touch) || info.how) {
+    for (const h of howTo(info, keys && spec.keys ? spec.keys : (directPlay && info.touch) || info.how)) {
       const li = document.createElement("li");
       li.textContent = h;
       c.querySelector("ol").append(li);
@@ -684,6 +723,7 @@ const Party = (() => {
       night.at++;
     }
     finale = !!night && night.at >= night.list.length;
+    if (humans().length) Invite.finished();
     broadcast();
     podiumScene(board);
     resultCard();
@@ -1102,10 +1142,12 @@ const Party = (() => {
   function trailer() {
     modal('<video id="trailer" src="/trailer.mp4" poster="/cover.png" controls autoplay playsinline></video><div id="trailerRow"><button id="shareTrailer">📤 Share trailer</button><button id="ok" class="gold">Play now</button></div>');
     Stage.sfx.duck(0);
-    const url = Garage.home() + "?trailer";
+    const url = Invite.link(Garage.home() + "?trailer");
     if (navigator.share)
-      $("shareTrailer").onclick = () =>
+      $("shareTrailer").onclick = () => {
+        Invite.shared();
         navigator.share({ title: "Bubble Games", text: "16 party games, and your phone is the controller. Watch this:", url }).catch(() => {});
+      };
     else Garage.copyButton($("shareTrailer"), url);
     $("ok").onclick = closeModal;
     $("modal").addEventListener(
@@ -1128,6 +1170,8 @@ const Party = (() => {
     $("hubKeys").onclick = () => (directPlay ? top.location.assign("/join") : keyboard());
     $("hubCpu").onclick = options;
     $("hubTrailer").onclick = trailer;
+    $("hubInvite").hidden = !Invite.hosted();
+    $("hubInvite").onclick = () => Invite.show();
     $("toHub").onclick = hub;
     if (directPlay) {
       $("hubJoin").hidden = true;

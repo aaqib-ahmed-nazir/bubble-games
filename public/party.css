@@ -309,6 +309,54 @@ body[data-scene="hub"] #roster {
 .introCard p {
   font-size: 1.15em;
 }
+/* Choosing the place and the rules */
+.picks {
+  margin-top: 0.7em;
+}
+.picks button {
+  margin: 0 0.35em 0.35em 0;
+  padding: 0.42em 0.75em;
+  font-size: 0.94em;
+  border-radius: 2em;
+  background: #e8eefc;
+  color: var(--ink);
+}
+.picks button.on {
+  background: var(--gold);
+}
+.picks button:disabled:not(.on) {
+  display: none;
+}
+.introCard:has(.picks) img {
+  width: 19em;
+}
+/* One person, one phone: nobody else to wait for, and room for thumbs. */
+body.handheld .introCard:has(.picks) > img,
+body.handheld .introCard:has(.picks) #readyRow {
+  display: none;
+}
+body.handheld .introCard:has(.picks) {
+  width: 52em;
+  padding: 1em 2em;
+}
+body.handheld .picks button {
+  padding: 0.75em 0.95em;
+}
+body.handheld .introCard:has(.picks) h2 {
+  font-size: 2.3em;
+}
+.padPicks {
+  display: flex;
+  justify-content: center;
+  gap: 0.6em;
+}
+.padPicks button {
+  background: #e8eefc;
+  color: var(--ink);
+  padding: 0.55em 1em;
+  border-radius: 2em;
+  font-size: 1em;
+}
 .introCard ol {
   margin: 0.7em 0 1em;
   padding: 0;
@@ -959,7 +1007,7 @@ body[data-scene="hub"] #roster {
 /* One phone, no TV. The controls float over the picture. One unit is about a
    hundredth of a sideways phone, and stays sensible on a tablet. */
 body.handheld {
-  --u: min(1vh, 0.58vw);
+  --u: min(calc((100vh - var(--safe-top) - var(--safe-bottom)) / 97), 0.58vw);
 }
 #touchDock {
   pointer-events: none;
@@ -1141,7 +1189,7 @@ body.handheld #deck {
   min-width: 0;
   padding: 1.2em 0.7em 0.5em;
   touch-action: pan-x;
-  mask-image: linear-gradient(90deg, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 94%, transparent);
 }
 body.handheld .tile {
   flex-basis: 10.4em;
@@ -1262,8 +1310,8 @@ body.handheld #hubHint {
     flex: 1;
   }
   #hubMini {
-    font-size: 1.3em;
-    top: 29em;
+    font-size: 1.12em;
+    top: 27em;
     left: 1.2em;
   }
   #deck {
@@ -1485,6 +1533,20 @@ body.handheld :is(#hubApp, #hubTrailer) {
   right: calc(var(--safe-right) + 1.2em);
   top: calc(var(--safe-top) + 5.4em);
 }
+body.handheld #hubInvite {
+  position: fixed;
+  right: calc(var(--safe-right) + 9.1em);
+  top: calc(var(--safe-top) + 5.4em);
+}
+#hubMini #hubInvite {
+  background: #d81f63;
+}
+body.handheld nav {
+  right: max(9px, var(--safe-right));
+}
+body.handheld #hubApp:not([hidden]) ~ #hubInvite {
+  right: calc(var(--safe-right) + 11em);
+}
 body.handheld #hubApp:not([hidden]) + #hubTrailer {
   top: calc(var(--safe-top) + 9.2em);
 }
@@ -1565,4 +1627,239 @@ body.handheld #hubApp:not([hidden]) + #hubTrailer {
   #garage .brag #cardArt canvas {
     max-height: 74dvh;
   }
+}
+
+#wardrobe header button {
+  min-width: 44px;
+  min-height: 44px;
+}
+/* A sideways phone has room across, not down. */
+@media (orientation: landscape) and (max-height: 460px) {
+  .padShow {
+    gap: 0.3em;
+    max-width: none;
+  }
+  .padShow p,
+  .padShow h3 {
+    margin: 0;
+  }
+  .padShow .padIcon {
+    font-size: 2em;
+  }
+}
+
+/* Squad drip: the prizes friends unlock, and the present they arrive in */
+#wardrobe:has(#drip) #purse {
+  display: none;
+}
+#wardrobe:has(#drip) #mirror {
+  background:
+    radial-gradient(circle at 50% 45%, #fff6, transparent 60%),
+    repeating-conic-gradient(from 0deg at 50% 45%, #8b4dff 0 15deg, #a566ff 15deg 30deg);
+}
+#dripLine {
+  margin: 0;
+  font-size: 1.05em;
+  line-height: 1.35;
+}
+#paws {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font: 1em Title;
+  color: #14479e;
+}
+#paws i {
+  font-style: normal;
+  font-size: 1.35em;
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+#paws i.in {
+  filter: none;
+  opacity: 1;
+}
+#paws i:last-of-type {
+  margin-right: 0.4em;
+}
+#prizes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+}
+#prizes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 0;
+  padding: 0.5em 0.3em;
+  border: 0.18em solid transparent;
+  background: linear-gradient(#efe6ff, #dcc9ff);
+  font: 1em Title;
+  line-height: 1.15;
+}
+#prizes canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+#prizes small {
+  margin-top: 0.25em;
+  font: 800 0.82em Body;
+  color: #7a3b9c;
+}
+#prizes .got {
+  background: linear-gradient(#e2fbea, #b9f1cd);
+}
+#prizes .got small {
+  color: #0c6246;
+}
+#prizes button[aria-pressed="true"] {
+  border-color: #f0a800;
+}
+#sendInvite {
+  flex: 1;
+  font-size: 1.15em;
+}
+#wardrobe.unboxing[open] {
+  grid-template: auto 1fr auto / 1fr;
+  width: min(620px, 96vw);
+}
+.unboxing #mirror {
+  cursor: pointer;
+  overflow: hidden;
+}
+.unboxing:not(.open) #mirrorName {
+  display: none;
+}
+.unboxing #mirrorName {
+  font: 1.9em Title;
+  color: #ffe14d;
+  background: none;
+  text-shadow:
+    0 0.08em 0 #14204a,
+    0 0 0.3em #14204a;
+  animation: dripIn 0.5s 0.35s backwards;
+}
+.reveal {
+  padding: 0.7em 1em;
+  text-align: center;
+}
+#dripRow:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  gap: 0.6em;
+}
+#wardrobe .reveal button {
+  margin-top: 0.5em;
+  font-size: 1.1em;
+}
+
+#openGift {
+  animation: dripBeat 0.8s infinite alternate ease-in-out;
+}
+.drip {
+  position: absolute;
+  z-index: 2;
+  top: -1em;
+  width: 0.7em;
+  height: 1.1em;
+  border-radius: 0.15em;
+  pointer-events: none;
+  animation: dripFall 2.6s ease-in backwards;
+}
+#invited {
+  display: flex;
+  justify-content: center;
+  margin: -0.4em 0 0.2em;
+  border-radius: 1em;
+  background: repeating-conic-gradient(from 0deg at 50% 60%, #8b4dff 0 15deg, #a566ff 15deg 30deg);
+}
+#invited canvas {
+  width: min(9em, 34vh);
+  height: min(9em, 34vh);
+}
+#invited canvas + canvas {
+  margin-left: -1.6em;
+}
+@keyframes dripFall {
+  to {
+    transform: translate(var(--x), 105vh) rotate(800deg);
+  }
+}
+@keyframes dripIn {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes dripBeat {
+  to {
+    transform: scale(1.07);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #openGift,
+  .unboxing #mirrorName {
+    animation: none;
+  }
+}
+#wardrobe header button {
+  font-size: 1.5em;
+  line-height: 1;
+  padding: 0;
+}
+/* Side by side where there is no height to stack */
+@media (orientation: landscape) and (max-height: 460px) {
+  #wardrobe.unboxing[open] {
+    grid-template: auto 1fr / 58% 1fr;
+    width: min(760px, 96vw);
+  }
+  .reveal {
+    align-self: center;
+  }
+  #dripRow:not([hidden]) {
+    flex-direction: column;
+    gap: 0;
+  }
+  #wardrobe .reveal button {
+    margin: 0.5em 0 0;
+  }
+  #modal:has(#invited) {
+    width: min(640px, 94vw);
+    display: grid;
+    grid-template-columns: 44% 1fr;
+    column-gap: 1.2em;
+    align-items: center;
+    padding: 1.2em;
+    font-size: 14px;
+  }
+  #modal:not([open]):has(#invited) {
+    display: none;
+  }
+  #invited {
+    grid-row: 1/4;
+    align-self: stretch;
+    align-items: center;
+    margin: 0;
+  }
+  #modal:has(#invited) :is(h2, p, button) {
+    margin: 0.3em 0;
+  }
+}
+@media (max-height: 300px) {
+  #prizes canvas {
+    display: none;
+  }
+  #prizes button {
+    justify-content: center;
+  }
+}
+#wardrobe #openGift:not([hidden]) {
+  display: block;
+  margin: 0.6em auto 0;
 }

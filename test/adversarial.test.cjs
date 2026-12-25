@@ -748,7 +748,7 @@ test("pairing WebSocket rate-limits malformed JSON and primitive floods", { time
 // ---- Corrupted localStorage data for Garage profiles and Party options ----
 
 function loadGarage(storage) {
-  const source = ["driver", "game", "garage"]
+  const source = ["driver", "game", "invite", "garage"]
     .map((n) => fs.readFileSync("public/" + n + ".js", "utf8"))
     .join("\n");
   return new Function("localStorage", source + "\nreturn Garage;")(storage);
@@ -825,11 +825,12 @@ test("Party options safely ignore corrupted or hostile bubble-games-setup in loc
     "123",
     '{"fill":999,"level":-1,"decor":"<script>","rounds":100,"__proto__":{"polluted":true}}',
     '{"fill":"4","level":"1","decor":null,"rounds":null}',
+    '{"picks":{"map":7,"mode":null,"extra":"x"}}',
   ]) {
     const P = loadParty(bad);
-    assert.deepEqual(P.opts, { fill: 4, level: 1, decor: "auto", rounds: 5 });
+    assert.deepEqual(P.opts, { fill: 4, level: 1, decor: "auto", rounds: 5, picks: { map: "living", mode: "pops" } });
     assert.equal(({}).polluted, undefined);
   }
   const good = loadParty('{"fill":8,"level":2,"decor":"xmas","rounds":7}');
-  assert.deepEqual(good.opts, { fill: 8, level: 2, decor: "xmas", rounds: 7 });
+  assert.deepEqual(good.opts, { fill: 8, level: 2, decor: "xmas", rounds: 7, picks: { map: "living", mode: "pops" } });
 });

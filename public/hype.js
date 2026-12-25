@@ -1,9 +1,9 @@
 // The commentary: short, silly and safe to read out in front of Gran.
 const Hype = (() => {
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
-  const wins = ["+1000 aura", "Absolute cinema", "Certified W", "Chat, is this real?", "Main character energy", "Locked in. huss huss", "Let them cook"];
-  const near = ["Lowkey robbed", "So close it hurts", "Silver-ish aura", "Next one is yours, trust", "Locked in, just late"];
-  const losses = ["Cooked.", "-1000 aura", "NPC moment", "Skill issue", "Go touch grass, then rematch", "That was a side quest", "Emotional damage"];
+  const wins = ["+1000 aura", "Absolute cinema", "Certified W", "Chat, is this real?", "Main character energy", "Locked in. huss huss", "Let them cook", "Not larping. Actual W"];
+  const near = ["Lowkey robbed", "So close it hurts", "Silver-ish aura", "Next one is yours, trust", "Locked in, just late", "Larping as first place"];
+  const losses = ["Cooked.", "-1000 aura", "NPC moment", "Skill issue", "Go touch grass, then rematch", "That was a side quest", "Emotional damage", "Larping as a winner"];
   // One champion's name per animal, in slot order.
   const names = [
     "Bubblino Purrfettino",
