@@ -16,6 +16,11 @@
     addEventListener("load", () =>
       navigator.serviceWorker?.register("/sw.js").catch(() => {}),
     );
+  // The address people share for the daily challenge.
+  if (/^\/today(\.html)?\/?$/.test(location.pathname)) {
+    if (!query.get("flap")) query.set("flap", "today");
+    return location.replace((handset ? "/phone.html?" : "/?") + query);
+  }
   if (!notch) {
     if (handset && self === top)
       location.replace("/phone.html" + location.search);

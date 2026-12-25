@@ -34,6 +34,8 @@ Nineteen party games for up to eight people. Put it on the TV and use your phone
 
 **Game Night** plays three, five or seven in a row and adds up the points.
 
+**[Today's Flap](https://games.bubblenapping.top/today)** is the daily challenge. One life, and everyone gets the same course. Share your score and see where your friends crashed.
+
 ## How to play
 
 - **TV:** open the [TV page](https://games.bubblenapping.top/?tv) and scan the code with each phone. The first phone picks the games.

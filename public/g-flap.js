@@ -4,11 +4,12 @@ Party.add("flap", (G) => {
   const S = Stage.open({ sky: "#8fdcff", fog: [44, 90], fov: 32, reach: 19, sunAt: [-9, 18, 14], sun: 2.3, fill: 1.85, ground: "#bfe8a8" });
   S.sky("#2f9df0", "#d9f6ff");
   S.cam(0, 6, 27, 0, 6, 0);
-  // The daily run deals the same posts to everyone and gives one life.
+  // The daily run deals the same course to everyone and gives one life.
   const roll = G.daily ? Daily.dice(G.daily) : Math.random;
   let over = 0,
     waiting = !!G.daily,
     hint = false;
+  const marks = G.daily ? Daily.marks(G.daily) : [];
   const n = G.cast.length,
     TOP = 11.6,
     SPACE = 9.5,
@@ -71,6 +72,7 @@ Party.add("flap", (G) => {
     q.mid = q.at = mid;
     q.sway = made > 16 && roll() < 0.5 ? 1.1 : 0;
     q.seen.clear();
+    q.mark = marks.find((m) => m.at === made);
     made++;
   }
   gates.forEach(place);
@@ -139,7 +141,7 @@ Party.add("flap", (G) => {
     clock: !G.daily,
     chips: !G.daily || n > 1,
     banner: G.daily ? () => "🪶 " + Math.max(...G.cast.map((p) => p.score)) : undefined,
-    unit: (p) => (G.daily ? Daily.posts(p.score) : p.score + (p.score === 1 ? " point" : " points")),
+    unit: (p) => p.score + (p.score === 1 ? " point" : " points"),
     keys: ["Tap Space to flap", "Every gap scores. Five in a row and they count double", "Crash and a bubble carries you for a bit"],
     idle(dt, t) {
       layout(dt * 0.4);
@@ -208,6 +210,11 @@ Party.add("flap", (G) => {
             if (p.out) continue;
             p.run++;
             const worth = p.run > 5 && !G.daily ? 2 : 1;
+            if (q.mark && p.id === "keys") {
+              S.float(q.mark.cheer, p.x + 2, p.y + 3, p.z, q.mark.color, 60);
+              S.burst(p.x + 1, p.y, p.z, { n: 30, color: [q.mark.color, "#ffffff"], speed: 6, size: 0.28, gravity: 4 });
+              G.sfx.win();
+            }
             G.score(p, worth, p.bot ? null : { x: p.x, y: p.y + 1.7, z: p.z });
             if (p.bot) continue;
             (G.daily ? p.run % 5 === 0 : p.run > 5) ? G.sfx.ding() : G.sfx.coin();
@@ -234,6 +241,7 @@ Party.add("flap", (G) => {
       if (p.y < aim && p.vy < 1.5) p.hit("a");
     },
     draw() {
+      for (const q of gates) if (q.mark && !waiting) Stage.tag(q.mark, q.g.position.x, q.at - q.gap / 2 - 1.7, 1.4);
       if (hint) Stage.text("Tap to start", Stage.W / 2, 700, 84, "#ffdf17");
       // Names stay on people. Eight tags would hide the gaps.
       for (const p of G.cast) if (!p.bot) Stage.tag(p, p.x, p.y + 1.75, p.z);

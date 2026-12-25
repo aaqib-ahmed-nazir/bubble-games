@@ -1,4 +1,4 @@
-// Today's Flap. One life, the same posts for everybody, new posts every day.
+// Today's Flap. One life, the same course for everybody, a new one every day.
 // It is worked out from the date, so there is nothing to look up or sign in to.
 const Daily = (() => {
   const info = {
@@ -7,8 +7,8 @@ const Daily = (() => {
     kind: "Daily challenge",
     icon: "🪶",
     color: "#ffb300",
-    line: "One life. Everyone gets the same posts.",
-    how: ["Tap FLAP to go up. Stop and you drop", "One life. Touch a post and it's over", "Everyone gets the same posts today. New ones tomorrow"],
+    line: "One life. Everyone gets the same course.",
+    how: ["Tap FLAP to go up. Stop and you drop", "One life. Touch a post and it's over", "Everyone gets the same course today. A new one tomorrow"],
     song: "course0",
   };
   const first = Date.UTC(2026, 11, 26);
@@ -35,7 +35,7 @@ const Daily = (() => {
   } catch {}
   let target = null;
   const played = () => me.day === number() && me.tries > 0;
-  const posts = (n) => n + (n === 1 ? " post" : " posts");
+  const points = (n) => n + (n === 1 ? " point" : " points");
   function finished(day, score) {
     if (me.day !== day) Object.assign(me, { streak: me.day === day - 1 ? me.streak + 1 : 1, day, best: 0, tries: 0 });
     me.tries++;
@@ -51,12 +51,19 @@ const Daily = (() => {
     if (target?.day === day) return me.best > target.score ? "You beat your friend's " + target.score + "!" : me.best === target.score ? "Level with your friend. One more!" : "Your friend got " + target.score + ". Run it back?";
     return [me.tries === 1 ? "First try!" : better ? "New best today!" : "Best today: " + me.best, streak()].filter(Boolean).join("  ·  ");
   }
-  // One green square for every five posts. No name and no room in the link.
+  // Where a friend, or your own best go, came to an end. Shown on the course.
+  function marks(day) {
+    const list = [];
+    if (target?.day === day && target.score) list.push({ at: target.score, name: "💥 Your friend", color: "#ff5ca8", cheer: "Passed your friend!" });
+    if (me.day === day && me.best && me.best !== target?.score) list.push({ at: me.best, name: "💥 Your best", color: "#ffd92e", cheer: "New best!" });
+    return list;
+  }
+  // One green square for every five points. No name and no room in the link.
   function text() {
-    const url = Invite.link(Garage.home() + "?flap=" + me.day + "." + me.best);
+    const url = Invite.link(Garage.home() + "today?flap=" + me.day + "." + me.best);
     return [
       "Today's Flap #" + me.day + " 🪶",
-      "🟩".repeat(Math.min(10, Math.floor(me.best / 5))) + "💥 " + posts(me.best) + ", " + me.tries + (me.tries === 1 ? " try" : " tries"),
+      "🟩".repeat(Math.min(10, Math.floor(me.best / 5))) + "💥 " + points(me.best) + ", " + me.tries + (me.tries === 1 ? " try" : " tries"),
       streak(),
       url,
     ].filter(Boolean).join("\n");
@@ -74,30 +81,39 @@ const Daily = (() => {
     else Garage.copyButton(b, text());
     return b;
   }
-  // "?flap=3.14": a friend got past 14 posts on day 3.
+  // "?flap=3.14": a friend scored 14 on day 3.
   function read(search) {
     const m = /^(\d{1,5})\.(\d{1,4})$/.exec(new URLSearchParams(search).get("flap") || "");
     return m ? { day: +m[1], score: +m[2] } : null;
   }
+  function tidy() {
+    const at = new URL(location.href);
+    at.searchParams.delete("flap");
+    history.replaceState(null, "", at.pathname + at.search);
+  }
   function offer(search, begin) {
     const d = read(search);
-    if (!d) return false;
+    if (!d) {
+      // "/today" with nobody's score on it.
+      if (new URLSearchParams(search).get("flap") !== "today") return false;
+      tidy();
+      begin();
+      return true;
+    }
     const today = d.day === number();
     if (today) target = d;
     modal('<h2>Today\'s Flap 🪶</h2><p id="goal"></p><button class="gold" id="accept">Bet. Let\'s go</button><button id="cancel">Look around first</button>');
     $("goal").textContent = today
-      ? "Your friend got past " + posts(d.score) + ". You get the same ones, and one life."
-      : "Your friend got past " + posts(d.score) + " on another day. Here's today's. One life.";
+      ? "Your friend scored " + d.score + ". You get the same course, and one life."
+      : "Your friend scored " + d.score + " on another day. Here's today's. One life.";
     $("accept").onclick = () => {
       closeModal();
       begin();
     };
     $("cancel").onclick = closeModal;
-    const tidy = new URL(location.href);
-    tidy.searchParams.delete("flap");
-    history.replaceState(null, "", tidy.pathname + tidy.search);
+    tidy();
     return true;
   }
-  return { info, number, dice, played, posts, finished, line, text, button, read, offer };
+  return { info, number, dice, played, points, finished, marks, line, text, button, read, offer };
 })();
 if (typeof module !== "undefined") module.exports = Daily;

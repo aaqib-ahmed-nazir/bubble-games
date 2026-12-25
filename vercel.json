@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/today",
+      "destination": "/today.html"
+    },
+    {
       "source": "/:code([a-zA-Z0-9]{4}|[a-zA-Z0-9]{6})",
       "destination": "/controller.html"
     }

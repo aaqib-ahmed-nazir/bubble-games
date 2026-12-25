@@ -97,6 +97,7 @@ const server = http.createServer((req, res) => {
       })
       .end("Bubble Games OK");
   if (path === "/") path = "/index.html";
+  else if (path === "/today") path = "/today.html";
   else if (
     /^\/[a-zA-Z0-9]{4}\/?$/.test(path) ||
     (preview && /^\/[a-zA-Z0-9]{6}\/?$/.test(path))

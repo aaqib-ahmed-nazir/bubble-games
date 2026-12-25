@@ -61,7 +61,7 @@ const party = path.join(out, "party.js"),
 fs.writeFileSync(party, fs.readFileSync(party, "utf8").replace("/trailer.mp4", "/trailer.mp4?v=" + film));
 const hash = createHash("sha256");
 const keep = [...published].filter(
-  (f) => !/\.mp[34]$|^(sw\.js|credits\.txt|cover\.png)$/.test(f),
+  (f) => !/\.mp[34]$|^(sw\.js|credits\.txt|cover\.png|today\.(png|html))$/.test(f),
 );
 // Any changed file makes a new version, including music, which is kept too.
 for (const f of [...published].filter((f) => !/^(sw\.js|credits\.txt)$/.test(f)).sort())

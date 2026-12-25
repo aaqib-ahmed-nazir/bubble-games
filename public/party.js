@@ -903,7 +903,7 @@ const Party = (() => {
     for (const p of board)
       if (p.id === "keys" && prize(p)) Garage.earn(p.name, roundId, prize(p), p.rank === 1 && !daily);
   }
-  // On the daily, a treat for every post.
+  // On the daily, a treat for every point.
   const prize = (p) => (daily ? Math.min(12, p.score) : prizes[p.rank - 1]);
   const standings = () => [...night.points.values()].sort((a, b) => b.total - a.total);
   function resultCard() {
@@ -955,7 +955,7 @@ const Party = (() => {
     // Playing alone, the card is about you, not about which computer won.
     if (me && !night && humans().length === 1) {
       if (daily) {
-        c.querySelector("h2").textContent = Daily.posts(me.score);
+        c.querySelector("h2").textContent = Daily.points(me.score);
         c.querySelector(".quip").textContent = Hype.quip(fresh ? 1 : 8, 8, me.score);
         $("tally").hidden = true;
       } else if (me.rank > 1) c.querySelector(".quip").textContent = "You came " + nth(me.rank) + ". " + me.quip;

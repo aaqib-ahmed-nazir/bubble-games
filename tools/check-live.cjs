@@ -7,7 +7,7 @@ const { publicOrigin } = require("./origin.cjs");
 const origin = publicOrigin(process.env.BUBBLE_KART_ORIGIN);
 
 async function verify() {
-  const todo = [...published, "join", "?tv", "?play", "?daily"];
+  const todo = [...published, "join", "today", "?tv", "?play", "?daily"];
   const headers = require("../vercel.json").headers[0].headers;
   let checked = 0;
   async function checkFile(route) {
@@ -16,7 +16,9 @@ async function verify() {
         ? "controller.html"
         : route.startsWith("?")
           ? "index.html"
-          : route;
+          : route === "today"
+            ? "today.html"
+            : route;
     const expected = fs.readFileSync("dist/" + file);
     const url = new URL(route === "index.html" ? "" : route, origin);
     const response = await fetch(url, {
