@@ -2,9 +2,9 @@
 
 Nineteen party games for up to eight people. Put it on the TV and use your phones as controllers, or play on one phone. No sign-up.
 
-**[Play](https://games.bubblenapping.top/) · [Host on a TV](https://games.bubblenapping.top/?tv) · [Join with a phone](https://games.bubblenapping.top/join) · [Trailer](https://youtu.be/UVC7eee599M)**
+**[Play](https://games.bubblenapping.top/) · [Host on a TV](https://games.bubblenapping.top/?tv) · [Join with a phone](https://games.bubblenapping.top/join) · [Trailer](https://youtu.be/b_cVBfEJuiw)**
 
-[![Trailer](docs/media/bubble-games.jpg)](https://youtu.be/UVC7eee599M)
+[![Trailer](docs/media/bubble-games.jpg)](https://youtu.be/b_cVBfEJuiw)
 
 ## Games
 
