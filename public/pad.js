@@ -1,7 +1,7 @@
 // One phone, many controllers. The TV says which layout to show and this file
 // draws it. It also sits over the picture when someone plays on one phone.
 const Pad = (() => {
-  let root, emit, view = null, sig = "", beat = 0, state, sent = "", last = 0, wait = 0, every, cursor;
+  let root, emit, view = null, sig = "", beat = 0, state, sent = "", last = 0, wait = 0, every, cursor, seats = "";
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -65,6 +65,20 @@ const Pad = (() => {
     return b;
   }
   // Dragging anywhere on the right looks around, even while holding FIRE.
+  // Small moves add up between sends, so none are lost on a slow link.
+  let lookX = 0,
+    lookY = 0,
+    lookAt = 0,
+    lookWait = 0;
+  function look() {
+    clearTimeout(lookWait);
+    const gap = performance.now() - lookAt;
+    if (gap < every) return void (lookWait = setTimeout(look, every + 1 - gap));
+    if (!lookX && !lookY) return;
+    lookAt = performance.now();
+    emit({ type: "gaze", x: lookX, y: lookY });
+    lookX = lookY = 0;
+  }
   function gaze(e) {
     const at = new Map();
     e.addEventListener("pointerdown", (m) => {
@@ -75,7 +89,9 @@ const Pad = (() => {
       const was = at.get(m.pointerId);
       if (!was) return;
       const size = Math.min(innerWidth, innerHeight);
-      emit({ type: "gaze", x: (m.clientX - was[0]) / size, y: (m.clientY - was[1]) / size });
+      lookX += (m.clientX - was[0]) / size;
+      lookY += (m.clientY - was[1]) / size;
+      look();
       at.set(m.pointerId, [m.clientX, m.clientY]);
     });
     for (const end of ["pointerup", "pointercancel"]) e.addEventListener(end, (m) => at.delete(m.pointerId));
@@ -91,6 +107,54 @@ const Pad = (() => {
     return b;
   }
   const choose = (n) => emit({ type: "pick", n, t: Number.isInteger(view?.t) ? view.t : 0 });
+  // Four move buttons. A thumb can slide between them, and the corners go
+  // diagonally, so nobody has to lift off to change direction.
+  function cross() {
+    const zone = el("div", "padZone"),
+      ring = el("div", "padCross"),
+      arrows = ["▲", "▶", "▼", "◀"].map((t, i) => {
+        const b = el("i", "", t);
+        b.style.gridArea = ["up", "right", "down", "left"][i];
+        ring.append(b);
+        return b;
+      }),
+      at = new Map();
+    let was = "";
+    zone.append(ring);
+    const read = () => {
+      const box = ring.getBoundingClientRect();
+      let x = 0,
+        y = 0;
+      for (const [cx, cy] of at.values()) {
+        const dx = cx - box.left - box.width / 2,
+          dy = cy - box.top - box.height / 2;
+        if (Math.hypot(dx, dy) < box.width * 0.09) continue;
+        const turn = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI) / 4;
+        x += Math.round(Math.cos(turn));
+        y += Math.round(Math.sin(turn));
+      }
+      x = Math.sign(x);
+      y = Math.sign(y);
+      [y < 0, x > 0, y > 0, x < 0].forEach((on, i) => arrows[i].classList.toggle("down", on));
+      const now = x + "," + y;
+      if (now === was) return;
+      was = now;
+      const d = Math.hypot(x, y) || 1;
+      state.x = x / d;
+      state.y = y / d;
+      if (x || y) buzz(8);
+      push(true);
+    };
+    zone.onpointerdown = (e) => {
+      e.preventDefault();
+      zone.setPointerCapture(e.pointerId);
+      at.set(e.pointerId, [e.clientX, e.clientY]);
+      read();
+    };
+    zone.onpointermove = (e) => at.has(e.pointerId) && (at.set(e.pointerId, [e.clientX, e.clientY]), read());
+    zone.onpointerup = zone.onpointercancel = zone.onlostpointercapture = (e) => at.delete(e.pointerId) && read();
+    return zone;
+  }
   // The stick appears wherever the thumb lands.
   function stick() {
     const zone = el("div", "padZone"),
@@ -347,12 +411,43 @@ const Pad = (() => {
     sheet.append(foot);
     body.append(sheet);
   }
+  // The captain can run the room from the sofa.
+  function people(body) {
+    root.querySelector(".padFolk")?.remove();
+    const sheet = el("div", "padShelf padFolk"),
+      list = el("div", "padSeats");
+    sheet.append(el("h3", "", "Players"));
+    for (const p of (Array.isArray(view.folk) ? view.folk : []).slice(0, 8)) {
+      const row = el("div");
+      row.append(el("span", "", str(p?.name, 12)));
+      if (p?.me) row.append(el("small", "", "You"));
+      else {
+        let sure = false;
+        const b = tapButton("padTool", "Kick", () => {
+          if (sure) return choose(52 + (p?.slot | 0));
+          sure = true;
+          b.textContent = "Sure?";
+        });
+        row.append(b);
+      }
+      list.append(row);
+    }
+    const foot = el("footer");
+    foot.append(
+      tapButton("padTool", "🤖 " + str(view.bots, 24), () => choose(43)),
+      tapButton("padTool", view.shut ? "🔒 Room locked" : "🔓 Room open", () => choose(42)),
+      tapButton("gold", "Done", () => sheet.remove()),
+    );
+    sheet.append(list, foot);
+    body.append(sheet);
+  }
   const layouts = {
     hub(body) {
       const mid = el("div", "padMid");
       mid.append(
         tapButton("gold padWide", view.cap ? "Pick a game" : "Vote for a game", () => shelf(body)),
         tapButton("padWide", "👗 Dress up", () => Wardrobe.open()),
+        ...(view.cap ? [tapButton("padWide", "👥 Players", () => people(body))] : []),
         el("p", "", str(view.note, 90) || "Run around while you wait"),
       );
       body.append(stick(), mid, button("green", "JUMP", "a"));
@@ -380,9 +475,22 @@ const Pad = (() => {
       const red = button("red", str(view.a, 12), "a");
       if (view.b) keys.append(button("blue small", str(view.b, 12), "b"));
       keys.append(red);
-      body.append(stick());
-      if (view.gaze) body.append(gaze(el("div", "padGaze")), gaze(red) && keys);
-      else body.append(keys);
+      body.append(stick(), keys);
+    },
+    // Move with one thumb, aim and fire with the other.
+    fps(body) {
+      const keys = el("div", "padKeys"),
+        sight = gaze(el("div", "padGaze"));
+      sight.append(el("small", "", "Slide here to aim"));
+      keys.append(gaze(button("blue small", str(view.b, 12), "b")), gaze(button("red", str(view.a, 12), "a")));
+      body.append(cross(), sight, keys);
+    },
+    // Hide and seek: only this phone knows where its cat is.
+    hide(body) {
+      const map = el("canvas", "padMap");
+      map.width = 520;
+      map.height = 300;
+      body.append(stick(), map, button("red", str(view.a, 12), "a"));
     },
     aim(body) {
       body.append(track("AIM"), button("red", str(view.a, 12), "a"));
@@ -436,7 +544,34 @@ const Pad = (() => {
       body.append(card);
     },
   };
+  function chart() {
+    const map = root.querySelector(".padMap"),
+      g = map.getContext("2d"),
+      at = (v, size) => (Math.max(0, Math.min(100, Number(v) || 0)) / 100) * size,
+      box = (r) => [at(r[0], 520), at(r[1], 300), at(r[2], 520), at(r[3], 300)];
+    g.fillStyle = "#0b1130";
+    g.fillRect(0, 0, 520, 300);
+    g.fillStyle = "#5a69b8";
+    for (const r of (Array.isArray(view.map) ? view.map : []).slice(0, 16)) {
+      if (!Array.isArray(r)) continue;
+      const [a, b, c, d] = box(r);
+      g.beginPath();
+      g.roundRect(a, b, c - a, d - b, 10);
+      g.fill();
+    }
+    const me = Array.isArray(view.me) ? view.me : [50, 50];
+    g.font = "46px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#ffdb2255";
+    g.beginPath();
+    g.arc(at(me[0], 520), at(me[1], 300), 34, 0, 7);
+    g.fill();
+    g.fillStyle = "#fff";
+    g.fillText("🐱", at(me[0], 520), at(me[1], 300) + 3);
+  }
   function live() {
+    if (view.l === "hide") chart();
     const s = root.querySelector(".padLive");
     if (s) s.textContent = str(view.live, 60);
     const a = root.querySelector(".padBtn.red span,.padBtn.huge span");
@@ -470,6 +605,9 @@ const Pad = (() => {
     } else if (v.l === "hub") {
       const p = root.querySelector(".padMid p");
       if (p) p.textContent = str(v.note, 90) || "Run around while you wait";
+      const now = JSON.stringify([v.folk, v.bots, v.shut]);
+      if (now !== seats && root.querySelector(".padFolk")) people(root.querySelector(".padBody"));
+      seats = now;
     }
     if (Number.isInteger(v.buzz) && v.buzz > 0) buzz([Math.min(400, v.buzz)]);
     live();

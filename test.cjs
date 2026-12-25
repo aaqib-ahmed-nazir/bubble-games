@@ -918,7 +918,7 @@ test("a Beat Bubble link carries a valid millisecond target, without the driver 
   );
   assert.equal(
     url.href,
-    "https://bubble-game-night.vercel.app/?challenge=b.7.1.0.1.0.20328",
+    "https://games.bubblenapping.top/?challenge=b.7.1.0.1.0.20328",
   );
   assert.deepEqual(G.fromURL(url.search), {
     mode: "chase",
@@ -962,8 +962,8 @@ test("the soundtrack pool stays at three decoded scores across an entire playlis
     "fetch",
     source +
       `
-    let muted=false,course=0,phase="race",elapsed=-2;
-    return {play(n){course=n;playMusic();return scores.get(n)},size(){return scores.size},has(n){return scores.has(n)},started(){return !!song}};
+    const Party={song:(n)=>n};let muted=false,course=0,phase="race",elapsed=-2;
+    return {play(n){course=n;playMusic();return scores.get("course"+n)},size(){return scores.size},has(n){return scores.has("course"+n)},started(){return !!song}};
   `,
   )(audio, async () => ({
     ok: true,

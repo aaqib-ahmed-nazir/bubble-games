@@ -35,6 +35,27 @@ function meow(happy) {
   voice.start(t);
   voice.stop(t + 0.42);
 }
+// A cartoon wolf: up, hold, and a long slide down. Two friends join in.
+function howl() {
+  if (!audio || muted) return;
+  [[0, 1], [0.22, 1.26], [0.4, 0.8]].forEach(([wait, high], i) => {
+    const t = audio.currentTime + wait,
+      voice = audio.createOscillator(),
+      out = audio.createGain();
+    voice.type = "triangle";
+    voice.frequency.setValueAtTime(260 * high, t);
+    voice.frequency.exponentialRampToValueAtTime(560 * high, t + 0.28);
+    voice.frequency.setValueAtTime(560 * high, t + 0.75);
+    voice.frequency.exponentialRampToValueAtTime(330 * high, t + 1.35);
+    out.gain.setValueAtTime(0.001, t);
+    out.gain.exponentialRampToValueAtTime(i ? 0.06 : 0.13, t + 0.2);
+    out.gain.setValueAtTime(i ? 0.06 : 0.13, t + 0.8);
+    out.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+    voice.connect(out).connect(audio.destination);
+    voice.start(t);
+    voice.stop(t + 1.42);
+  });
+}
 let song,
   motor,
   skid,
@@ -51,35 +72,6 @@ function playMusic() {
   const generation = ++songId,
     track = course;
   playingFinal = false;
-  if (!scores.has(track)) {
-    // Three decoded scores cover a full cup without retaining all nine.
-    if (scores.size >= 3) scores.delete(scores.keys().next().value);
-    scores.set(
-      track,
-      fetch("/course" + track + ".mp3")
-        .then((r) => {
-          if (!r.ok) throw Error("Music unavailable");
-          return r.arrayBuffer();
-        })
-        .then((data) => audio.decodeAudioData(data)),
-    );
-  }
-  scores
-    .get(track)
-    .then((buffer) => {
-      if (generation !== songId || !["race", "paused"].includes(phase)) return;
-      song = audio.createBufferSource();
-      song.buffer = buffer;
-      song.loop = true;
-      musicGain = audio.createGain();
-      musicGain.gain.value = muted || phase === "paused" ? 0 : 0.32;
-      waterFilter = audio.createBiquadFilter();
-      waterFilter.type = "lowpass";
-      waterFilter.frequency.value = 18000;
-      song.connect(waterFilter).connect(musicGain).connect(audio.destination);
-      song.start(audio.currentTime + Math.max(0, -elapsed));
-    })
-    .catch(() => scores.delete(track));
   if (!motor) {
     const voice = (type) => {
       const osc = audio.createOscillator(),
@@ -93,6 +85,37 @@ function playMusic() {
     motor = voice("triangle");
     skid = voice("sawtooth");
   }
+  const file = Party.song("course" + track);
+  if (!file) return;
+  if (!scores.has(file)) {
+    // Three decoded scores cover a full cup without retaining all nine.
+    if (scores.size >= 3) scores.delete(scores.keys().next().value);
+    scores.set(
+      file,
+      fetch("/" + file + ".mp3")
+        .then((r) => {
+          if (!r.ok) throw Error("Music unavailable");
+          return r.arrayBuffer();
+        })
+        .then((data) => audio.decodeAudioData(data)),
+    );
+  }
+  scores
+    .get(file)
+    .then((buffer) => {
+      if (generation !== songId || !["race", "paused"].includes(phase)) return;
+      song = audio.createBufferSource();
+      song.buffer = buffer;
+      song.loop = true;
+      musicGain = audio.createGain();
+      musicGain.gain.value = muted || phase === "paused" ? 0 : 0.32;
+      waterFilter = audio.createBiquadFilter();
+      waterFilter.type = "lowpass";
+      waterFilter.frequency.value = 18000;
+      song.connect(waterFilter).connect(musicGain).connect(audio.destination);
+      song.start(audio.currentTime + Math.max(0, -elapsed));
+    })
+    .catch(() => scores.delete(file));
 }
 function updateMix() {
   if (!audio || !motor) return;

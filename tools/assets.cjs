@@ -4,22 +4,25 @@ const numbered = (prefix, extension, count) =>
   Array.from({ length: count }, (_, i) => prefix + i + "." + extension);
 const games = [
   "ops",
+  "hoop",
   "tumble",
   "lives",
   "paint",
   "hot",
+  "hide",
   "snow",
   "bump",
   "vac",
   "shh",
   "roof",
+  "flap",
   "stack",
   "pop",
   "find",
   "quiz",
   "draw",
 ];
-const tunes = ["hub", "xmas", "sneak", "puzzle", "ops"];
+const tunes = ["lofi", "arcade", "disco", "beach", "rock", "hub", "xmas", "sneak", "puzzle", "ops"];
 // Bubble and the announcer.
 const lines = ["go", "ten", "aura", "came", "town", "except", "huss", "cinema", "cooked", "w", "cook", "sixseven"];
 const scripts = [
@@ -36,6 +39,8 @@ const scripts = [
   "party",
   "props",
   "stage",
+  "scan",
+  "jsqr",
   "sw",
   "wardrobe",
   ...games.map((g) => "g-" + g),

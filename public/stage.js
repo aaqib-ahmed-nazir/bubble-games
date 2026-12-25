@@ -13,7 +13,6 @@ const Stage = (() => {
     W = 1600,
     quality = 1,
     slow = 0,
-    dprNow = 0,
     big = 1;
   const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
   function mount() {
@@ -23,6 +22,11 @@ const Stage = (() => {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    try {
+      // Try one step up, in case it was only busy last time.
+      const last = Number(localStorage.getItem("bubble-quality"));
+      if (last >= 0.4 && last < 1) quality = Math.min(1, last + 0.15);
+    } catch {}
     addEventListener("resize", resize);
     resize();
   }
@@ -31,12 +35,13 @@ const Stage = (() => {
     const w = innerWidth,
       h = innerHeight;
     // Large TVs stay smooth: cap the pixels, then trade detail for speed.
-    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (w * h))) * quality;
-    renderer.setPixelRatio(ratio);
+    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (w * h)));
+    renderer.setPixelRatio(ratio * quality);
     renderer.setSize(w, h, false);
-    dprNow = Math.min(devicePixelRatio || 1, 2);
-    over.width = Math.round(w * dprNow);
-    over.height = Math.round(h * dprNow);
+    // Names and scores stay sharp for longer than the picture behind them.
+    const sharp = ratio * Math.max(0.7, quality);
+    over.width = Math.round(w * sharp);
+    over.height = Math.round(h * sharp);
     W = (H * w) / h;
     big = Math.max(1, Math.min(1.8, 520 / h));
     if (set) {
@@ -362,11 +367,15 @@ const Stage = (() => {
     if (!set) return;
     paint(dt);
     if (document.hidden || real > 0.25) return;
-    slow = slow * 0.985 + real * 0.015;
-    if (slow > 0.0235 && quality > 0.55 && set.time > 3) {
+    slow = slow * 0.97 + real * 0.03;
+    if (slow > 0.0215 && quality > 0.45 && set.time > 1.5) {
       quality -= 0.15;
       slow = 0.016;
       resize();
+      // The next visit starts at the speed this screen can manage.
+      try {
+        localStorage.setItem("bubble-quality", quality.toFixed(2));
+      } catch {}
     }
   }
   // Outlined lettering used for names, scores and calls.
@@ -557,8 +566,11 @@ const Stage = (() => {
         tune.playbackRate.setTargetAtTime(rate, audio.currentTime, 0.2);
         return level();
       }
-      tune?.stop();
-      tune = null;
+      if (tune) {
+        tuneGain.gain.setTargetAtTime(0, audio.currentTime, 0.12);
+        tune.stop(audio.currentTime + 0.6);
+      }
+      tune = tuneGain = null;
       tuneName = name;
       if (!name) return;
       if (!tapes.has(name)) {

@@ -286,3 +286,20 @@ test("invite perks count each friend once, never the inviter, and stop at five",
   for (let i = 3; i < 12; i++) await friend(i);
   assert.equal(await total(), 5);
 });
+
+test("a phone hears about rooms on its own connection only, and never on a crowded one", async () => {
+  const { createPairing } = require("../lib/pair.cjs");
+  const broker = createPairing();
+  const key = (n) => String(n).padStart(32, "0");
+  const host = (code, net, near = true, site = "a.test") => broker.request({ kind: "host", code, secret: key(code.charCodeAt(5)), near }, site, null, net);
+  const near = async (net, site = "a.test") => (await broker.request({ kind: "near" }, site, null, net)).rooms;
+  await host("AAAAAB", "1.1.1.1");
+  assert.deepEqual(await near("1.1.1.1"), ["AAAAAB"]);
+  assert.deepEqual(await near("2.2.2.2"), []);
+  assert.deepEqual(await near("1.1.1.1", "b.test"), []);
+  assert.deepEqual(await near(""), []);
+  await host("AAAAAB", "1.1.1.1", false);
+  assert.deepEqual(await near("1.1.1.1"), [], "a locked room is not offered");
+  for (const c of "CDEF") await host("AAAAA" + c, "3.3.3.3");
+  assert.deepEqual(await near("3.3.3.3"), [], "a carrier or school shares one address");
+});

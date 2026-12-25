@@ -1,6 +1,7 @@
 """Render the party tunes with NumPy and ffmpeg.
 
-The lounge, sneaking, puzzle and marching tunes are original. The Christmas medley uses
+The lounge, sneaking, puzzle, marching, lo-fi, arcade, disco, beach and rock
+tunes are original. The Christmas medley uses
 three melodies that are long out of copyright: Jingle Bells (1857), Deck the
 Halls and Good King Wenceslas (both traditional).
 """
@@ -79,6 +80,13 @@ class Tape:
             "bell": lambda: (np.sin(p + 1.1 * np.sin(3.5 * p) * np.exp(-t * 6)) + 0.3 * np.sin(2 * p)) * np.exp(-t * 3.1),
             "glock": lambda: (np.sin(p) + 0.3 * np.sin(2.76 * p) * np.exp(-t * 12)) * np.exp(-t * 4.4),
             "reed": lambda: (np.sin(p + 0.03 * np.sin(TAU * 5 * t)) + 0.33 * np.sin(3 * p) + 0.14 * np.sin(5 * p)) * np.minimum(1, t * 22),
+            "square": lambda: (np.sin(p) + np.sin(3 * p) / 3 + np.sin(5 * p) / 5 + np.sin(7 * p) / 7) * np.exp(-t * 3.2),
+            "saw": lambda: sum(np.sin(i * p) / i for i in range(1, 9)) * np.exp(-t * 4),
+            "crunch": lambda: np.tanh(3.2 * sum(np.sin(i * p) / i for i in range(1, 7))) * np.exp(-t * 2.4),
+            "keys": lambda: np.sin(p + 0.9 * np.sin(p) * np.exp(-t * 4)) * (1 + 0.15 * np.sin(TAU * 4 * t)) * np.exp(-t * 1.9),
+            "pluck": lambda: sum(np.sin(i * p) / i * np.exp(-t * (4 + 3 * i)) for i in range(1, 7)),
+            "clap": lambda: np.diff(noise) * (np.exp(-t * 30) + 0.7 * np.exp(-np.abs(t - 0.018) * 120)) * 0.5,
+            "open": lambda: np.diff(noise) * np.exp(-t * 13),
             "pad": lambda: (np.sin(p) + np.sin(p * 1.004) + 0.25 * np.sin(2 * p)) * np.minimum(1, t * 5),
         }[kind]()
         sound = sound * np.minimum(1, t * 500) * np.minimum(1, (seconds - t) * 24) * level
@@ -296,6 +304,155 @@ def ops():
     tape.save("ops", 0.8)
 
 
+def loop(name, bpm, seed, tunes, play, swing=0.0, echo=1.0):
+    """Four parts of eight bars: A, A, B, A. `play` adds the band for each bar."""
+    tape = Tape(bpm, 32, swing=swing, seed=seed)
+    for part, (line, chords, lead) in enumerate(tunes):
+        base = part * 32
+        notes, length = melody(line)
+        assert length == 32, (name, part, length)
+        for s, n, k in notes:
+            for kind, up, level, pan in lead:
+                tape.play(kind, base + s, n, k + up, level, pan)
+        for bar, sound in enumerate(chords.split()):
+            root, shape = chord(sound)
+            low = 36 + root if root > 3 else 48 + root
+            play(tape, base + bar * 4, bar, part, low, shape, voicing(sound))
+    tape.save(name, echo)
+
+
+def lofi():
+    a = """r:1 G5:.5 E5:.5 D5:1 B4:1 | C5:2 r:1 E5:.5 G5:.5 | A5:1.5 G5:.5 E5:1 C5:1 | D5:3 r:1 |
+    r:1 G5:.5 A5:.5 B5:1 G5:1 | E5:2 r:1 D5:.5 E5:.5 | F5:1 E5:.5 C5:.5 A4:1 C5:1 | D5:2 B4:2"""
+    b = """C6:1.5 B5:.5 A5:1 E5:1 | G5:2 r:1 E5:1 | F5:1.5 E5:.5 D5:1 A4:1 | B4:2 r:2 |
+    C5:.5 D5:.5 E5:1 G5:1 A5:1 | G5:1 E5:1 C5:2 | A4:1 C5:.5 D5:.5 F5:1 E5:1 | D5:3 r:1"""
+    ca, cb = "Em7 Cmaj9 Am7 G6 Em7 Am7 Dm7 G7", "Am7 Em7 Dm7 G7 Cmaj7 Am7 Dm7 G7"
+
+    def play(tape, at, bar, part, low, shape, tones):
+        for s in (0, 2.5) if bar % 2 else (0, 1.5):
+            for i, k in enumerate(tones):
+                tape.play("keys", at + s, 1.8, k, 0.075, -0.35 + i * 0.22)
+        for s, off, n in [(0, 0, 1.4), (1.5, 0, 0.5), (2.5, shape[2] - 12, 1.2)]:
+            tape.play("bass", at + s, n, low + off, 0.36)
+        for s in (0, 1.75, 2.5):
+            tape.play("kick", at + s, 0.5, level=0.34 if s == 0 else 0.24)
+        for s in (1, 3):
+            tape.play("snare", at + s, 0.3, level=0.12, pan=0.05)
+        for s in range(8):
+            tape.play("hat", at + s / 2, 0.1, level=0.02 if s % 2 else 0.035, pan=0.25)
+        # A little dust on the record.
+        for s in tape.rng.random(5) * 4:
+            tape.play("snap", at + s, 0.05, level=0.012, pan=tape.rng.random() - 0.5)
+
+    lead = [("vibes", 0, 0.2, 0.12)]
+    loop("lofi", 82, 41, [(a, ca, []), (a, ca, lead), (b, cb, [("keys", 0, 0.26, -0.1)]), (a, ca, lead)], play, swing=0.34, echo=1.5)
+
+
+def arcade():
+    a = """C5:.5 E5:.5 G5:.5 C6:.5 B5:.5 G5:.5 E5:1 | A5:.5 F5:.5 C5:.5 F5:.5 A5:1 G5:1 | E5:.5 G5:.5 B5:.5 G5:.5 A5:1 E5:1 | D5:.5 E5:.5 F5:.5 A5:.5 G5:2 |
+    C5:.5 E5:.5 G5:.5 C6:.5 D6:.5 C6:.5 G5:1 | A5:.5 C6:.5 A5:.5 F5:.5 E5:1 C5:1 | D5:.5 F5:.5 A5:.5 F5:.5 G5:.5 F5:.5 D5:.5 B4:.5 | C5:1 G5:.5 G5:.5 C6:1 r:1"""
+    b = """A5:1 E5:.5 A5:.5 C6:1 B5:.5 A5:.5 | G5:1 D5:.5 G5:.5 B5:2 | F5:1 C5:.5 F5:.5 A5:1 G5:.5 F5:.5 | E5:1 G#5:1 B5:2 |
+    C6:.5 B5:.5 A5:.5 E5:.5 A5:1 C6:1 | B5:.5 A5:.5 G5:.5 D5:.5 G5:1 B5:1 | A5:.5 G5:.5 F5:.5 A5:.5 C6:1 D6:1 | B5:.5 G5:.5 B5:.5 D6:.5 G5:2"""
+    ca, cb = "C F Em G C F G C", "Am G F E Am G F G"
+
+    def play(tape, at, bar, part, low, shape, tones):
+        for s in range(8):
+            tape.play("square", at + s / 2, 0.4, low + (12 if s % 2 else 0), 0.13, 0)
+        run = [k + 12 for k in tones] + [tones[0] + 24]
+        for s in range(16):
+            tape.play("square", at + s / 4, 0.18, run[s % len(run)], 0.034, 0.45 if s % 2 else -0.45)
+        for s in range(4):
+            tape.play("kick", at + s, 0.3, level=0.32)
+            tape.play("hat", at + s + 0.5, 0.1, level=0.07, pan=0.2)
+        for s in (1, 3):
+            tape.play("snare", at + s, 0.2, level=0.15)
+        if bar == 7:
+            for i in range(8):
+                tape.play("snare", at + 3 + i / 8, 0.1, level=0.05 + i * 0.012)
+
+    lead = [("square", 0, 0.13, -0.1), ("square", 12, 0.03, 0.4)]
+    loop("arcade", 150, 42, [(a, ca, lead[:1]), (a, ca, lead), (b, cb, lead), (a, ca, lead)], play, echo=0.7)
+
+
+def disco():
+    a = """r:.5 A4:.5 C5:.5 D5:.5 E5:1 G5:.5 E5:.5 | r:.5 D5:.5 E5:.5 D5:.5 C5:1 A4:1 | r:.5 F5:.5 F5:.5 E5:.5 C5:1 A4:.5 C5:.5 | D5:1 B4:.5 D5:.5 G5:2 |
+    r:.5 A4:.5 C5:.5 D5:.5 E5:1 A5:.5 G5:.5 | r:.5 E5:.5 G5:.5 E5:.5 D5:1 C5:1 | F5:.5 A5:.5 C6:.5 A5:.5 G5:.5 F5:.5 E5:.5 D5:.5 | E5:1 E5:.5 E5:.5 A5:1 r:1"""
+    b = """C6:1.5 A5:.5 F5:1 A5:1 | B5:1.5 G5:.5 D5:1 G5:1 | G5:1 E5:.5 G5:.5 B5:1 G5:1 | A5:2 r:.5 E5:.5 G5:.5 A5:.5 |
+    C6:1.5 A5:.5 F5:1 C6:1 | D6:1.5 B5:.5 G5:1 B5:1 | C6:.5 B5:.5 A5:.5 G5:.5 E5:1 D5:1 | E5:1 G#5:1 B5:1 r:1"""
+    ca, cb = "Am7 Am7 Fmaj7 G Am7 C Fmaj7 E7", "Fmaj7 G Em7 Am7 Fmaj7 G Am7 E7"
+
+    def play(tape, at, bar, part, low, shape, tones):
+        for s in range(8):
+            tape.play("bass", at + s / 2, 0.42, low + (12 if s % 2 else 0) + (shape[2] - 12 if s == 6 else 0), 0.33)
+        for s in (0.5, 0.75, 1.5, 2.25, 2.5, 3.5):
+            for i, k in enumerate(tones):
+                tape.play("pluck", at + s, 0.16, k + 12, 0.07, -0.45 + i * 0.12)
+        for i, k in enumerate(tones):
+            tape.play("pad", at, 3.8, k + 12, 0.018, -0.4 + i * 0.27)
+        for s in range(4):
+            tape.play("kick", at + s, 0.4, level=0.42)
+            tape.play("open", at + s + 0.5, 0.25, level=0.085, pan=0.2)
+            tape.play("hat", at + s, 0.1, level=0.04, pan=-0.2)
+        for s in (1, 3):
+            tape.play("clap", at + s, 0.3, level=0.24)
+
+    lead = [("saw", 0, 0.13, -0.1), ("bell", 12, 0.05, 0.3)]
+    loop("disco", 120, 43, [(a, ca, []), (a, ca, lead), (b, cb, [("saw", 0, 0.1, -0.1), ("reed", 0, 0.05, 0.25)]), (a, ca, lead)], play)
+
+
+def beach():
+    a = """E5:1 G5:.5 E5:.5 C5:1 r:1 | D5:.5 E5:.5 D5:.5 B4:.5 G4:1 r:1 | A4:.5 C5:.5 E5:1 D5:.5 C5:.5 A4:1 | F5:1 E5:.5 D5:.5 C5:2 |
+    E5:1 G5:.5 A5:.5 G5:1 E5:1 | D5:.5 G5:.5 D5:.5 B4:.5 D5:2 | F5:.5 A5:.5 G5:.5 F5:.5 E5:.5 D5:.5 B4:1 | C5:2 r:2"""
+    b = """A5:1 A5:.5 G5:.5 F5:1 C5:1 | G5:1 G5:.5 F5:.5 E5:1 C5:1 | F5:.5 E5:.5 D5:1 G5:1 B4:1 | C5:.5 D5:.5 E5:1 G5:2 |
+    A5:1 C6:.5 A5:.5 F5:1 A5:1 | G5:1 E5:.5 G5:.5 C6:2 | D5:.5 E5:.5 F#5:1 A5:1 F#5:1 | G5:1 F5:.5 D5:.5 B4:2"""
+    ca, cb = "C G Am F C G F C", "F C G C F C D7 G7"
+
+    def play(tape, at, bar, part, low, shape, tones):
+        for s, off, n in [(0, 0, 0.8), (1.5, shape[1], 0.4), (2, shape[2], 0.8), (3.5, shape[1], 0.4)]:
+            tape.play("bass", at + s, n, low + off - (12 if low + off > 52 else 0), 0.38)
+        for s in (0.5, 1.5, 2.5, 3.5):
+            for i, k in enumerate(tones):
+                tape.play("pluck", at + s + i * 0.02, 0.2, k + 12, 0.12, -0.35 + i * 0.2)
+        for s in (0, 2):
+            tape.play("kick", at + s, 0.4, level=0.26)
+        for s in (1, 3):
+            tape.play("snap", at + s, 0.1, level=0.16, pan=0.2)
+        for s in range(8):
+            tape.play("brush", at + s / 2, 0.15, level=0.055 if s % 2 else 0.025, pan=-0.3)
+
+    lead = [("marimba", 0, 0.34, 0.1)]
+    loop("beach", 104, 44, [(a, ca, []), (a, ca, lead), (b, cb, lead + [("glock", 12, 0.05, -0.3)]), (a, ca, lead + [("marimba", -12, 0.12, -0.3)])], play, swing=0.18)
+
+
+def rock():
+    a = """E5:.5 E5:.5 G5:.5 A5:1 G5:.5 E5:1 | D5:.5 E5:.5 G5:1 E5:2 | A5:.5 A5:.5 G5:.5 E5:1 D5:.5 E5:1 | B4:.5 D5:.5 E5:3 |
+    E5:.5 E5:.5 G5:.5 A5:1 B5:.5 A5:1 | G5:.5 A5:.5 G5:.5 E5:.5 D5:2 | C5:.5 E5:.5 G5:1 D5:.5 F#5:.5 A5:1 | E5:1 E5:.5 E5:.5 E5:1 r:1"""
+    b = """G5:1.5 B5:.5 D6:1 B5:1 | A5:1.5 F#5:.5 D5:2 | B5:1.5 A5:.5 G5:1 E5:1 | C5:.5 E5:.5 G5:1 E5:2 |
+    G5:1.5 B5:.5 D6:1 E6:1 | D6:.5 B5:.5 A5:1 F#5:2 | C6:1 B5:.5 A5:.5 G5:1 A5:1 | B5:1 B5:.5 B5:.5 B5:1 r:1"""
+    ca, cb = "Em Em A Em Em G C Em", "G D Em C G D C B"
+
+    def play(tape, at, bar, part, low, shape, tones):
+        for s in range(8):
+            tape.play("bass", at + s / 2, 0.45, low, 0.3)
+            loud = 0.075 if s in (0, 3, 6) else 0.04
+            for off, pan in [(0, -0.5), (7, 0.5), (12, 0.1)]:
+                tape.play("crunch", at + s / 2, 0.42, low + 12 + off, loud, pan)
+            tape.play("hat", at + s / 2, 0.1, level=0.075, pan=0.25)
+        for s in (0, 1.5, 2, 2.5) if bar % 2 else (0, 2, 2.5):
+            tape.play("kick", at + s, 0.4, level=0.42)
+        for s in (1, 3):
+            tape.play("snare", at + s, 0.3, level=0.27)
+        if bar in (3, 7):
+            for i in range(4):
+                tape.play("snare", at + 3 + i / 4, 0.2, level=0.12 + i * 0.03)
+        if bar == 0:
+            tape.play("open", at, 1.5, level=0.2, pan=-0.2)
+
+    lead = [("crunch", 0, 0.11, 0.05)]
+    loop("rock", 138, 45, [(a, ca, []), (a, ca, lead), (b, cb, lead + [("saw", 12, 0.04, 0.3)]), (a, ca, lead)], play, echo=0.8)
+
+
 if __name__ == "__main__":
-    for tune in sys.argv[1:] or ["hub", "xmas", "sneak", "puzzle", "ops"]:
-        {"hub": hub, "xmas": xmas, "sneak": sneak, "puzzle": puzzle, "ops": ops}[tune]()
+    every = {f.__name__: f for f in (hub, xmas, sneak, puzzle, ops, lofi, arcade, disco, beach, rock)}
+    for tune in sys.argv[1:] or every:
+        every[tune]()

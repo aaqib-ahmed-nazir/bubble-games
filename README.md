@@ -1,28 +1,31 @@
 # Bubble Games
 
-Sixteen party games for up to eight people. Put it on the TV and use your phones as controllers, or play on one phone. No sign-up.
+Nineteen party games for up to eight people. Put it on the TV and use your phones as controllers, or play on one phone. No sign-up.
 
-**[Play](https://bubble-game-night.vercel.app/) · [Host on a TV](https://bubble-game-night.vercel.app/?tv) · [Join with a phone](https://bubble-game-night.vercel.app/join) · [Trailer](https://youtu.be/UVC7eee599M)**
+**[Play](https://games.bubblenapping.top/) · [Host on a TV](https://games.bubblenapping.top/?tv) · [Join with a phone](https://games.bubblenapping.top/join) · [Trailer](https://youtu.be/UVC7eee599M)**
 
 [![Trailer](docs/media/bubble-games.jpg)](https://youtu.be/UVC7eee599M)
 
 ## Games
 
-![Covers of the sixteen games](docs/media/games.webp)
+![Covers of the nineteen games](docs/media/games.webp)
 
 | Game | What you do |
 | --- | --- |
 | Bubble Kart | Race nine tracks in five modes |
 | Bubble Ops | First-person bubble shooter, split screen. Four maps, team battles or everyone against the vacuums |
+| LeBubble Hoops | Basketball. Shoot in the green, dunk, and dodge the biggest cat in the league |
 | Tumble Cats | Obstacle race |
 | Nine Lives | Four playground dares, nine lives |
 | Messy Paws | Paint the most rug |
 | Hot Yarn | Don't be holding it when it pops |
+| Lights Out | Hide and seek in the dark, by torchlight |
 | Snowball Showdown | Snowball fight |
 | Bubble Bumpers | Knock everyone into the bath |
 | Vacuum Panic | Throw yarn at robot vacuums |
 | Shh! Santa's Asleep | Steal cookies, freeze when he looks |
 | Rooftop Dash | One-button runner |
+| Flappy Bubble | One-button flying through scratching posts |
 | Present Stackers | One-button stacking |
 | Bubble Pop | Match three |
 | Where's Bubble? | Find the cat |
@@ -33,8 +36,8 @@ Sixteen party games for up to eight people. Put it on the TV and use your phones
 
 ## How to play
 
-- **TV:** open the [TV page](https://bubble-game-night.vercel.app/?tv) and scan the code with each phone. The first phone picks the games.
-- **One phone:** open the [game](https://bubble-game-night.vercel.app/) and tap a cover. Computer players fill the empty seats.
+- **TV:** open the [TV page](https://games.bubblenapping.top/?tv) and scan the code with each phone. The first phone picks the games.
+- **One phone:** open the [game](https://games.bubblenapping.top/) and tap a cover. Computer players fill the empty seats.
 - **Keyboard:** choose **Add keyboard player**. Arrows move, Space and Shift are the buttons.
 
 **Invite friends:** when a friend plays from your link, you both unlock an outfit you cannot buy. Three and five friends unlock better ones.

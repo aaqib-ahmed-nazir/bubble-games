@@ -20,13 +20,26 @@ const Party = (() => {
     lastPlayed = "",
     decor = "";
   const votes = new Map();
-  let opts = { fill: 4, level: 1, decor: "auto", rounds: 5, picks: { map: "living", mode: "pops" } };
+  const tunes = {
+    mix: "🔀 Always changing",
+    auto: "Each game's own",
+    "tune-lofi": "☕ Lo-fi chill",
+    "tune-arcade": "👾 Arcade",
+    "tune-disco": "🪩 Disco",
+    "tune-beach": "🏝️ Beach",
+    "tune-rock": "🎸 Rock",
+    "tune-hub": "🎷 Jazz lounge",
+    "tune-xmas": "🎄 Christmas",
+    off: "Off",
+  };
+  let opts = { fill: 4, level: 1, decor: "auto", music: "mix", rounds: 5, picks: { map: "living", mode: "pops" } };
   let easy = false;
   try {
     const saved = JSON.parse(localStorage.getItem("bubble-games-setup") || "{}");
     if ([0, 2, 4, 6, 8].includes(saved.fill)) opts.fill = saved.fill;
     if ([0, 1, 2].includes(saved.level)) opts.level = saved.level;
     if (["auto", "xmas", "spooky", "party", "cosy"].includes(saved.decor)) opts.decor = saved.decor;
+    if (Object.hasOwn(tunes, saved.music)) opts.music = saved.music;
     if ([3, 5, 7].includes(saved.rounds)) opts.rounds = saved.rounds;
     for (const k in opts.picks) if (typeof saved.picks?.[k] === "string") opts.picks[k] = saved.picks[k];
   } catch {}
@@ -38,7 +51,44 @@ const Party = (() => {
   const now = () => performance.now();
   const add = (name, maker) => (makers[name] = maker);
   const humans = () => [...players.values()];
-  const captain = () => [...players.values()].find((p) => p.id !== "keys" && p.online)?.id || "";
+  // The first phone runs the room unless the host hands the crown over.
+  let crown = "";
+  const captain = () => {
+    const phones = [...players.values()].filter((p) => p.id !== "keys" && p.online);
+    return (phones.find((p) => p.id === crown) || phones[0])?.id || "";
+  };
+  // The host's choice of music replaces the one a game asks for.
+  let asking = "",
+    nextSong = 0;
+  const heard = [];
+  const songs = [...["lofi", "arcade", "disco", "beach", "rock", "hub", "sneak", "puzzle", "ops"].map((s) => "tune-" + s), ...Array.from({ length: 9 }, (_, i) => "course" + i)];
+  function song(name, rate = 1) {
+    if (opts.music === "mix") {
+      // The last ten seconds speed up whatever is on. Nothing repeats for a while.
+      if (rate > 1 && heard.length) return heard.at(-1);
+      const pool = season() === "xmas" ? [...songs, "tune-xmas"] : songs;
+      name = heard.length ? Hype.pick(pool.filter((s) => !heard.includes(s))) : name;
+      heard.push(name);
+      if (heard.length > 9) heard.shift();
+    } else if (opts.music !== "auto") name = opts.music === "off" ? "" : opts.music;
+    return name;
+  }
+  function tune(name, rate = 1) {
+    asking = name;
+    Stage.sfx.music(song(name, rate), rate);
+    clearTimeout(nextSong);
+    // A long stay in one place gets a new song too.
+    const swap = () => {
+      if (opts.music !== "mix" || !asking || mode === "off" || mode === "kart") return;
+      if (mode === "play" && left < 25) return void (nextSong = setTimeout(swap, 30000));
+      tune(asking);
+    };
+    nextSong = setTimeout(swap, 75000);
+  }
+  function hush() {
+    clearTimeout(nextSong);
+    Stage.sfx.stop();
+  }
   const season = () => Props.season(opts.decor);
   const levelNames = ["Gentle", "Lively", "Fierce"];
 
@@ -137,6 +187,7 @@ const Party = (() => {
     } else entry.want = player(pid)?.want || { l: "show", icon: "🍿", title: "Hang tight!", note: "You're in the next round." };
     flush(true);
     paintHub();
+    if ($("folk") && $("modal").open) people();
   }
   function left_(pid) {
     const entry = players.get(pid);
@@ -147,6 +198,7 @@ const Party = (() => {
       hubViews();
     } else if (mode === "intro") paintReady();
     paintHub();
+    if ($("folk") && $("modal").open) people();
   }
 
   // ---- hub ---------------------------------------------------------------
@@ -174,7 +226,7 @@ const Party = (() => {
     Den.sync(humans().map(padOf));
     S.draw = Den.draw;
     stopMusic();
-    Stage.sfx.music(decor === "xmas" ? "tune-xmas" : "tune-hub");
+    tune(decor === "xmas" ? "tune-xmas" : "tune-hub");
     broadcast();
     roster();
     paintHub();
@@ -204,7 +256,20 @@ const Party = (() => {
   function hubViews() {
     const cap = captain();
     for (const p of players.values())
-      view(p.id, { l: "hub", cap: p.id === cap, sel, note: p.id === cap ? "You're the captain. Pick what to play!" : "Vote for a game or dress up" });
+      view(
+        p.id,
+        p.id === cap
+          ? {
+              l: "hub",
+              cap: true,
+              sel,
+              note: "🐺 You're the GL, group leader. Pick what to play!",
+              folk: humans().map((q) => ({ name: q.name, slot: q.slot, me: q.id === cap })),
+              bots: botText(),
+              shut: locked,
+            }
+          : { l: "hub", cap: false, sel, note: "Vote for a game or dress up" },
+      );
   }
   function select(next) {
     if (!Catalog.get(next)) return;
@@ -230,6 +295,10 @@ const Party = (() => {
     if (!cap) return;
     if (m.n === 40) play(sel, true);
     if (m.n === 41) nightMenu();
+    if (m.n === 42) setRoomLock(!locked);
+    if (m.n === 43) fillMore();
+    if (m.n >= 52 && m.n < 60) kick(humans().find((p) => p.slot === m.n - 52 && p.id !== cap));
+    if (m.n > 41) refresh();
   }
   function paintHub() {
     if (!$("deck")) return;
@@ -269,14 +338,81 @@ const Party = (() => {
       : directPlay
         ? "Tap a game to play on this phone"
         : "Scan to join, or play with this keyboard";
-    $("hubCpu").textContent = opts.fill ? "🤖 Up to " + opts.fill + " players" : "🤖 No computers";
+    $("hubCpu").textContent = "🎵 Music & options";
     const me = directPlay && players.get("keys");
     if (me) {
       $("hubMe").querySelector("i").replaceChildren(face(me, 120));
       $("hubMe").querySelector("b").textContent = me.name;
       $("hubMe").querySelector("small").textContent = "🐟 " + Garage.wallet().balance;
     }
-    $("hubKeys").textContent = directPlay ? "📺 Join a TV" : players.has("keys") ? "Edit keyboard player" : "Add keyboard player";
+    $("hubKeys").textContent = directPlay ? "📺 Join a TV" : "👥 Players";
+  }
+  // ---- the host's list of players ----------------------------------------
+  const botText = () => (opts.fill ? "Computers fill " + opts.fill + " seats" : "No computers");
+  const spin = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+  function fillMore() {
+    opts.fill = spin([0, 2, 4, 6, 8], opts.fill);
+    keepOpts();
+  }
+  function kick(p) {
+    if (!p) return;
+    if (p.id !== "keys") return send({ type: "remove", id: p.id });
+    players.delete("keys");
+    left_("keys");
+    broadcast();
+    roster();
+  }
+  function refresh() {
+    if (mode === "hub") hubViews();
+    paintHub();
+    if ($("folk")) people();
+  }
+  let backTo = null;
+  function people(back = backTo) {
+    backTo = back;
+    modal('<h2>Players</h2><p id="seats"></p><div id="folk"></div><button id="hostIn">⌨️ Play on this screen</button><button id="bots" class="optRow">Computers<strong></strong></button><button id="shut" class="optRow">New players<strong></strong></button><button id="ok" class="gold">Done</button>');
+    const list = humans(),
+      cap = captain();
+    $("seats").textContent = list.length ? list.length + " of 8 seats taken" : "Scan the code on the TV to join, or play on this screen";
+    for (const p of list) {
+      const row = document.createElement("div"),
+        name = document.createElement("span"),
+        small = document.createElement("small"),
+        button = (label, fn) => {
+          const b = document.createElement("button");
+          b.textContent = label;
+          b.onclick = () => fn(b);
+          row.append(b);
+        };
+      small.textContent = p.id === "keys" ? "This screen" : !p.online ? "Phone away" : p.id === cap ? "👑 Group leader (GL)" : "Phone";
+      name.append(p.name, small);
+      row.append(face(p, 72), name);
+      if (p.id === "keys" && mode === "hub") button("Edit", () => keyboard());
+      if (p.id !== "keys" && p.online && p.id !== cap)
+        button("Make GL", () => {
+          crown = p.id;
+          howl();
+          refresh();
+          $("seats").textContent = "🐺 AROOO! " + p.name + " is the alpha now";
+        });
+      button(p.id === "keys" ? "Leave" : "Kick", (b) => {
+        if (p.id === "keys" || b.dataset.sure) return kick(p), refresh();
+        b.dataset.sure = 1;
+        b.textContent = "Sure?";
+      });
+      $("folk").append(row);
+    }
+    $("hostIn").hidden = players.has("keys") || list.length >= 8 || mode !== "hub";
+    $("hostIn").onclick = () => keyboard();
+    $("bots").querySelector("strong").textContent = opts.fill ? "Fill up to " + opts.fill : "Off";
+    $("bots").onclick = () => (fillMore(), refresh());
+    $("shut").querySelector("strong").textContent = locked ? "🔒 Locked out" : "Can join";
+    $("shut").onclick = () => (setRoomLock(!locked), refresh());
+    $("ok").onclick = () => {
+      closeModal();
+      backTo = null;
+      back?.();
+    };
   }
   function joinCard(m) {
     $("hubQr").src = m.qr;
@@ -300,7 +436,10 @@ const Party = (() => {
       };
       $("optList").append(b);
     };
-    const spin = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+    row("Music", () => tunes[opts.music], () => {
+      opts.music = spin(Object.keys(tunes), opts.music);
+      tune(asking);
+    });
     row("Fill the room with computers", () => (opts.fill ? "Up to " + opts.fill : "Off"), () => (opts.fill = spin([0, 2, 4, 6, 8], opts.fill)));
     row("Computer skill", () => levelNames[opts.level], () => (opts.level = spin([0, 1, 2], opts.level)));
     const names = { auto: "By date", xmas: "Christmas", cosy: "Cosy", spooky: "Spooky", party: "Birthday" };
@@ -381,7 +520,7 @@ const Party = (() => {
     const cap = (directPlay && Catalog.get(id)?.solo) || 8;
     // Team games need two even sides, even with computers switched off.
     const even = Catalog.get(id)?.teams ? Math.max(opts.fill ? 6 : 2, list.length + (list.length % 2)) : 0;
-    const want = Math.min(cap, Math.max(list.length, opts.fill, even));
+    const want = Math.min(cap, Math.max(list.length, opts.fill, even, Catalog.get(id)?.least || 0));
     const hats = season() === "xmas" ? [1, 3, 4] : season() === "party" ? [2, 5, 6] : season() === "spooky" ? [10, 9, 0] : [0, 3, 7];
     for (let s = 0; s < 8 && list.length < want; s++)
       if (!taken.has(s))
@@ -422,6 +561,11 @@ const Party = (() => {
   function play(next, byPhone) {
     if (next === "kart") return night ? kartRound() : kartFromHub(byPhone);
     if (!makers[next]) return;
+    // Someone this computer knows starts at once. Others pick a name first.
+    if (!players.size && Garage.wallet().saved) {
+      seatMe();
+      roster();
+    }
     if (!players.size) return keyboard(true, () => play(next));
     if (directPlay) parent.fillScreen?.();
     closeModal();
@@ -479,7 +623,7 @@ const Party = (() => {
     broadcast();
     // Only the current game can play music, even after a kart round.
     stopMusic();
-    Stage.sfx.music(info.song);
+    tune(info.song);
     chips();
     introCard(info);
     for (const p of cast)
@@ -628,7 +772,7 @@ const Party = (() => {
     if (mode === "play" && n <= 10 && n > 0 && n !== +$("clockFace").dataset.n) {
       Stage.sfx.tick();
       if (n === 10) {
-        Stage.sfx.music(Catalog.get(id).song, 1.1);
+        tune(Catalog.get(id).song, 1.1);
         if (id !== "shh") Stage.sfx.say("ten");
       }
     }
@@ -688,6 +832,7 @@ const Party = (() => {
     if (mode !== "play") return;
     mode = "over";
     timer = 0;
+    document.exitPointerLock?.();
     Stage.sfx.whistle();
     spec.end?.();
     for (const p of cast) view(p.id, { l: "show", icon: "🏁", title: "Time!", note: "Look up at the TV" });
@@ -712,7 +857,7 @@ const Party = (() => {
     mode = "results";
     phase = "results";
     Stage.sfx.duck(1);
-    for (const p of board) p.quip = Hype.quip(p.rank, board.length, p.score);
+    for (const p of board) p.quip = Hype.quip(p.rank, board.length, p.score, humans().length > 1 && p.id === captain());
     if (night) {
       for (const p of board) {
         const row = night.points.get(p.id) || { total: 0 };
@@ -728,10 +873,11 @@ const Party = (() => {
     podiumScene(board);
     resultCard();
     resultViews();
-    Stage.sfx.music(season() === "xmas" ? "tune-xmas" : "tune-hub");
+    tune(season() === "xmas" ? "tune-xmas" : "tune-hub");
     Stage.sfx.win();
     const winners = board.filter((p) => p.rank === 1);
-    if (board[0].slot === 0) setTimeout(() => meow(true), 700);
+    if (humans().length > 1 && board[0].id === captain()) setTimeout(howl, 700);
+    else if (board[0].slot === 0) setTimeout(() => meow(true), 700);
     setTimeout(() => mode === "results" && Stage.sfx.say(winners.every((p) => p.bot) ? "cooked" : Hype.pick(["aura", "cinema", "w"])), 1100);
     for (const p of board)
       if (p.id === "keys") Garage.earn(p.name, roundId, prizes[p.rank - 1], p.rank === 1);
@@ -925,7 +1071,7 @@ const Party = (() => {
   function leaveStage() {
     Stage.halt();
     Stage.close();
-    Stage.sfx.stop();
+    hush();
     Pad.hide();
     $("stage").hidden = $("overlay").hidden = $("hub").hidden = $("chips").hidden = $("clockFace").hidden = $("partyCard").hidden = true;
   }
@@ -1016,7 +1162,16 @@ const Party = (() => {
     const x = on("ArrowRight", "KeyD") - on("ArrowLeft", "KeyA"),
       y = on("ArrowDown", "KeyS") - on("ArrowUp", "KeyW");
     const l = e.want?.l;
-    if (l === "aim" || l === "launch") {
+    if (l === "fps") {
+      // Letters move, arrows and the mouse aim.
+      const side = on("KeyD") - on("KeyA"),
+        d = Math.hypot(side, y) || 1,
+        turn = on("ArrowRight") - on("ArrowLeft"),
+        seat = mode === "play" && player("keys");
+      e.pad.x = side / d;
+      e.pad.y = y / d;
+      if (turn && seat) spec.gaze?.(seat, turn * dt * 0.8, 0);
+    } else if (l === "aim" || l === "launch") {
       const v = l === "aim" ? 1.5 : 0.95;
       if (x || y) mouse = null;
       if (mouse && l === "aim") {
@@ -1036,6 +1191,8 @@ const Party = (() => {
     const down = e.type === "keydown";
     if (mode === "off" || mode === "kart") return;
     if (down && e.code === "Escape") {
+      // Or the same key press closes the pause menu it just opened.
+      e.preventDefault();
       if (["intro", "count", "play"].includes(mode)) pause();
       return;
     }
@@ -1062,11 +1219,23 @@ const Party = (() => {
     const digit = /^(?:Digit|Numpad)([1-8])$/.exec(e.code);
     if (down && digit && mode === "play") spec.pick?.(player("keys"), +digit[1] - 1);
   }
+  let clicks = 0;
+  // Shooting with a mouse: click to grab it, move to aim, Escape to let go.
+  function sight(e, kb) {
+    const held = document.pointerLockElement === $("overlay");
+    if (e.type === "pointermove" && held && mode === "play") spec.gaze?.(player("keys"), e.movementX / innerHeight / 2, e.movementY / innerHeight / 2);
+    // A second mouse button arrives as a move, so watch the buttons instead.
+    if (e.buttons === clicks) return;
+    clicks = e.buttons;
+    if (e.type === "pointerdown" && !held && e.pointerType === "mouse") $("overlay").requestPointerLock?.()?.catch?.(() => {});
+    press(kb, { a: (e.buttons & 1) > 0, b: (e.buttons & 2) > 0 });
+  }
   let landed = { t: 0, x: 0, y: 0 };
   function pointer(e) {
     const kb = players.get("keys");
     if (!kb || !["play", "count"].includes(mode)) return;
     const aim = kb.want?.l === "aim";
+    if (kb.want?.l === "fps" && !directPlay) return sight(e, kb);
     if (aim && e.type !== "pointerup") {
       // Aim exactly where the mouse is, whatever slice of screen a game uses.
       const [top, height] = spec.span || [0, 1],
@@ -1098,12 +1267,18 @@ const Party = (() => {
     phase = "paused";
     Stage.halt();
     keysDown.clear();
+    document.exitPointerLock?.();
     Pad.release();
     Stage.sfx.level();
     broadcast();
     for (const p of cast) view(p.id, { l: "show", icon: "⏸️", title: "Paused", note: "Back in a moment" });
     flush(true);
-    modal('<h2>Snack break!</h2><button id="resume" class="gold">Keep playing</button><button id="restart">Start this game again</button><button id="exit">All games</button>');
+    pauseMenu();
+  }
+  function pauseMenu() {
+    modal('<h2>Snack break!</h2><button id="resume" class="gold">Keep playing</button><button id="restart">Start this game again</button><button id="folks">👥 Players</button><button id="exit">All games</button>');
+    $("folks").hidden = directPlay;
+    $("folks").onclick = () => people(pauseMenu);
     $("resume").onclick = resume;
     $("restart").onclick = () => play(id);
     $("exit").onclick = hub;
@@ -1141,12 +1316,12 @@ const Party = (() => {
   }
   function trailer() {
     modal('<video id="trailer" src="/trailer.mp4" poster="/cover.png" controls autoplay playsinline></video><div id="trailerRow"><button id="shareTrailer">📤 Share trailer</button><button id="ok" class="gold">Play now</button></div>');
-    Stage.sfx.duck(0);
+    hush();
     const url = Invite.link(Garage.home() + "?trailer");
     if (navigator.share)
       $("shareTrailer").onclick = () => {
         Invite.shared();
-        navigator.share({ title: "Bubble Games", text: "16 party games, and your phone is the controller. Watch this:", url }).catch(() => {});
+        navigator.share({ title: "Bubble Games", text: "19 party games, and your phone is the controller. Watch this:", url }).catch(() => {});
       };
     else Garage.copyButton($("shareTrailer"), url);
     $("ok").onclick = closeModal;
@@ -1154,7 +1329,7 @@ const Party = (() => {
       "close",
       () => {
         $("trailer")?.remove();
-        Stage.sfx.duck(1);
+        tune(asking);
       },
       { once: true },
     );
@@ -1167,7 +1342,7 @@ const Party = (() => {
     }
     $("playPick").onclick = () => play(sel);
     $("nightPick").onclick = nightMenu;
-    $("hubKeys").onclick = () => (directPlay ? top.location.assign("/join") : keyboard());
+    $("hubKeys").onclick = () => (directPlay ? top.location.assign("/join#scan") : people(null));
     $("hubCpu").onclick = options;
     $("hubTrailer").onclick = trailer;
     $("hubInvite").hidden = !Invite.hosted();
@@ -1188,6 +1363,7 @@ const Party = (() => {
       const kb = players.get("keys");
       if (kb) kb.pad = rest();
     });
+    $("overlay").addEventListener("contextmenu", (e) => players.get("keys")?.want?.l === "fps" && e.preventDefault());
     for (const type of ["pointermove", "pointerdown", "pointerup"]) $("overlay").addEventListener(type, pointer);
     document.addEventListener("visibilitychange", () => document.hidden && directPlay && pause());
   }
@@ -1207,6 +1383,8 @@ const Party = (() => {
     pause,
     resume,
     options,
+    leader: captain,
+    song,
     paintHub,
     count,
     on: () => mode !== "off" && mode !== "kart",

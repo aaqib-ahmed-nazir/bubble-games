@@ -28,7 +28,7 @@ const Garage = (() => {
     Array.from(crypto.getRandomValues(new Uint32Array(3))).join("-");
   const driverId = (value) => (Racer.slot(value) ? value : -1);
   // A LAN address or private preview URL should never leak into a shared link.
-  const home = () => "https://bubble-game-night.vercel.app/";
+  const home = () => "https://games.bubblenapping.top/";
   function cleanResult(r) {
     if (
       !r ||

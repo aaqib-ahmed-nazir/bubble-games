@@ -39,10 +39,15 @@ async function gather(pc, offer) {
   const done = new Promise((resolve) => {
     const finish = () => {
       clearTimeout(timer);
-      pc.onicegatheringstatechange = null;
+      pc.onicegatheringstatechange = pc.onicecandidate = null;
       resolve();
     };
     const timer = setTimeout(finish, 1450);
+    // Our own address and the public one are enough. Waiting for every
+    // network adapter to answer can add a second to each join.
+    pc.onicecandidate = (e) => {
+      if (e.candidate?.type === "srflx") setTimeout(finish, 60);
+    };
     pc.onicegatheringstatechange = () => {
       if (pc.iceGatheringState === "complete") finish();
     };
@@ -55,7 +60,7 @@ async function gather(pc, offer) {
 }
 function makePeer() {
   return new RTCPeerConnection({
-    iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }],
     bundlePolicy: "max-bundle",
   });
 }
@@ -90,13 +95,18 @@ class HostedConnection {
     this.readyState = 1;
     this.onopen?.();
   }
-  connect() {
+  connect(again = false) {
     if (!valid(this.code)) return this.close(4004);
     const ws = (this.ws = new WebSocket(
       location.origin.replace(/^http/, "ws") + "/api/pair",
     ));
     const init = () => {
-      if (this.readyState >= 2 || this.started || ws !== this.ws) return;
+      if (this.readyState >= 2 || ws !== this.ws) return;
+      if (again) {
+        again = false;
+        this.signal("offer", { sdp: this.sdp });
+      }
+      if (this.started) return;
       this.started = true;
       if (this.controller) this.connectPhone();
       else this.signal("host");
@@ -140,6 +150,9 @@ class HostedConnection {
   }
   async signal(kind, extra = {}) {
     if (this.readyState >= 2) return;
+    // Phones on the same connection may offer to join, unless it is locked.
+    if (kind === "host" || kind === "poll")
+      extra = { near: ![...(this.rooms?.values() ?? [])][0]?.locked };
     const body = JSON.stringify({
       kind,
       code: this.code,
@@ -192,6 +205,8 @@ class HostedConnection {
         this.pc
           .setRemoteDescription({ type: "answer", sdp: m.sdp })
           .catch(() => this.tryRelay());
+        // Home Wi-Fi links up well within this. Past it, something blocks it.
+        this.after(() => this.tryRelay(), 2200);
       }
       if (m.kind === "relay" && this.transport === "relay")
         this.inbound(m.data);
@@ -362,7 +377,7 @@ class HostedConnection {
       channel.onclose = () => {
         if (this.transport === "direct") this.close();
       };
-      const sdp = await gather(pc, await pc.createOffer());
+      const sdp = (this.sdp = await gather(pc, await pc.createOffer()));
       this.signal("offer", { sdp });
       const check = () => {
         if (this.transport || this.answer) return;
@@ -377,6 +392,18 @@ class HostedConnection {
           this.signal("offer", { sdp });
       }, 4400);
       this.after(() => this.tryRelay(), 4100);
+      // Only the server that holds the TV can pass messages on. Call again
+      // until we reach that one, or until the direct link opens.
+      let calls = 0;
+      const redial = () => {
+        if (this.transport || this.canRelay || ++calls > 5) return;
+        const old = this.ws;
+        this.connect(true);
+        old?.close();
+        this.after(() => this.tryRelay(), 1500);
+        this.after(redial, 2000);
+      };
+      this.after(redial, 3200);
     } catch {
       this.close();
     }

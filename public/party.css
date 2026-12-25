@@ -340,7 +340,7 @@ body.handheld .introCard:has(.picks) {
   padding: 1em 2em;
 }
 body.handheld .picks button {
-  padding: 0.75em 0.95em;
+  padding: 0.95em 0.95em;
 }
 body.handheld .introCard:has(.picks) h2 {
   font-size: 2.3em;
@@ -1233,16 +1233,16 @@ body.handheld #roster {
   display: none;
 }
 /* Pop-ups fit a phone on its side without scrolling. */
-body.handheld #modal:is(:has(#nights), :has(#optList), :has(#resume)) {
+body.handheld #modal:is(:has(#nights), :has(#optList), :has(#resume), :has(#nearBy)) {
   width: calc(100 * var(--u));
   padding: calc(4 * var(--u)) calc(5 * var(--u));
   font-size: calc(4 * var(--u));
 }
-body.handheld #modal:is(:has(#nights), :has(#optList), :has(#resume)) h2 {
+body.handheld #modal:is(:has(#nights), :has(#optList), :has(#resume), :has(#nearBy)) h2 {
   font-size: calc(8 * var(--u));
   margin: 0 0 calc(2 * var(--u));
 }
-body.handheld #modal:is(:has(#nights), :has(#optList), :has(#resume)) button {
+body.handheld #modal:is(:has(#nights), :has(#optList), :has(#resume), :has(#nearBy)) button {
   margin: 0 0 calc(2 * var(--u));
   padding: calc(2.6 * var(--u)) calc(3 * var(--u));
   font-size: calc(4.6 * var(--u));
@@ -1862,4 +1862,241 @@ body.handheld #hubApp:not([hidden]) + #hubTrailer {
 #wardrobe #openGift:not([hidden]) {
   display: block;
   margin: 0.6em auto 0;
+}
+
+/* The camera on the join page. */
+#scanner {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: #0b1743;
+  color: #fff;
+  text-align: center;
+}
+#scanner video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#scanner i {
+  width: min(62vmin, 20em);
+  aspect-ratio: 1;
+  border: 0.3em solid var(--gold);
+  border-radius: 1.6em;
+  box-shadow: 0 0 0 100vmax #0b174399;
+  z-index: 1;
+}
+#scanner :is(p, button) {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+}
+#scanner p {
+  color: #fff;
+  text-shadow: 0 0.1em 0.5em #0b1743;
+  top: calc(env(safe-area-inset-top) + 0.8em);
+  font: 1.25em Title;
+}
+#scanner button {
+  bottom: calc(env(safe-area-inset-bottom) + 0.9em);
+  padding: 0.7em 1.4em;
+  border: 0;
+  border-radius: 2em;
+  font: 1.05em Title;
+  color: #14204a;
+  background: #fff;
+}
+#phone #scan {
+  width: 100%;
+  margin: 0.6em 0;
+}
+
+/* Shooting: four move buttons on the left, aim and fire on the right. */
+.padCross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(62vmin, 17em);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  display: grid;
+  grid: ". up ." 1fr "left . right" 1fr ". down ." 1fr / 1fr 1fr 1fr;
+  gap: 3%;
+  pointer-events: none;
+}
+.padCross i {
+  display: grid;
+  place-items: center;
+  font: 1.7em Title;
+  color: #fff;
+  border-radius: 0.6em;
+  background: #0b1743c0;
+  border: 0.12em solid #ffffff80;
+}
+.padCross .down {
+  color: var(--ink);
+  background: linear-gradient(#ffe946, #ffbf06);
+  border-color: #fff;
+}
+.pad-fps .padGaze {
+  position: relative;
+  flex: 1.6;
+  align-self: stretch;
+  border-radius: 1.6em;
+  background: #ffffff12;
+  touch-action: none;
+}
+.pad-fps .padGaze small {
+  position: absolute;
+  top: 0.9em;
+  width: 100%;
+  text-align: center;
+  color: #ffffffa0;
+}
+#padRoot.pad-fps .padKeys {
+  position: absolute;
+  right: 3vmin;
+  bottom: 3vmin;
+  width: auto;
+  height: auto;
+  align-items: flex-end;
+  pointer-events: none;
+}
+#padRoot.pad-fps .padKeys .padBtn {
+  flex: none;
+  width: 40vmin;
+  margin: 0;
+  pointer-events: auto;
+}
+#padRoot.pad-fps .padKeys .small {
+  width: 26vmin;
+}
+#touchDock.pad-fps .padGaze {
+  position: absolute;
+  background: none;
+}
+#touchDock.pad-fps .padGaze small {
+  display: none;
+}
+#touchDock .padCross {
+  left: calc(var(--safe-left) + calc(28 * var(--u)));
+  top: calc(100% - var(--safe-bottom) - calc(33 * var(--u)));
+  width: calc(48 * var(--u));
+  opacity: 0.8;
+}
+#touchDock .padCross i {
+  font-size: calc(6 * var(--u));
+  background: #0b174390;
+}
+#touchDock .padCross .down {
+  background: linear-gradient(#ffe946, #ffbf06);
+}
+@media (orientation: portrait) {
+  #padRoot.pad-fps .padBody {
+    flex-direction: column-reverse;
+  }
+  #padRoot.pad-fps .padGaze {
+    width: 100%;
+  }
+  #padRoot.pad-fps .padKeys {
+    bottom: auto;
+    top: 24%;
+    width: auto;
+  }
+}
+/* Hide and seek: a small map between the stick and the button. */
+.padMap {
+  flex: 1.5;
+  min-width: 0;
+  max-height: 100%;
+  aspect-ratio: 26/15;
+  object-fit: contain;
+  border-radius: 0.8em;
+  background: #0b1130;
+}
+.pad-hide .padBtn {
+  max-width: 36vmin;
+}
+@media (orientation: portrait) {
+  .pad-hide .padMap {
+    flex: none;
+    width: 100%;
+    order: 1;
+  }
+}
+/* The list of players, on the TV and on the captain's phone. */
+#folk {
+  display: grid;
+  gap: 0.4em;
+  margin: 0.6em 0;
+  max-height: max(9em, calc(94vh - 24em));
+  overflow-y: auto;
+}
+#folk div {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  text-align: left;
+}
+#folk canvas {
+  width: 2.4em;
+  height: 2.4em;
+}
+#folk span {
+  flex: 1;
+  font: 1.1em Title;
+}
+#folk small {
+  display: block;
+  font: 0.72em Body;
+  color: #52648a;
+}
+#modal #folk button {
+  width: auto;
+  margin: 0;
+  padding: 0.45em 0.8em;
+  font-size: 0.85em;
+}
+#modal:has(#folk) {
+  width: min(560px, 94vw);
+}
+.padSeats {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
+  align-content: start;
+  gap: 0.5em;
+}
+.padSeats div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  min-height: 2.9em;
+  padding: 0.3em 0.8em;
+  border-radius: 0.8em;
+  background: #ffffff1f;
+  font: 1.05em Title;
+}
+.padSeats .padTool {
+  font-size: 0.9em;
+  padding: 0.45em 0.9em;
+}
+/* "Join the TV?" */
+#nearBy {
+  text-align: center;
+}
+#nearBy i {
+  font: 3em Body;
+}
+#phone #near button {
+  width: 100%;
+  margin: 0.3em 0;
 }

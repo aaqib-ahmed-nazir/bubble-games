@@ -15,6 +15,9 @@ const Hype = (() => {
     "Koalero Dormilero",
     "Scimmietto Bananetto",
   ];
+  // The group leader, better known as the GL. The pack answers with a howl.
+  const alpha = ["AROOO! Alpha W", "The GL has spoken. AROOO!", "Leader of the pack. AROOO!"],
+    omega = ["The pack wants a new GL", "GL cooked by the group chat", "Alpha? More like alfalfa"];
   const shouts = {
     pop: ["MEGA POP!", "ABSOLUTE CINEMA!", "LET THEM COOK!"],
     spill: ["Overflow!", "Cooked!", "Emotional damage!"],
@@ -22,8 +25,8 @@ const Hype = (() => {
     vase: ["Not the vase!", "-1000 aura!", "Gran saw that!"],
     wrong: ["Nope!", "Be so for real!", "Not it, chat!"],
   };
-  const quip = (rank, of, score) =>
-    score === 67 ? "SIX SEVEN" : rank === 1 ? pick(wins) : rank <= Math.max(2, Math.ceil(of / 2)) ? pick(near) : pick(losses);
+  const quip = (rank, of, score, leader) =>
+    score === 67 ? "SIX SEVEN" : leader && rank === 1 ? pick(alpha) : leader && rank === of ? pick(omega) : rank === 1 ? pick(wins) : rank <= Math.max(2, Math.ceil(of / 2)) ? pick(near) : pick(losses);
   let quiet = 0;
   // Spoken praise in the middle of a game, never twice in quick succession.
   function cook() {

@@ -1,7 +1,7 @@
 // Build-time public links must stay independent of a player's room, local
 // network and preview host. The optional setting is an HTTPS origin only.
 const { isIP } = require("node:net");
-const defaultOrigin = "https://bubble-game-night.vercel.app/";
+const defaultOrigin = "https://games.bubblenapping.top/";
 function publicOrigin(raw) {
   if (!raw) return defaultOrigin;
   const url = new URL(raw);

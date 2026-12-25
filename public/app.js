@@ -32,7 +32,7 @@ function setRoomLock(value) {
   $("lockRoom").title = locked ? "Unlock room" : "Lock room";
   $("lockRoom").innerHTML = locked ? "<i>&#xf023;</i>" : "<i>&#xf09c;</i>";
   $("home").classList.toggle("locked", locked);
-  $("scanTitle").textContent = locked ? "Room locked" : "Scan to join";
+  $("scanTitle").textContent = $("hubJoin").querySelector("h2").textContent = locked ? "Room locked" : "Scan to join";
   broadcast();
 }
 async function keepAwake() {
@@ -87,10 +87,9 @@ document.addEventListener("keydown", () => !phone && wakeAudio());
 document.addEventListener(
   "click",
   (e) => {
-    if (e.target.closest("button")) {
-      wakeAudio();
-      tone(510, 0.09, 740);
-    }
+    const button = e.target.closest("button");
+    if (button || !phone) wakeAudio();
+    if (button) tone(510, 0.09, 740);
   },
   true,
 );
@@ -113,7 +112,7 @@ function connect() {
     () => {
       if (connection.readyState === WebSocket.CONNECTING) connection.close();
     },
-    window.HostedConnection ? 12000 : 6000,
+    window.HostedConnection ? 15000 : 6000,
   );
   socket.onopen = () => {
     clearTimeout(waiting);
@@ -180,7 +179,7 @@ function connect() {
       roster();
     }
     if (m.type === "leave") {
-      if (phase === "lobby") players.delete(m.id);
+      if (phase === "lobby" || (m.kicked && Party.on())) players.delete(m.id);
       else {
         Object.assign(players.get(m.id) || {}, {
           online: false,
@@ -202,7 +201,7 @@ function connect() {
       Party.left(m.id);
       roster();
     }
-    if (["pad", "pick", "ink", "look"].includes(m.type)) Party.handle(m);
+    if (["pad", "gaze", "pick", "ink", "look"].includes(m.type)) Party.handle(m);
     if (m.type === "input") {
       let p = players.get(m.id);
       if (p) {
@@ -232,13 +231,14 @@ function connect() {
     if (phone && (event.code === 4001 || event.code === 4002)) {
       clearTimeout(retry);
       sessionStorage.removeItem("active");
+      if (event.code === 4002) turnDown(roomCode);
       autoGas = false;
       disableTilt();
       clearPad();
       signup(
         event.code === 4001
           ? "This remote moved to another tab."
-          : "Removed from the lobby.",
+          : "The host removed you from the room.",
       );
       return;
     }
@@ -716,7 +716,7 @@ function host() {
   $("modal").oncancel = (e) => {
     if (phase !== "lobby") {
       e.preventDefault();
-      if (phase === "paused") $("resume").click();
+      if (phase === "paused") ($("resume") || $("ok"))?.click();
     }
   };
   function key(e) {
@@ -790,6 +790,11 @@ function host() {
     $("invited").append(Invite.poster());
     $("ok").onclick = closeModal;
   }
+  if (directPlay) {
+    offerNear();
+    setInterval(offerNear, 15000);
+    document.addEventListener("visibilitychange", offerNear);
+  }
   window.onkeydown = window.onkeyup = key;
   window.onblur = releaseKeyboard;
   setInterval(() => {
@@ -804,10 +809,26 @@ function host() {
         });
   }, 250);
 }
+// Someone at home opened the game on the TV. Ask once, then one tap joins.
+async function offerNear() {
+  const busy = () => document.hidden || Party.mode !== "hub" || document.querySelector("dialog[open]");
+  if (busy()) return;
+  const [code] = await nearRooms();
+  if (!code || busy()) return;
+  modal(
+    '<div id="nearBy"><i>📺</i><h2>Join the TV?</h2><p></p><button class="gold" id="ok">Join in</button><button id="notNow">Not now</button></div>',
+  );
+  $("nearBy").querySelector("p").textContent = "Room " + code + " is live on your Wi-Fi.";
+  $("ok").onclick = () => top.location.assign("/" + code + "#in");
+  $("notNow").onclick = () => closeModal();
+  $("modal").addEventListener("close", () => turnDown(code), { once: true });
+}
 // A new QR scan in the same browser must reclaim the original driver's seat.
 const driverKey = "bubble-kart-driver-" + roomCode;
 let requestedName = "",
   requestedCharacter = -1,
+  // Arrived from a scan or the "Join in" button inside the game.
+  quick = false,
   identity;
 const manualJoin =
   phone && (roomCode === "JOIN" || roomCode === "CONTROLLER.HTML");
@@ -850,6 +871,24 @@ function join() {
     look: Garage.outfit(requestedName, remembered()),
   });
 }
+// Rooms opened on this same internet connection that nobody said no to.
+const turnedDown = () => (sessionStorage.notNow || "").split(",");
+const turnDown = (code) => (sessionStorage.notNow = [...turnedDown().slice(-20), code]);
+async function nearRooms() {
+  if (!window.HostedConnection) return [];
+  try {
+    const r = await fetch("/api/pair", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: '{"kind":"near"}',
+      signal: AbortSignal.timeout(2500),
+    });
+    const { rooms } = await r.json();
+    return rooms.filter((c) => /^[A-HJ-NP-Z2-9]{6}$/.test(c) && !turnedDown().includes(c)).slice(0, 3);
+  } catch {
+    return [];
+  }
+}
 // Keep browser gestures out of the remote without changing the TV or join form.
 const viewport = document.querySelector('meta[name="viewport"]');
 const normalViewport = viewport.content;
@@ -859,15 +898,50 @@ function setRemoteLock(active) {
     ? normalViewport + ",minimum-scale=1,maximum-scale=1,user-scalable=no"
     : normalViewport;
 }
+const nicknames = "Biscuit Mochi Noodle Waffle Pickles Peanut Nugget Pudding Muffin Tofu Dumpling Pretzel Olive Crumpet Taco Bean Sushi Cookie Pepper Ziggy".split(" ");
 function enterRoom() {
   $("phone").hidden = false;
   const count = window.HostedConnection ? 6 : 4;
   $("phone").innerHTML =
     `<form class="panel"><img src="/favicon.svg" class="joinIcon" alt="Bubble">
-    <h2>Bubble Games</h2><p>Enter the ${count}-character code on the TV.</p>
+    <h2>Join a TV</h2><div id="near"></div>${Scan.able() ? '<button type="button" class="gold" id="scan">📷 Scan the code</button>' : ""}
+    <p role="status" id="error"></p><p>${Scan.able() ? "Or type" : "Type"} the ${count}-character code on the TV.</p>
     <input id="room" aria-label="Room code" placeholder="Room code" maxlength="${count}" minlength="${count}" pattern="[A-Za-z0-9]{${count}}" autocapitalize="characters" spellcheck="false" autocomplete="off" required>
-    <button class="gold">Find room</button><a href="/">Play on this screen instead</a></form>`;
-  $("room").oninput = () => $("room").setCustomValidity("");
+    <button${Scan.able() ? "" : ' class="gold"'}>Find room</button><a href="/">Play on this screen instead</a></form>`;
+  $("room").oninput = () => {
+    $("room").setCustomValidity("");
+    if ($("room").value.length === count) $("phone").querySelector("form").requestSubmit();
+  };
+  const scan = async () => {
+    $("error").textContent = "";
+    const { go, note } = await Scan.open();
+    if (go) location.assign(go + "#in");
+    else if (note) $("error").textContent = note;
+  };
+  if ($("scan")) $("scan").onclick = scan;
+  // A TV on the same Wi-Fi needs one tap. Otherwise "Join a TV" inside the
+  // game goes straight to the camera.
+  let camera = $("scan") && location.hash === "#scan";
+  if (camera) history.replaceState(null, "", "/join");
+  const look = async () => {
+    const found = document.hidden ? [] : await nearRooms();
+    if (!$("near")) return;
+    $("near").replaceChildren(
+      ...found.map((code) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "gold";
+        b.textContent = "📺 Join room " + code;
+        b.onclick = () => location.assign("/" + code + "#in");
+        return b;
+      }),
+    );
+    $("scan")?.classList.toggle("gold", !found.length);
+    if (camera && !found.length) scan();
+    camera = false;
+    setTimeout(look, 6000);
+  };
+  look();
   $("phone").querySelector("form").onsubmit = (e) => {
     e.preventDefault();
     const code = $("room").value.toUpperCase();
@@ -893,6 +967,7 @@ function signup(error = "") {
   $("roomLink").textContent = "Room " + roomCode + "  ·  Change";
   $("error").textContent = error;
   $("name").value = requestedName;
+  $("name").onfocus = () => $("name").select();
   $("openGarage").onclick = Garage.show;
   chooseCharacter(requestedCharacter);
   Garage.bindSave($("name").form);
@@ -963,7 +1038,10 @@ function phoneMessage(m) {
     return;
   }
   if (typeof m.error === "string" && m.error && m.error.length <= 180) {
-    if (m.error.includes("character")) requestedCharacter = -1;
+    if (m.error.includes("character")) {
+      requestedCharacter = -1;
+      if (quick) return void ((quick = false), join());
+    }
     if (m.error.startsWith("Waiting") && sessionStorage.active === roomCode) {
       clearTimeout(retry);
       retry = setTimeout(join, 1500);
@@ -1272,7 +1350,7 @@ Garage.onLook = (name, look) => {
     Party.handle({ type: "look", id: "keys", look });
 };
 if (phone && !manualJoin) {
-  Pad.mount($("padRoot"), send);
+  Pad.mount($("padRoot"), send, 20);
   Pad.hide();
   Pad.onview = (v, bar) => {
     bar.firstChild.textContent = faces[me.slot] + " " + me.name;
@@ -1329,14 +1407,19 @@ else if (phone) {
     history.replaceState(null, "", location.pathname);
   }
   const pref = Garage.preferred();
-  requestedName = pref?.name || "";
+  // A ready-made name, so a guest can just tap Join.
+  requestedName = pref?.name || nicknames[Math.floor(Math.random() * nicknames.length)];
   requestedCharacter = pref?.selection ?? -1;
   if (sessionStorage.active === roomCode) {
     requestedName = sessionStorage.driverName;
     requestedCharacter = Number(sessionStorage.character ?? -1);
   }
+  quick = location.hash === "#in";
+  if (quick) history.replaceState(null, "", location.pathname);
   signup();
   connect();
+  // They already said yes. A saved name means there is nothing left to ask.
+  if (quick && pref?.name) $("name").form.requestSubmit();
   setInterval(() => {
     if (!document.hidden && sessionStorage.active !== roomCode) askSeats();
   }, 2400);

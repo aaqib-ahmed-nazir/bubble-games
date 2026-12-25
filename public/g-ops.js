@@ -284,7 +284,7 @@ Party.add("ops", (G) => {
     const [x, z] = first ? homes[(vac ? turn >> 1 : turn) % 5] : [...homes].sort((a, b) => rate(b) - rate(a))[0];
     Object.assign(p, {
       x: x * s, z: z * s, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.atan2(x * s - s * 9, z * s - Math.sign(z) * s * 5), pitch: 0, hp: 100, out: 0, safe: 1.8, kind: "blaster", ammo: guns.blaster.clip,
-      cool: 0, load: 0, lock: null, ping: 0, calm: 0, eye: EYE, sawAt: clock, nudge: 0, foe: null, goal: -1, at: null, stuck: 0, air: false,
+      cool: 0, load: 0, lock: null, ping: 0, calm: 0, eye: EYE, sawAt: clock, nudge: 0, turning: 0, foe: null, goal: -1, at: null, stuck: 0, air: false,
     });
     p.yarn = Math.max(p.yarn ?? 2, 1);
   }
@@ -886,28 +886,24 @@ Party.add("ops", (G) => {
     return best;
   }
   function steer(p, dt) {
-    // People: up walks, sideways turns. Holding FIRE near someone locks on,
-    // and then sideways circles around them.
+    // People: the four arrows move, aiming is separate. Holding FIRE near
+    // someone pulls the aim onto them, but never against a moving thumb.
     const x = p.pad.x,
       y = p.pad.y,
-      held = p.pad.a;
-    // With the picture in your hands the right thumb looks around instead.
-    const free = directPlay && p.id === "keys";
-    p.soft = pickTarget(p, held || p.lock ? (free ? 0.4 : 0.62) : 0.4);
+      held = p.pad.a,
+      busy = clock < p.lookedAt + 0.25;
+    // Looking glides to where the thumb asked, which hides a choppy link.
+    const glide = 1 - Math.exp(-dt * 26);
+    p.yaw += (p.turning || 0) * glide;
+    p.turning = (p.turning || 0) * (1 - glide);
+    p.soft = pickTarget(p, held ? 0.6 : 0.4);
     p.lock = held ? p.soft : null;
     const q = p.soft;
-    let side = 0;
     if (p.lock) {
-      const a = lead(p, p.lock),
-        e = wrap(a.yaw - p.yaw),
-        rate = (2.4 + Math.abs(e) * 5) * dt;
+      const e = wrap(lead(p, p.lock).yaw - p.yaw),
+        rate = (2.4 + Math.abs(e) * 5) * dt * (busy ? 0.25 : 1);
       p.yaw += clamp(e, -rate, rate);
-      side = x;
-    } else if (free) side = x;
-    else {
-      const slow = q && Math.abs(wrap(lead(p, q).yaw - p.yaw)) < 0.14 ? 0.55 : 1;
-      p.yaw -= Math.sign(x) * Math.abs(x) ** 1.5 * 3.1 * slow * dt;
-      side = x * 0.22;
+    } else if (!busy) {
       // Walking into something turns you towards the open side of it.
       if (y < -0.3 && (p.speed || 0) < 3.4) {
         const room = (turn) => {
@@ -929,7 +925,7 @@ Party.add("ops", (G) => {
     const f = [-Math.sin(p.yaw), -Math.cos(p.yaw)],
       r = [Math.cos(p.yaw), -Math.sin(p.yaw)];
     const go = -y * (y > 0 ? 0.75 : 1);
-    return { mx: f[0] * go + r[0] * side, mz: f[1] * go + r[1] * side, fire: held, yarn: p.tap("b") };
+    return { mx: f[0] * go + r[0] * x, mz: f[1] * go + r[1] * x, fire: held, yarn: p.tap("b") };
   }
   // Falling off the route means finding a new one.
   const go = (p, node, from) => {
@@ -1370,10 +1366,9 @@ Party.add("ops", (G) => {
   }
   const phone = (p) =>
     G.view(p, {
-      l: "stick",
+      l: "fps",
       a: "FIRE",
       b: "YARN",
-      gaze: directPlay && p.id === "keys",
       live: p.out > 0 ? "Bubbled! Back in " + Math.ceil(p.out) : "❤️ " + Math.ceil(p.hp / 10) * 10 + "  🧶 " + p.yarn + "  · " + unit(p),
       glow: p.kind !== "blaster",
       mood: p.out > 0 ? "#8ff2ff" : p.hp < 45 ? "#ff6b6b" : p.crew.color,
@@ -1428,11 +1423,14 @@ Party.add("ops", (G) => {
     unit: (p) => unit(p) + " · " + p.crew.name,
     gaze(p, x, y) {
       if (!p || p.out > 0) return;
-      p.yaw -= clamp(x, -0.3, 0.3) * 3.2;
+      // A flick turns further than a slow slide of the same length.
+      const fast = 1 + Math.min(0.7, Math.abs(x) * 6);
+      p.turning = (p.turning || 0) - clamp(x, -0.4, 0.4) * 3 * fast;
+      p.lookedAt = clock;
       p.tilt = clamp((p.tilt || 0) - clamp(y, -0.3, 0.3) * 1.6, -0.6, 0.7);
       if (!p.soft) p.pitch = p.tilt;
     },
-    keys: ["Arrow keys to walk and turn", "Hold Space to fire. You lock on by yourself", "Shift throws a yarn bomb"],
+    keys: ["W A S D to move, mouse or ← → to aim", "Click or Space to fire. You lock on by yourself", "Right click or Shift throws a yarn bomb"],
     banner: () => (!started ? "" : vac ? "· Wave " + (wave || 1) + "  ❤️ " + Math.max(0, lives) : "· " + tally(teams[0]) + " – " + tally(teams[1])),
     idle(dt, t) {
       clock += dt;

@@ -38,7 +38,8 @@ const Wardrobe = (() => {
       d = document.createElement("dialog");
       d.id = "wardrobe";
       document.body.append(d);
-      d.addEventListener("close", shut);
+      // The close event arrives late, so the window may be open again.
+      d.addEventListener("close", () => d.open || shut());
     }
     shut();
     d.className = "";
@@ -66,6 +67,7 @@ const Wardrobe = (() => {
     eye.lookAt(0, tall ? 1.72 : 1.45, 0);
     const here = (room = { renderer, scene, kit: null, rig: null, joy: 0, box: null, pop: 0 });
     function wear(look) {
+      if (room !== here) return;
       room.kit?.dispose();
       if (room.rig) scene.remove(room.rig.root);
       room.kit = Clay.kit();

@@ -824,13 +824,13 @@ test("Party options safely ignore corrupted or hostile bubble-games-setup in loc
     "[]",
     "123",
     '{"fill":999,"level":-1,"decor":"<script>","rounds":100,"__proto__":{"polluted":true}}',
-    '{"fill":"4","level":"1","decor":null,"rounds":null}',
+    '{"fill":"4","level":"1","decor":null,"rounds":null,"music":"constructor"}',
     '{"picks":{"map":7,"mode":null,"extra":"x"}}',
   ]) {
     const P = loadParty(bad);
-    assert.deepEqual(P.opts, { fill: 4, level: 1, decor: "auto", rounds: 5, picks: { map: "living", mode: "pops" } });
+    assert.deepEqual(P.opts, { fill: 4, level: 1, decor: "auto", music: "mix", rounds: 5, picks: { map: "living", mode: "pops" } });
     assert.equal(({}).polluted, undefined);
   }
-  const good = loadParty('{"fill":8,"level":2,"decor":"xmas","rounds":7}');
-  assert.deepEqual(good.opts, { fill: 8, level: 2, decor: "xmas", rounds: 7, picks: { map: "living", mode: "pops" } });
+  const good = loadParty('{"fill":8,"level":2,"decor":"xmas","rounds":7,"music":"tune-disco"}');
+  assert.deepEqual(good.opts, { fill: 8, level: 2, decor: "xmas", music: "tune-disco", rounds: 7, picks: { map: "living", mode: "pops" } });
 });

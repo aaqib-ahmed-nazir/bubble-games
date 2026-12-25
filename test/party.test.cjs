@@ -58,6 +58,25 @@ test("a phone's party input is rebuilt from checked fields and always carries it
   assert.equal(host.sent.length, picks);
 });
 
+test("aiming is bounded and carries the phone's own seat", () => {
+  const { host, phones } = house(2);
+  phones[0].say({ type: "gaze", id: "controller1", x: 40, y: "up", evil: 1 });
+  assert.deepEqual(host.last("gaze"), { type: "gaze", id: "controller0", x: 1, y: 0 });
+});
+
+test("the host can remove a player during a game, and a locked room keeps them out", () => {
+  const { host, phones, plug, code } = house(2);
+  phones[0].say({ type: "remove", id: "controller1" });
+  assert.equal(phones[1].closed, undefined);
+  host.say({ type: "phase", phase: "race", locked: true, open: true });
+  host.say({ type: "remove", id: "controller1" });
+  assert.equal(phones[1].closed, 4002);
+  assert.deepEqual(host.last("leave"), { type: "leave", id: "controller1", kicked: true });
+  const back = plug();
+  back.say({ type: "join", code, id: "controller1", name: "Back" });
+  assert.match(back.sent.at(-1).error, /locked/);
+});
+
 test("drawings accept only short lists of whole points with a real ink and width", () => {
   const { host, phones } = house();
   const [a] = phones;

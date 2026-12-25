@@ -19,6 +19,7 @@ function partyInput(m, id) {
       a: m.a === true,
       b: m.b === true,
     };
+  if (m.type === "gaze") return { type: "gaze", id, x: unit(m.x), y: unit(m.y) };
   if (m.type === "pick" && whole(m.n, 63) && whole(m.t, 1e6))
     return { type: "pick", id, n: m.n, t: m.t };
   if (m.type === "ink") {
@@ -152,13 +153,13 @@ function attachRoom(ws, rooms, nextCode, advertise, controllerOnly = false) {
       return;
     }
     if (host) {
-      if (m.type === "remove" && room.phase === "lobby") {
+      if (m.type === "remove") {
         const entry = room.players.get(m.id);
         if (entry) {
           room.allowed.delete(m.id);
           room.players.delete(m.id);
           entry.ws?.close(4002, "Removed by host");
-          send(ws, { type: "leave", id: m.id });
+          send(ws, { type: "leave", id: m.id, kicked: true });
         }
       }
       if (m.type === "phase") {

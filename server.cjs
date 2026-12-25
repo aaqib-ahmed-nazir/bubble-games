@@ -81,7 +81,7 @@ const server = http.createServer((req, res) => {
       const local = /^[a-z0-9.\-]+(:[0-9]+)?$/i.test(host)
         ? scheme + "//" + host
         : "";
-      header = value.replace("wss://bubble-game-night.vercel.app", local);
+      header = value.replace(/wss:[^;]+/, local);
     }
     res.setHeader(key, header);
   }
@@ -122,7 +122,7 @@ const server = http.createServer((req, res) => {
         if (error) return res.writeHead(500).end();
         if (publicURL)
           html = html.replaceAll(
-            "https://bubble-game-night.vercel.app/",
+            "https://games.bubblenapping.top/",
             publicURL.origin + "/",
           );
         res.end(html);

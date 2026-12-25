@@ -334,7 +334,7 @@ const Den = (() => {
   }
   function draw() {
     speech();
-    for (const c of rigs.values()) if (!c.p.npc) Stage.tag(c.p, c.x, c.y + c.rig.height * 1.12 + 0.55, c.z, c.p.online === false ? "…" : "");
+    for (const c of rigs.values()) if (!c.p.npc) Stage.tag(c.p, c.x, c.y + c.rig.height * 1.12 + 0.55, c.z, c.p.online === false ? "…" : players.size > 1 && c.p.id === Party.leader() ? "🐺 GL" : "");
   }
   return { open, sync, update, draw, dressRoom };
 })();
