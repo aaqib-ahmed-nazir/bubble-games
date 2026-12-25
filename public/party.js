@@ -68,8 +68,10 @@ const Party = (() => {
       return;
     }
     if (m.type === "pad") return press(entry, { x: m.x, y: m.y, a: m.a, b: m.b });
-    if (m.type === "gaze") return mode === "play" && spec.gaze?.(player(m.id), m.x, m.y);
-    if (m.type === "ink") return mode === "play" && spec.ink?.(player(m.id), m);
+    // Somebody who arrived mid-round has a phone but no seat until the next one.
+    const seat = mode === "play" && player(m.id);
+    if (m.type === "gaze") return seat && spec.gaze?.(seat, m.x, m.y);
+    if (m.type === "ink") return seat && spec.ink?.(seat, m);
     if (m.type !== "pick") return;
     if (mode === "kart") return kartPick(m);
     if (mode === "hub") return hubPick(m);
@@ -77,7 +79,7 @@ const Party = (() => {
       ready.add(m.id);
       Stage.sfx.ding();
       paintReady();
-    } else if (mode === "play" && m.t === token) spec.pick?.(player(m.id), m.n);
+    } else if (seat && m.t === token) spec.pick?.(seat, m.n);
     else if (mode === "results" && m.id === captain()) resultPick(m.n);
   }
   const player = (pid) => cast.find((p) => p.id === pid);
@@ -1097,6 +1099,24 @@ const Party = (() => {
     );
     $("ok").onclick = closeModal;
   }
+  function trailer() {
+    modal('<video id="trailer" src="/trailer.mp4" poster="/cover.png" controls autoplay playsinline></video><div id="trailerRow"><button id="shareTrailer">📤 Share trailer</button><button id="ok" class="gold">Play now</button></div>');
+    Stage.sfx.duck(0);
+    const url = Garage.home() + "?trailer";
+    if (navigator.share)
+      $("shareTrailer").onclick = () =>
+        navigator.share({ title: "Bubble Games", text: "16 party games, and your phone is the controller. Watch this:", url }).catch(() => {});
+    else Garage.copyButton($("shareTrailer"), url);
+    $("ok").onclick = closeModal;
+    $("modal").addEventListener(
+      "close",
+      () => {
+        $("trailer")?.remove();
+        Stage.sfx.duck(1);
+      },
+      { once: true },
+    );
+  }
   function setup() {
     Stage.mount();
     if ($("touchDock")) {
@@ -1107,6 +1127,7 @@ const Party = (() => {
     $("nightPick").onclick = nightMenu;
     $("hubKeys").onclick = () => (directPlay ? top.location.assign("/join") : keyboard());
     $("hubCpu").onclick = options;
+    $("hubTrailer").onclick = trailer;
     $("toHub").onclick = hub;
     if (directPlay) {
       $("hubJoin").hidden = true;
@@ -1138,6 +1159,7 @@ const Party = (() => {
     joined,
     left: left_,
     joinCard,
+    trailer,
     pause,
     resume,
     options,

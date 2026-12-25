@@ -1480,10 +1480,36 @@ body.handheld #getApp li {
   line-height: 1.75em;
   text-align: center;
 }
-body.handheld #hubApp {
+body.handheld :is(#hubApp, #hubTrailer) {
   position: fixed;
   right: calc(var(--safe-right) + 1.2em);
   top: calc(var(--safe-top) + 5.4em);
+}
+body.handheld #hubApp:not([hidden]) + #hubTrailer {
+  top: calc(var(--safe-top) + 9.2em);
+}
+#modal:has(#trailer) {
+  width: min(94vw, 135vh);
+  max-width: none;
+  padding: 1em;
+}
+#trailer {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100vh - 9em);
+  margin-bottom: 0.8em;
+  background: #0d2354;
+  border-radius: 1em;
+}
+#trailerRow {
+  display: flex;
+  gap: 0.8em;
+}
+#modal #trailerRow button {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
 }
 /* Sharing the W */
 #nextRow .bragButton,

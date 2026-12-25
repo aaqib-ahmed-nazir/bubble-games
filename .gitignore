@@ -28,4 +28,4 @@ artifacts/
 *.wav
 *.webm
 !docs/media/bubble-kart.mp4
-!docs/media/bubble-games.mp4
+!public/trailer.mp4

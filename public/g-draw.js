@@ -103,7 +103,7 @@ Party.add("draw", (G) => {
     "Banana", "Bed", "Bicycle", "Bird", "Birthday cake", "Book", "Bridge", "Broom", "Burger", "Bus", "Camera", "Carrot", "Castle",
     "Cheese", "Clock", "Cloud", "Crab", "Crown", "Dinosaur", "Dog", "Dragon", "Drum", "Duck", "Elephant", "Envelope", "Fire engine",
     "Football", "Frog", "Giraffe", "Guitar", "Hammer", "Hat", "Hedgehog", "Helicopter", "Island", "Jellyfish", "Kite", "Ladder",
-    "Lamp", "Leaf", "Lighthouse", "Lion", "Mermaid", "Mountain", "Mushroom", "Octopus", "Paintbrush", "Penguin", "Piano", "Pig",
+    "Lamp", "Leaf", "Lighthouse", "Lion", "Mermaid", "Mountain", "Mushroom", "Octopus", "Paintbrush", "Penguin", "Piano",
     "Pirate", "Popcorn", "Rabbit", "Reindeer", "Robot", "Sandcastle", "Santa", "Scarf", "Scissors", "Sheep", "Shoe", "Skateboard",
     "Sleigh", "Snail", "Snake", "Sock", "Submarine", "Swing", "Teddy bear", "Telephone", "Tent", "Toothbrush", "Tractor", "Train",
     "Treasure chest", "Turtle", "Unicorn", "Volcano", "Watermelon", "Whale", "Windmill", "Witch", "Wizard",

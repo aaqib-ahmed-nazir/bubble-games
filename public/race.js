@@ -331,7 +331,7 @@ function kart(p) {
     "#f69429",
     "#fafafa",
     "#61d443",
-    "#ff969f",
+    "#fff3e8",
     "#a5aec9",
     "#a86036",
   ][p.slot];
@@ -356,15 +356,17 @@ function kart(p) {
         [0, 2].includes(p.slot) ? "cone" : "ball",
         [3, 6].includes(p.slot) ? black : fur,
         s * (p.slot === 0 ? 7.4 : 6),
-        p.slot === 0 ? 31 : 30,
+        p.slot === 0 ? 31 : p.slot === 5 ? 35 : 30,
         0,
-        8,
-        p.slot === 0 ? 12 : 6,
-        6,
+        p.slot === 5 ? 6 : 8,
+        p.slot === 0 ? 12 : p.slot === 5 ? 17 : 6,
+        p.slot === 5 ? 4.6 : 6,
         0,
         0,
         -s * 0.23,
       );
+    if (p.slot === 5)
+      shape(body, "ball", "#ff8fb8", s * 6, 35, -1.7, 3.2, 12, 2.4, 0, 0, -s * 0.23);
     if (!p.slot) {
       shape(body, "ball", fur, s * 7, 21, 0, 9, 10, 14);
       for (let j = 0; j < 7; j++)

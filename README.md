@@ -6,9 +6,9 @@ My cat Bubble has a kart, a soap blaster and a grudge against the vacuum cleaner
 
 Bubble Games is a game night in a browser tab. Put it on the TV, let everyone scan the code with their own phone, and play sixteen party games together. Up to eight people can join. There is no app store, no sign-up and nothing to buy.
 
-[![Watch the trailer: Bubble and seven friends in the living room under the Bubble Games logo](docs/media/bubble-games.jpg)](docs/media/bubble-games.mp4)
+[![Watch the trailer: Bubble and seven friends in the living room under the Bubble Games logo](docs/media/bubble-games.jpg)](public/trailer.mp4)
 
-**[Watch the trailer](docs/media/bubble-games.mp4)** (90 seconds, sound on). In this town, every cat's out partying. Except one.
+**[Watch the trailer](public/trailer.mp4)** (90 seconds, sound on), or press **Trailer** in the game. In this town, every cat's out partying. Except one.
 
 ## The games
 
@@ -123,6 +123,7 @@ The home server uses plain HTTP on your local network. Do not expose it to the i
 | --- | --- |
 | `npm test` | Room rules, inputs, game rules, physics and pairing |
 | `npm run verify` | Tests, ghost laps, web build and release checks |
+| `npm run test:browser` | Plays every game in a real browser, on screens and phones |
 | `npm run build` | The hosted version, in `dist/` |
 | `WEB_BUILD=1 npm start` | The hosted version, on your own computer |
 

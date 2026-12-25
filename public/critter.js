@@ -9,7 +9,7 @@ const Critter = (() => {
     { fur: "#f98f2b", belly: "#fff4dd", mark: "#3a2430", paw: "#fff4dd" },
     { fur: "#fbfaf4", belly: "#ffffff", mark: "#2c2f40", paw: "#2c2f40" },
     { fur: "#5fcf47", belly: "#d9f7a4", mark: "#3a9b34", paw: "#5fcf47" },
-    { fur: "#ff9fb0", belly: "#ffc9d1", mark: "#ef6f8d", paw: "#ef6f8d" },
+    { fur: "#fff3e8", belly: "#ffffff", mark: "#ff8fb8", paw: "#ffd3e0" },
     { fur: "#a3adc6", belly: "#e6ebf5", mark: "#59617c", paw: "#8a94b0" },
     { fur: "#a4623a", belly: "#f3cfa0", mark: "#6e3c22", paw: "#f3cfa0" },
   ];
@@ -242,9 +242,13 @@ const Critter = (() => {
       s("ball", m(c.belly), 0, -5, -4.4, 15, 6.6, 9.6);
       pair((x) => s("ball", m(c.mark), x * 1.3, -1.2, -9.2, 0.9, 0.7, 0.8));
     } else if (slot === 5) {
-      pair((x) => s("cone", m(c.mark), x * 6.8, 8, -2, 7, 8, 3.6, -0.7, 0, -x * 0.4));
-      s("tube", m(c.mark), 0, -2.8, -9.2, 7, 3.4, 5.4, Math.PI / 2);
-      pair((x) => s("ball", "#a93c5b", x * 1.5, -2.8, -11, 1.4, 2, 0.9));
+      pair((x) => {
+        s("ball", m(c.fur), x * 6.4, 12.4, 1.2, 6.4, 15.5, 4.6, 0.14, 0, -x * 0.24);
+        s("ball", m(c.mark), x * 6.4, 12.4, -0.6, 3.6, 11.5, 2.6, 0.14, 0, -x * 0.24);
+        s("ball", m(c.belly), x * 2.5, -4.4, -8, 6, 4.8, 4.2);
+      });
+      s("ball", m(c.mark), 0, -2.9, -10, 2.8, 1.9, 1.7);
+      s("soft", "#ffffff", 0, -6.2, -9.7, 2.6, 2.2, 0.9);
     } else if (slot === 6) {
       pair((x) => {
         s("ball", m(c.fur), x * 10.4, 5, 1, 11, 11, 6.4);
@@ -329,9 +333,7 @@ const Critter = (() => {
           (slot === 0 ? 5.6 : 4) - f * 0.6,
         );
       }
-    } else if (slot === 5) {
-      k.shape(tail, "ring", m(c.mark), 0, 2, 1.6, 6, 6, 8, 0, Math.PI / 2);
-    } else if (slot !== 4) k.shape(tail, "ball", m(slot === 3 ? c.mark : c.fur), 0, 1, 1, slot === 1 ? 6 : 5, 5, slot === 1 ? 8 : 5);
+    } else if (slot !== 4) k.shape(tail, "ball", m(slot === 3 ? c.mark : slot === 5 ? c.belly : c.fur), 0, 1, 1, slot === 1 ? 6 : slot === 5 ? 7 : 5, slot === 5 ? 7 : 5, slot === 1 ? 8 : slot === 5 ? 7 : 5);
     k.fuse(tail);
     root.scale.setScalar(1 / 15);
     const rig = {
@@ -349,7 +351,7 @@ const Critter = (() => {
       pose: "idle",
       stride: Math.random() * 6,
       nextBlink: 1 + Math.random() * 3,
-      height: 2.45 + (look[0] ? 0.45 : 0),
+      height: 2.45 + (look[0] ? 0.45 : slot === 5 ? 0.35 : 0),
       face(dx, dz) {
         root.rotation.y = Math.atan2(-dx, -dz);
       },

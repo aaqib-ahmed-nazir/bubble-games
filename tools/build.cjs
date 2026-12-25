@@ -51,13 +51,21 @@ for (const name of ["qrcode", "dijkstrajs"]) {
     );
 }
 // The service worker keeps one complete copy of a release. Music is kept once
-// it has been heard, so opening the site does not download every tune.
+// it has been heard, so opening the site does not download every tune. The
+// trailer is never kept.
 const { published } = require("./assets.cjs");
-const hash = require("node:crypto").createHash("sha256");
+const { createHash } = require("node:crypto");
+// A new trailer gets a new address, so nobody is shown an old copy.
+const party = path.join(out, "party.js"),
+  film = createHash("sha256").update(fs.readFileSync(path.join(out, "trailer.mp4"))).digest("hex").slice(0, 10);
+fs.writeFileSync(party, fs.readFileSync(party, "utf8").replace("/trailer.mp4", "/trailer.mp4?v=" + film));
+const hash = createHash("sha256");
 const keep = [...published].filter(
-  (f) => !/\.mp3$|^(sw\.js|credits\.txt|cover\.png)$/.test(f),
+  (f) => !/\.mp[34]$|^(sw\.js|credits\.txt|cover\.png)$/.test(f),
 );
-for (const f of keep) hash.update(f).update(fs.readFileSync(path.join(out, f)));
+// Any changed file makes a new version, including music, which is kept too.
+for (const f of [...published].filter((f) => !/^(sw\.js|credits\.txt)$/.test(f)).sort())
+  hash.update(f).update(fs.readFileSync(path.join(out, f)));
 const worker = path.join(out, "sw.js");
 fs.writeFileSync(
   worker,

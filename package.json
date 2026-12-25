@@ -6,6 +6,7 @@
   "scripts": {
     "balance": "node tools/balance.cjs",
     "test": "node --test test.cjs test/*.test.cjs",
+    "test:browser": "node test/browser/games.cjs",
     "start": "node server.cjs",
     "build": "node tools/build.cjs",
     "pace": "node tools/pace.cjs",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "esbuild": "^0.28.2",
     "jsqr": "^1.4.0",
+    "playwright-core": "^1.66.1",
     "pngjs": "^7.0.0"
   }
 }

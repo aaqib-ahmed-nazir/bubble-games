@@ -74,6 +74,7 @@ const assets = new Set([
   "icon-512.png",
   "icon-maskable.png",
   "cover.png",
+  "trailer.mp4",
   "bubble.webp",
   ...scripts.map((name) => name + ".js"),
   ...numbered("course", "mp3", 9),

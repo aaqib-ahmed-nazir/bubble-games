@@ -4,7 +4,10 @@
 
 | Check | Result |
 | --- | --- |
-| `npm run verify` | 61 tests passed. All 18 ghost laps reproduced. 123 approved files in the build. |
+| `npm run verify` | 77 tests passed. All 18 ghost laps reproduced. 124 approved files in the build. |
+| `npm run test:browser` | Every game started, played and finished in a real browser as a TV, a laptop, a sideways phone and phone controllers. |
+| Random play | Simulated players pressing everything at random on a TV with phones, a laptop and a sideways phone, with phones dropping out and coming back. |
+| Faults found and fixed | A latecomer's tap, or a phone reconnecting during a pause, could stop the TV. A damaged save turned saving off. Malformed pairing messages were not counted by the rate limit. A request without a host name got a broken security header. |
 | `npm audit` | No known advisories. |
 | Whole games, TV and phones | Fifteen party games played from the captain's pick to the results and back, in one sitting, by three simulated phones pressing at random. 60 frames a second throughout. Memory and page size stayed level. |
 | Whole games, one phone | The same fifteen games by touch on a simulated sideways phone. This found one fault, a lost score when the Vacuum King fell with yarn still in the air. Fixed, then 36 more rounds without a repeat. |
@@ -13,7 +16,7 @@
 | Installed app | Install button, saved racer, and opening and playing a full game with the network off. |
 | Hostile input | Names containing HTML and malformed messages from four phones in the first twelve party games. Names stayed plain text, no errors, and the room carried on. |
 | Bubble Ops | Every spot on the map can be reached by computer players. Computer-only matches ended 30–29 and 32–32. 60 frames a second with eight windows at 1600 × 900 on an Apple laptop. |
-| Trailer | Every spoken line was transcribed from the finished mix by a speech recogniser to check it is clear. |
+| Trailer | Every spoken line was transcribed from the finished mix by a speech recogniser to check it is clear. It opens, plays and closes from the hub on a TV, a laptop, a tablet and three phone sizes. The share link opens it on a laptop and a phone. |
 
 **Not covered.** All phones above were simulated in Chromium on one computer. Safari on a real iPhone has not been tried. The hosted checks used the WebSocket fallback, because a firewall on the test computer blocked direct WebRTC. Direct WebRTC was last checked with eight simulated phones on 15 December, and that code has not changed since. Real phones, vibration, TV delay and a busy home Wi-Fi still need a proper playtest.
 

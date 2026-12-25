@@ -190,7 +190,7 @@ const Den = (() => {
     if (Math.floor(beat) !== Math.floor(old / BOUNCE)) {
       Stage.sfx.land();
       if (at > 5) {
-        S.float("huss", c.x - 0.9 + Math.sin(beat * 2.4) * 0.5, 3.9, c.z, "#fff", 46);
+        S.float("HUSS!", c.x - 0.9 + Math.sin(beat * 2.4) * 0.5, 3.9, c.z, "#fff", 46);
         Stage.sfx.say("huss", 0.4, 0.96 + Math.random() * 0.08);
       }
     }

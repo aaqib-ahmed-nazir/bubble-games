@@ -200,16 +200,22 @@ const Garage = (() => {
   let guest = cleanProfile({ id: "guest-kart", name: "Guest" }),
     reward = null;
   function load() {
+    let raw;
     try {
-      const data = JSON.parse(localStorage.getItem(storageKey) || "{}");
-      if (Array.isArray(data.profiles))
+      raw = localStorage.getItem(storageKey);
+    } catch {
+      localOK = false;
+      return memory;
+    }
+    // A damaged save is ignored. It does not mean saving is switched off.
+    try {
+      const data = JSON.parse(raw || "{}");
+      if (Array.isArray(data?.profiles))
         memory = {
           profiles: data.profiles.slice(0, 8).map(cleanProfile).filter(Boolean),
           selected: Racer.identity(data.selected) ? data.selected : "",
         };
-    } catch {
-      localOK = false;
-    }
+    } catch {}
     return memory;
   }
   function save() {

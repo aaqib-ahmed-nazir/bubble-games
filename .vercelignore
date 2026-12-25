@@ -4,6 +4,7 @@ node_modules
 dist
 *.command
 *.mp4
+!public/trailer.mp4
 *.webm
 .DS_Store
 *.log

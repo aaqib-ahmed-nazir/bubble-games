@@ -331,7 +331,7 @@ function roster() {
       ". Reconnect to continue.";
     $("again").disabled = $("nextCourse").disabled = unavailable.length > 0;
   }
-  if (phase === "paused" && $("resume")) {
+  if (phase === "paused" && currentGame === "kart" && $("resume")) {
     const missing = drivers.filter(
       (d) => !d.bot && !d.done && !players.get(d.id)?.online,
     );
@@ -761,6 +761,11 @@ function host() {
   if (query.has("daily") || query.has("challenge")) Party.kartMenu();
   else Party.hub();
   offerChallenge(Garage.fromURL(location.search));
+  if (query.has("trailer")) {
+    Party.trailer();
+    query.delete("trailer");
+    history.replaceState(null, "", location.pathname + (query.size ? "?" + query : ""));
+  }
   Brag.offer(location.search, (id) => {
     if (players.size) Party.play(id);
     else keyboard(true, () => Party.play(id));

@@ -91,6 +91,7 @@ Define its display name, hint, selection pools, effect, duration and counterplay
 | --- | --- |
 | `npm test` | Room protocol, inputs, game rules, physics, profiles, QR decoding and hosted pairing |
 | `npm run verify` | All tests, both ghosts for each track, web build, asset list and page references |
+| `npm run test:browser` | Every game in a real browser, as a TV, a laptop, a sideways phone and phone controllers. Uses your installed Chrome, or the one at `CHROME_PATH` |
 | `npm run balance` | Seeded races comparing gas, item use and steering |
 | `npm run balance -- 3 2 dash` | Three seeds per track and strategy in Dinner Dash with Turbo CPUs |
 | `npm run balance:crown` | Timed crown matches across both directions and five grid configurations |

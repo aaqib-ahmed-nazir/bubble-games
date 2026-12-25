@@ -84,7 +84,7 @@ Party.add("quiz", (G) => {
     ["What is the name of the snowman in Frozen?", "Olaf", "Sven", "Kristoff", "Hans"],
     ["What kind of fish is Nemo?", "Clownfish", "Goldfish", "Tuna", "Pufferfish"],
     ["What is Harry Potter's owl called?", "Hedwig", "Errol", "Hermes", "Pigwidgeon"],
-    ["In Toy Story, what kind of toy is Woody?", "A cowboy", "An astronaut", "A dinosaur", "A pig"],
+    ["In Toy Story, what kind of toy is Woody?", "A cowboy", "An astronaut", "A dinosaur", "A robot"],
     ["How many players from one team are on a football pitch?", "Eleven", "Nine", "Ten", "Twelve"],
     ["How many points is a try worth in rugby union?", "Five", "Three", "Four", "Seven"],
     ["In which sport do you use a shuttlecock?", "Badminton", "Tennis", "Cricket", "Golf"],
@@ -144,7 +144,7 @@ Party.add("quiz", (G) => {
     ["Which animal pulls Santa's sleigh?", "Reindeer", "Huskies", "Horses", "Penguins"],
     ["What colour are mistletoe berries?", "White", "Red", "Blue", "Black"],
   ];
-  const kinds = ["cat", "duck", "tiger", "panda", "frog", "pig", "koala", "monkey"];
+  const kinds = ["cat", "duck", "tiger", "panda", "frog", "bunny", "koala", "monkey"];
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   const any = (n) => Math.floor(Math.random() * n);
   const mix = (list) => {

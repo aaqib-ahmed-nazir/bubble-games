@@ -1010,7 +1010,7 @@ const characters = [
   "Toast",
   "Bao",
   "Pickles",
-  "Ham Solo",
+  "Bun Solo",
   "Waffles",
   "Beans",
 ];
@@ -1024,7 +1024,7 @@ const colors = [
   "#05ccd9",
   "#9f6b54",
 ];
-const faces = ["🐱", "🐥", "🐯", "🐼", "🐸", "🐷", "🐨", "🐵"];
+const faces = ["🐱", "🐥", "🐯", "🐼", "🐸", "🐰", "🐨", "🐵"];
 const items = [
   "",
   "💨 Zoomies",

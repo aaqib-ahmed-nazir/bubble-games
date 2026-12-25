@@ -61,6 +61,7 @@ setInterval(() => {
 const types = {
   html: "text/html; charset=utf-8",
   mp3: "audio/mpeg",
+  mp4: "video/mp4",
   css: "text/css",
   js: "text/javascript",
   woff2: "font/woff2",
@@ -76,7 +77,7 @@ const server = http.createServer((req, res) => {
     let header = value;
     if (key === "Content-Security-Policy") {
       const scheme = req.socket.encrypted ? "wss:" : "ws:";
-      const host = req.headers.host;
+      const host = req.headers.host || "";
       const local = /^[a-z0-9.\-]+(:[0-9]+)?$/i.test(host)
         ? scheme + "//" + host
         : "";
@@ -130,9 +131,20 @@ const server = http.createServer((req, res) => {
     const tag = '"' + stats.size + "-" + stats.mtimeMs + '"';
     res.setHeader("ETag", tag);
     if (req.headers["if-none-match"] === tag) return res.writeHead(304).end();
-    res.setHeader("Content-Length", stats.size);
+    // Safari only plays a video that can be asked for in parts.
+    const part = ext === "mp4" && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+    const start = part ? Number(part[1]) : 0;
+    const end = Math.min(part && part[2] ? Number(part[2]) : Infinity, stats.size - 1);
+    if (ext === "mp4") res.setHeader("Accept-Ranges", "bytes");
+    if (part) {
+      if (start > end)
+        return res.writeHead(416, { "Content-Range": "bytes */" + stats.size }).end();
+      res.statusCode = 206;
+      res.setHeader("Content-Range", "bytes " + start + "-" + end + "/" + stats.size);
+    }
+    res.setHeader("Content-Length", end - start + 1);
     if (req.method === "HEAD") return res.end();
-    const stream = fs.createReadStream(file);
+    const stream = fs.createReadStream(file, part ? { start, end } : {});
     stream.on("error", () => res.destroy());
     res.on("close", () => stream.destroy());
     stream.pipe(res);
