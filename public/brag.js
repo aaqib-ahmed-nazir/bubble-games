@@ -6,6 +6,7 @@ const Brag = (() => {
   const link = (id, score) => Garage.home() + "?dare=" + id + "." + Math.max(0, Math.min(99999, Math.floor(score) || 0));
   const won = (r) => r.rank === 1;
   function lines(r) {
+    if (r.daily) return [r.daily.title, r.note.toUpperCase()];
     if (r.drip) return ["The squad came through.", "NEW DRIP"];
     if (r.champ) return ["While you were out partying,", "I WON THE NIGHT"];
     if (won(r)) return ["In this town, everyone's out partying.", "I GOT THE W"];
@@ -77,9 +78,11 @@ const Brag = (() => {
       g.font = Math.min(size, (size * (W - 230)) / g.measureText(text).width) + "px Title";
       g.fillText(text, W / 2, y);
     };
-    fit(r.drip ? name + " unlocked" : name + "  •  " + (["1st", "2nd", "3rd"][r.rank - 1] || r.rank + "th"), 1082, 64);
-    fit(r.drip || (r.champ ? "Champion of Game Night" : info.name + "  •  " + r.note), 1154, r.drip ? 62 : 46);
-    say("BUBBLE GAMES", 1276, 76, "#ffdf17");
+    fit(r.daily ? name + "  •  " + r.daily.tries : r.drip ? name + " unlocked" : name + "  •  " + (["1st", "2nd", "3rd"][r.rank - 1] || r.rank + "th"), 1082, 64);
+    fit(r.daily ? r.daily.line : r.drip || (r.champ ? "Champion of Game Night" : info.name + "  •  " + r.note), 1154, r.drip ? 62 : 46);
+    // A picture on Instagram cannot be tapped, so it says where to play.
+    say("BUBBLE GAMES", 1250, 64, "#ffdf17");
+    say(new URL(Garage.home()).host, 1314, 44);
     return c;
   }
   async function show(name, r) {
@@ -90,29 +93,28 @@ const Brag = (() => {
       Garage.sheet("Share").append("Couldn't make the picture. Check your connection.");
       return;
     }
-    const url = Invite.link(r.drip ? Garage.home() : link(r.id, r.score)),
+    const url = r.daily ? r.daily.url : Invite.link(r.drip ? Garage.home() : link(r.id, r.score)),
       info = Catalog.get(r.id);
-    const words = r.drip
+    const words = r.daily
+      ? r.daily.text
+      : r.drip
       ? "I unlocked the " + r.drip + " in Bubble Games. Finish one game and you get secret drip too:"
       : r.champ
       ? "I won Game Night. While you were out partying, I was playing Bubble Games."
       : won(r)
         ? "I got the W in " + info.name + ". While you were out partying, I was playing Bubble Games. Beat that:"
         : "Minus 1000 aura in " + info.name + ". Get the W for me:";
-    const body = Garage.sheet(r.drip ? "Flex it" : won(r) || r.champ ? "Share the W" : "Share the L");
+    const body = Garage.sheet(r.daily ? r.daily.title : r.drip ? "Flex it" : won(r) || r.champ ? "Share the W" : "Share the L");
     body.classList.add("brag");
     body.innerHTML =
-      '<div id="cardArt"></div><p class="cardNote">Only your nickname and score go on the picture.' + (Invite.hosted() ? " If a friend plays from your link, you both unlock an outfit." : "") + '</p><div class="garageActions"><button id="shareCard" class="gold" disabled>Send to friends</button><button id="saveCard" disabled>Save picture</button></div><button id="challengeLink">Copy "beat my score" link</button>';
+      '<div id="cardArt"></div><p class="cardNote">Only your nickname and score go on the picture.' + (Invite.hosted() ? " If a friend plays from your link, you both unlock an outfit." : "") + '</p>' + Garage.shareButtons;
     const art = picture(name, r);
     art.setAttribute("role", "img");
     art.setAttribute("aria-label", r.drip ? name + " wearing the " + r.drip : name + ", place " + r.rank + " in " + info.name + ", " + r.note);
     body.querySelector("#cardArt").append(art);
-    if (r.drip) {
-      body.querySelector("#challengeLink").textContent = "Copy invite link";
-      body.querySelector(".cardNote").textContent = "Only your nickname goes on the picture.";
-    }
+    if (r.drip) body.querySelector(".cardNote").textContent = "Only your nickname goes on the picture.";
     Garage.copyButton(body.querySelector("#challengeLink"), url);
-    Garage.bindShare(body, art, "bubble-games.png", { title: "Bubble Games", text: words + " " + url });
+    Garage.bindShare(body, art, "bubble-games.png", { title: "Bubble Games", text: r.daily ? words + "\n" + url : words + " " + url }, url);
   }
   // Results arrive at a phone from the TV, so every field is checked again.
   function clean(r) {

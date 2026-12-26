@@ -987,7 +987,7 @@ const Party = (() => {
       p.textContent = verdict;
       $("tally").before(p);
     }
-    const share = me && (daily ? Daily.button() : Brag.button(me.name, bragOf(me)));
+    const share = me && (daily ? Daily.button(me) : Brag.button(me.name, bragOf(me)));
     if (share) $("nextRow").append(share);
     keepButton();
   }

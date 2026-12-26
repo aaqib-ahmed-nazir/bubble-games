@@ -441,7 +441,7 @@ function results() {
       if (result) Invite.finished();
       if (result && p.id === "keys" && Garage.record(result, p.name)) {
         $("resultCard").textContent =
-          Garage.rewardText() + "  ·  Race card & karts";
+          "Share my race 📤  ·  " + Garage.rewardText();
         $("resultCard").hidden = false;
         $("resultCard").onclick = () => Garage.showCard();
       }

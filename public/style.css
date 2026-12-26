@@ -2107,7 +2107,7 @@ nav #garageButton {
     align-items: center;
   }
   #cardArt {
-    grid-row: 1/6;
+    grid-row: 1/9;
   }
   #garage:has(#cardArt) .cardNote,
   #garage:has(#cardArt) section button {
@@ -2117,8 +2117,12 @@ nav #garageButton {
     display: grid;
     grid-template-columns: 1fr;
   }
-  #garage:has(#cardArt) .garageActions button {
-    font-size: 1.1em;
+  #garage:has(#cardArt) .garageActions {
+    gap: 0.37em;
+  }
+  #garage:has(#cardArt) section button {
+    padding: 0.42em 0.8em;
+    font-size: 1em;
   }
 }
 

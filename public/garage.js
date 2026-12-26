@@ -934,7 +934,7 @@ const Garage = (() => {
       672,
     );
     label(
-      r ? "CAN YOU BEAT ME?" : "PLAY IN YOUR BROWSER",
+      new URL(home()).host,
       791,
       606,
       35,
@@ -947,10 +947,12 @@ const Garage = (() => {
     if (!entry?.result) return;
     const body = dialog("Your race card");
     body.innerHTML =
-      '<div id="cardArt">Finishing the photo…</div><p class="cardNote">Only your nickname and race result go on the card.</p><div class="garageActions"><button id="shareCard" class="gold" disabled>Share</button><button id="saveCard" disabled>Save PNG</button></div><button id="challengeLink">Copy challenge link</button><button id="cardShop">Kart shop</button><button id="backGarage">Back to garage</button>';
+      '<div id="cardArt">Finishing the photo…</div><p class="cardNote">Only your nickname and race result go on the card.</p>' +
+      shareButtons +
+      '<button id="cardShop">Kart shop</button><button id="backGarage">Back to garage</button>';
     $("cardShop").onclick = () => showStore();
     if (reward?.key === entry.result.key) {
-      $("cardShop").textContent = rewardText() + "  ·  Visit kart shop";
+      $("cardShop").textContent = rewardText() + "  ·  Kart shop";
       if (reward.cleared.length)
         body.querySelector(".cardNote").textContent =
           "Challenge complete! " + reward.cleared.join(" · ");
@@ -959,7 +961,6 @@ const Garage = (() => {
     $("backGarage").onclick = show;
     const r = entry.result;
     const url = Invite.link(challenge(r));
-    if (r.mode === "cup") $("challengeLink").textContent = "Copy game link";
     copyButton($("challengeLink"), url);
     const canvas = await picture(entry.name, r);
     if (!body.isConnected) return;
@@ -981,37 +982,60 @@ const Garage = (() => {
         "I raced in Bubble Kart! " +
         (r.mode === "cup" ? "Take on the Cup." : "Can you beat my score?") +
         (url ? " " + url : ""),
-    });
+    }, url || home());
   }
-  function bindShare(body, canvas, name, words) {
+  const shareButtons =
+    '<div class="garageActions"><button id="shareCard" class="gold" disabled>💬 Send to friends</button><button id="instaCard" disabled>📸 Share on Instagram</button><button id="saveCard" disabled>⬇️ Save image</button></div><button id="challengeLink">🔗 Copy link</button>';
+  function bindShare(body, canvas, name, words, url) {
     canvas.toBlob((blob) => {
       if (!body.isConnected || !blob) return;
       const file = new File([blob], name, { type: "image/png" });
-      const share = body.querySelector("#shareCard"),
-        save = body.querySelector("#saveCard");
-      save.onclick = () => {
+      const [share, insta, save] = ["#shareCard", "#instaCard", "#saveCard"].map((q) => body.querySelector(q));
+      const say = (text) => (body.querySelector(".cardNote").textContent = text);
+      const alone = { files: [file] };
+      const native = !!navigator.share && !!navigator.canShare?.(alone);
+      const send = async (data) => {
+        try {
+          await navigator.share(data);
+        } catch (e) {
+          if (e.name !== "AbortError") say("That didn't open. Save the image instead.");
+        }
+      };
+      const download = () => {
         const link = document.createElement("a");
         link.href = URL.createObjectURL(file);
         link.download = file.name;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 30000);
       };
-      save.disabled = false;
-      const data = { ...words, files: [file] };
-      const native = navigator.share && navigator.canShare?.(data);
-      share.hidden = !native;
-      if (!native) save.className = "gold";
-      share.disabled = false;
-      share.onclick = async () => {
+      save.onclick = () => {
+        // On an iPhone, only the share sheet can put a picture in Photos.
+        if (native && navigator.standalone !== undefined) {
+          say("Tap Save Image to keep it in your photos.");
+          send(alone);
+        } else download();
+      };
+      // A website cannot post to Instagram itself. The phone hands the picture
+      // over, without any words, because Instagram turns those away.
+      insta.onclick = () => {
         Invite.shared();
-        try {
-          await navigator.share(data);
-        } catch (e) {
-          if (e.name !== "AbortError")
-            body.querySelector("p").textContent =
-              "Use Save to download your picture.";
+        navigator.clipboard?.writeText(url).catch(() => {});
+        if (native) {
+          say("Pick Instagram. Your link is copied, so you can add it as a sticker.");
+          send(alone);
+        } else {
+          download();
+          say("Picture saved and link copied. Add them to your post.");
+          open("https://www.instagram.com/", "_blank", "noopener");
         }
       };
+      share.hidden = !native;
+      if (!native) save.className = "gold";
+      share.onclick = () => {
+        Invite.shared();
+        send({ ...words, ...alone });
+      };
+      share.disabled = insta.disabled = save.disabled = false;
     }, "image/png");
   }
   return {
@@ -1036,6 +1060,7 @@ const Garage = (() => {
     sheet: dialog,
     copyButton,
     bindShare,
+    shareButtons,
     fromURL,
     challenge,
     cleanResult,

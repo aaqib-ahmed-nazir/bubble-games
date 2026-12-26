@@ -59,26 +59,31 @@ const Daily = (() => {
     return list;
   }
   // One green square for every five points. No name and no room in the link.
+  const title = () => "Today's Flap #" + me.day + " 🪶";
+  const tries = () => me.tries + (me.tries === 1 ? " try" : " tries");
+  const link = () => Invite.link(Garage.home() + "today?flap=" + me.day + "." + me.best);
   function text() {
-    const url = Invite.link(Garage.home() + "today?flap=" + me.day + "." + me.best);
     return [
-      "Today's Flap #" + me.day + " 🪶",
-      "🟩".repeat(Math.min(10, Math.floor(me.best / 5))) + "💥 " + points(me.best) + ", " + me.tries + (me.tries === 1 ? " try" : " tries"),
+      title(),
+      "🟩".repeat(Math.min(10, Math.floor(me.best / 5))) + "💥 " + points(me.best) + ", " + tries(),
       streak(),
-      url,
     ].filter(Boolean).join("\n");
   }
-  function button() {
+  function button(p) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "bragButton";
-    b.textContent = navigator.share ? "Share my score 📤" : "Copy my score 📋";
-    if (navigator.share)
-      b.onclick = () => {
-        Invite.shared();
-        navigator.share({ text: text() }).catch(() => {});
-      };
-    else Garage.copyButton(b, text());
+    b.textContent = "Share my score 📤";
+    b.onclick = () =>
+      Brag.show(p.name, {
+        id: "flap",
+        slot: p.slot,
+        look: p.look,
+        rank: me.best < 5 ? 8 : 1,
+        score: me.best,
+        note: points(me.best),
+        daily: { title: title(), tries: tries(), line: streak() || "Same course for everyone", text: text(), url: link() },
+      });
     return b;
   }
   // "?flap=3.14": a friend scored 14 on day 3.
