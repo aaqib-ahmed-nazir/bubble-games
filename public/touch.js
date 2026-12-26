@@ -38,7 +38,8 @@ const TouchPlay = (() => {
     const pad = $("touchPad");
     pad.hidden = false;
     pad.innerHTML =
-      '<button id="touchPaw" class="pawButton" hidden>PAW</button><div id="touchSteer"><button id="steerLeft" aria-label="Steer left"><i>&#xf053;</i></button><button id="steerRight" aria-label="Steer right"><i>&#xf054;</i></button><span id="touchDrift">Slide down to drift</span></div><div id="touchAction"><button id="touchUse">ITEM</button><button id="touchGas">GAS</button><button id="touchBrake">Brake</button></div><button id="touchAuto" aria-pressed="false">Auto off</button>';
+      '<button id="touchPaw" class="pawButton" hidden></button><div id="touchSteer"><button id="steerLeft" aria-label="Steer left"><i>&#xf053;</i></button><button id="steerRight" aria-label="Steer right"><i>&#xf054;</i></button><span id="touchDrift">Slide down to drift</span></div><div id="touchAction"><button id="touchUse" aria-label="Use item"></button><button id="touchGas" aria-label="Gas"></button><button id="touchBrake" aria-label="Brake"></button></div><button id="touchAuto" aria-pressed="false">Auto off</button>';
+    for (const [button, label] of Object.entries({ touchPaw: "PAW", touchUse: "ITEM", touchGas: "GAS", touchBrake: "BRAKE" })) Art.draw($(button), label);
     pad.oncontextmenu = (e) => e.preventDefault();
     $("touchAuto").onclick = () => {
       if (phase === "race") {
@@ -105,7 +106,7 @@ const TouchPlay = (() => {
       ready = !!p.item && !p.roll && !p.spin;
     btn.classList.toggle("ready", ready);
     const label = ready ? items[p.item].split(" ")[0] : p.roll ? "?" : "ITEM";
-    if (btn.textContent !== label) btn.textContent = label;
+    Art.draw(btn, label);
   }
   return { clear, setup, showItem };
 })();

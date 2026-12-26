@@ -39,7 +39,7 @@ Nineteen party games for up to eight people. Put it on the TV and use your phone
 ## How to play
 
 - **TV:** open the [TV page](https://games.bubblenapping.top/?tv) and scan the code with each phone. The first phone picks the games.
-- **One phone:** open the [game](https://games.bubblenapping.top/) and tap a cover. Computer players fill the empty seats.
+- **One phone:** open the [game](https://games.bubblenapping.top/) and tap a cover. AI players fill the empty seats.
 - **Keyboard:** choose **Add keyboard player**. Arrows move, Space and Shift are the buttons.
 
 **Invite friends:** when a friend plays from your link, you both unlock a secret outfit. Three and five friends unlock better ones.

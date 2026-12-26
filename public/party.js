@@ -166,6 +166,19 @@ const Party = (() => {
     if (["hub", "ready", "result", "aim"].includes(v.l)) return Pad.hide();
     if (v.l === "show") v = { ...v, title: String(v.title).replace("TV", "picture"), note: String(v.note).replace("TV", "picture") };
     Pad.show(v);
+    Layout.fit();
+  }
+  // Move the buttons of the game you are in. In the lobby, the full set.
+  function arrange(back) {
+    closeModal();
+    const want = mode === "paused" && player("keys")?.want;
+    Pad.hide();
+    Pad.show(["stick", "fps", "button", "hide"].includes(want?.l) ? want : { l: "fps", a: "FIRE", b: "YARN" });
+    Layout.fit();
+    Layout.edit(false, () => {
+      Pad.hide();
+      back();
+    });
   }
   const buzz = (p, ms) => {
     const e = players.get(p.id);
@@ -354,7 +367,7 @@ const Party = (() => {
     $("hubKeys").textContent = directPlay ? "📺 Join a TV" : "👥 Players";
   }
   // ---- the host's list of players ----------------------------------------
-  const botText = () => (opts.fill ? "Computers fill " + opts.fill + " seats" : "No computers");
+  const botText = () => (opts.fill ? "AI fills " + opts.fill + " seats" : "No AI players");
   const spin = (list, v) => list[(list.indexOf(v) + 1) % list.length];
   function fillMore() {
     opts.fill = spin([0, 2, 4, 6, 8], opts.fill);
@@ -376,7 +389,7 @@ const Party = (() => {
   let backTo = null;
   function people(back = backTo) {
     backTo = back;
-    modal('<h2>Players</h2><p id="seats"></p><div id="folk"></div><button id="hostIn">⌨️ Play on this screen</button><button id="bots" class="optRow">Computers<strong></strong></button><button id="shut" class="optRow">New players<strong></strong></button><button id="ok" class="gold">Done</button>');
+    modal('<h2>Players</h2><p id="seats"></p><div id="folk"></div><button id="hostIn">⌨️ Play on this screen</button><button id="bots" class="optRow">AI players<strong></strong></button><button id="shut" class="optRow">New players<strong></strong></button><button id="ok" class="gold">Done</button>');
     const list = humans(),
       cap = captain();
     $("seats").textContent = list.length ? list.length + " of 8 seats taken" : "Scan the code on the TV to join, or play on this screen";
@@ -446,10 +459,16 @@ const Party = (() => {
       opts.music = spin(Object.keys(tunes), opts.music);
       tune(asking);
     });
-    row("Fill the room with computers", () => (opts.fill ? "Up to " + opts.fill : "Off"), () => (opts.fill = spin([0, 2, 4, 6, 8], opts.fill)));
-    row("Computer skill", () => levelNames[opts.level], () => (opts.level = spin([0, 1, 2], opts.level)));
+    row("AI players", () => (opts.fill ? "Up to " + opts.fill : "Off"), () => (opts.fill = spin([0, 2, 4, 6, 8], opts.fill)));
+    row("AI skill", () => levelNames[opts.level], () => (opts.level = spin([0, 1, 2], opts.level)));
     const names = { auto: "By date", xmas: "Christmas", cosy: "Cosy", spooky: "Spooky", party: "Birthday" };
     row("Decorations", () => names[opts.decor], () => (opts.decor = spin(Object.keys(names), opts.decor)));
+    if (directPlay) {
+      const b = document.createElement("button");
+      b.textContent = "🎮 Move my buttons";
+      b.onclick = () => arrange(options);
+      $("optList").append(b);
+    }
     $("ok").onclick = () => {
       closeModal();
       if (mode === "hub" && season() !== decor) hub();
@@ -1324,8 +1343,10 @@ const Party = (() => {
     pauseMenu();
   }
   function pauseMenu() {
-    modal('<h2>Snack break!</h2><button id="resume" class="gold">Keep playing</button><button id="restart">Start this game again</button><button id="folks">👥 Players</button><button id="exit">All games</button>');
+    modal('<h2>Snack break!</h2><button id="resume" class="gold">Keep playing</button><button id="restart">Start this game again</button><button id="folks">👥 Players</button><button id="arrangeIt">🎮 Move my buttons</button><button id="exit">All games</button>');
     $("folks").hidden = directPlay;
+    $("arrangeIt").hidden = !directPlay;
+    $("arrangeIt").onclick = () => arrange(pauseMenu);
     $("folks").onclick = () => people(pauseMenu);
     $("resume").onclick = resume;
     $("restart").onclick = () => play(daily ? "daily" : id);

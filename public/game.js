@@ -1546,7 +1546,7 @@ function makeGrid() {
         name: drivers.some(
           (p) => p.name?.toLowerCase() === characters[i].toLowerCase(),
         )
-          ? characters[i] + " CPU"
+          ? characters[i] + " AI"
           : characters[i],
         bot: true,
       });

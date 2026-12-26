@@ -576,7 +576,7 @@ function start(continueCup = false) {
   if (!players.size) return phonesOnly ? lobby() : keyboard(true);
   if (mode === "crown" && players.size + cpu < 2) {
     modal(
-      '<h2>Crown Chase needs a rival</h2><p>Invite a second phone or race against the computer.</p><button class="gold" id="addRival">Add one CPU &amp; race</button><button id="chooseMode">Change mode</button><button id="ok">Back to lobby</button>',
+      '<h2>Crown Chase needs a rival</h2><p>Invite a second phone or race against the AI.</p><button class="gold" id="addRival">Add one AI &amp; race</button><button id="chooseMode">Change mode</button><button id="ok">Back to lobby</button>',
     );
     $("ok").onclick = closeModal;
     $("chooseMode").onclick = settings;
@@ -650,9 +650,17 @@ function pauseRace() {
   releaseKeyboard();
   updateMix();
   broadcast();
+  pitStop();
+}
+function pitStop() {
   modal(
-    '<h2>Pit stop!</h2><p id="missing"></p><button id="resume" class="gold">Resume</button><button id="endRace">End race &amp; see results</button><button id="exit">Back to lobby</button>',
+    '<h2>Pit stop!</h2><p id="missing"></p><button id="resume" class="gold">Resume</button><button id="arrangeIt">🎮 Move my buttons</button><button id="endRace">End race &amp; see results</button><button id="exit">Back to lobby</button>',
   );
+  $("arrangeIt").hidden = !directPlay;
+  $("arrangeIt").onclick = () => {
+    closeModal();
+    Layout.edit(true, pitStop);
+  };
   $("endRace").hidden = !finished.length;
   $("endRace").onclick = results;
   roster();
@@ -1101,25 +1109,26 @@ function phoneMessage(m) {
       `<div id="info"><div id="who"></div><div id="state"></div><button id="quit">Leave</button></div>
       <div id="controls">
         <div id="dpad">
-          <button id="item" aria-label="Use item">ITEM</button>
+          <button id="item" aria-label="Use item"></button>
           <button id="left" aria-label="Left"><i>&#xf053;</i></button>
           <button id="right" aria-label="Right"><i>&#xf054;</i></button>
-          <button id="drift">DRIFT</button>
+          <button id="drift" aria-label="Drift"></button>
         </div>
         <div id="readout">
           <div id="remoteCat"></div>
-          <button id="paw" class="pawButton" aria-label="Paw swipe or block" hidden>PAW</button>
+          <button id="paw" class="pawButton" aria-label="Paw swipe or block" hidden></button>
           <div id="lights" aria-hidden="true"></div>
           <div id="dash"></div>
           <div id="pickup"></div>
           <div id="tip"></div>
         </div>
         <div id="actions">
-          <button id="brake"><strong>1</strong>BRAKE</button>
-          <button id="gas"><strong>2</strong>GAS</button>
+          <button id="brake" aria-label="Brake, button 1"><strong data-label="1"></strong><span></span></button>
+          <button id="gas" aria-label="Gas, button 2"><strong data-label="2"></strong><span></span></button>
         </div>
       </div>
       <div id="options"><button id="remoteAgain" hidden></button><button id="remoteHub" hidden>All games</button><button id="remoteProfile">My garage</button><button id="tilt">Tilt steering</button><button id="center" hidden>Center</button><button id="auto"></button></div>`;
+    for (const [e, label] of [["#item", "ITEM"], ["#drift", "DRIFT"], ["#paw", "PAW"], ["#brake span", "BRAKE"], ["#gas span", "GAS"]]) Art.draw($("phone").querySelector(e), label);
     touches.clear();
     $("remoteCat").replaceChildren(bubbleIcon(), bubbleIcon(true));
     setupTilt();
@@ -1271,7 +1280,7 @@ function phoneMessage(m) {
     }
     if (phase === "race" && m.ready && !$("item").classList.contains("loaded"))
       navigator.vibrate?.([35, 55, 35]);
-    const toBlock = m.paw === "BLOCK" && $("paw").textContent !== "BLOCK";
+    const toBlock = m.paw === "BLOCK" && $("paw").dataset.state !== "BLOCK";
     updatePawButton($("paw"), phase === "race" ? m.paw : null);
     $("remoteCat").hidden = !$("paw").hidden;
     if (toBlock && phase === "race") navigator.vibrate?.([32, 40, 32]);
@@ -1315,8 +1324,8 @@ function updatePawButton(button, value) {
     /^(?:PAW|BOP|SWIPE|BLOCK|GUARD|DODGE|[0-5]\.\d)$/.test(value);
   button.hidden = !ok;
   if (!ok) return;
-  if (button.textContent === value && button.dataset.state) return;
-  button.textContent = value;
+  if (button.dataset.label === value && button.dataset.state) return;
+  Art.draw(button, value);
   button.dataset.state = Number.isFinite(+value) ? "wait" : value;
   button.setAttribute(
     "aria-label",

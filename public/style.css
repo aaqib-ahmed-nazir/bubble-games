@@ -36,9 +36,17 @@ h2,
 p {
   margin: 0;
 }
+/* An iPhone only listens to the -webkit- one. */
 body {
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   overflow: hidden;
+}
+input,
+textarea,
+#url {
+  -webkit-user-select: text;
 }
 i {
   font: normal 1em Icon;

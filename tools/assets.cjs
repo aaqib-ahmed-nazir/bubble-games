@@ -27,11 +27,13 @@ const tunes = ["lofi", "arcade", "disco", "beach", "rock", "hub", "xmas", "sneak
 const lines = ["go", "ten", "aura", "came", "town", "except", "huss", "cinema", "cooked", "w", "cook", "sixseven"];
 const scripts = [
   "app",
+  "art",
   "catalog",
   "brag",
   "daily",
   "hype",
   "invite",
+  "layout",
   "ops-maps",
   "clay",
   "critter",

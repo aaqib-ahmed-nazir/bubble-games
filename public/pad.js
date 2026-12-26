@@ -48,7 +48,10 @@ const Pad = (() => {
   function button(cls, label, key) {
     const b = el("button", "padBtn " + cls);
     b.type = "button";
-    b.append(el("span", "", label));
+    const face = el("span");
+    Art.draw(face, label);
+    b.append(face);
+    b.setAttribute("aria-label", label);
     const set = (on) => {
       if (state[key] === on) return;
       state[key] = on;
@@ -166,7 +169,10 @@ const Pad = (() => {
       ox = 0,
       oy = 0;
     const move = (e) => {
-      const r = Math.max(34, ring.offsetWidth * 0.38);
+      // The ring may have been resized, and the nub inside it with it.
+      const wide = ring.getBoundingClientRect().width,
+        r = Math.max(34, wide * 0.38),
+        zoom = wide / ring.offsetWidth || 1;
       let x = (e.clientX - ox) / r,
         y = (e.clientY - oy) / r;
       const len = Math.hypot(x, y);
@@ -177,7 +183,7 @@ const Pad = (() => {
         x /= len;
         y /= len;
       }
-      nub.style.transform = `translate(${x * r}px,${y * r}px)`;
+      nub.style.transform = `translate(${(x * r) / zoom}px,${(y * r) / zoom}px)`;
       const dead = Math.hypot(x, y) < 0.16;
       state.x = dead ? 0 : x;
       state.y = dead ? 0 : y;
@@ -575,7 +581,10 @@ const Pad = (() => {
     const s = root.querySelector(".padLive");
     if (s) s.textContent = str(view.live, 60);
     const a = root.querySelector(".padBtn.red span,.padBtn.huge span");
-    if (a && view.a && a.textContent !== view.a) a.textContent = str(view.a, 24);
+    if (a && view.a) {
+      Art.draw(a, str(view.a, 24));
+      a.parentNode.setAttribute("aria-label", str(view.a, 24));
+    }
     root.querySelector(".padBtn.red,.padBtn.huge")?.classList.toggle("glow", view.glow === true);
     if (view.l === "launch") {
       root.querySelector(".padBall").style.background = /^#[0-9a-f]{6}$/i.test(view.c) ? view.c : "#fff";

@@ -53,9 +53,8 @@ function summary() {
           ? bots +
             " " +
             cpuLevels[difficulty].name +
-            " CPU" +
-            (bots > 1 ? "s" : "")
-          : "No CPUs";
+            " AI"
+          : "No AI";
   $("modeIcon").textContent = gameModes[mode].icon;
   $("modeName").textContent = gameModes[mode].name;
   $("summary").textContent = length + "\n" + rivals;
@@ -67,7 +66,7 @@ function summary() {
       length +
       ", " +
       rivals +
-      ". Change mode and CPU speed.",
+      ". Change mode and AI speed.",
   );
   if ($("modal").open && $("courses")) refreshSetup();
 }
@@ -111,8 +110,8 @@ function refreshSetup() {
   $("difficulty").hidden = !count;
   $("enableCPU").hidden = count > 0 || players.size === 8;
   $("enableCPU").textContent = phonesOnly
-    ? "Turn off Phones only & add CPUs"
-    : "Add CPU racers";
+    ? "Turn off Phones only & add AI"
+    : "Add AI racers";
   $("fullGrid").hidden = players.size !== 8;
   for (const [i, btn] of [...$("difficulty").children].entries())
     btn.setAttribute("aria-pressed", String(i === difficulty));
@@ -131,8 +130,8 @@ function settings() {
     <div id="paceSetup" hidden><div><small>ONE LAP TO BEAT</small><b id="paceGoal"></b></div><button id="today">Today’s track</button></div>
     <div class="counters">
       <div class="setting"><span id="lengthLabel"></span><div class="adjust"><button id="minus1">−</button><b id="v1"></b><button id="plus1">+</button></div></div>
-      <div class="setting"><span>CPU racers</span><div class="adjust"><button id="minus2" aria-label="Fewer CPU racers">−</button><b id="v2"></b><button id="plus2" aria-label="More CPU racers">+</button></div></div>
-      <div class="setting speedSetting"><span>CPU speed</span><div id="difficulty" role="group" aria-label="CPU speed"></div>
+      <div class="setting"><span>AI racers</span><div class="adjust"><button id="minus2" aria-label="Fewer AI racers">−</button><b id="v2"></b><button id="plus2" aria-label="More AI racers">+</button></div></div>
+      <div class="setting speedSetting"><span>AI speed</span><div id="difficulty" role="group" aria-label="AI speed"></div>
       <button id="enableCPU"></button><span id="fullGrid">All 8 seats taken</span></div>
     </div>
     <div class="trackHead"><b id="trackLabel"></b><button id="mixTrack"><i>&#xf074;</i>Surprise me</button><button id="mirrorTrack"><i>&#xf337;</i>Mirror</button><span id="route"></span></div>
@@ -355,7 +354,7 @@ function results() {
     const badge = badges.get(p);
     if (p.bot) {
       const tag = document.createElement("small");
-      tag.textContent = "CPU";
+      tag.textContent = "AI";
       who.append(tag);
     }
     if (series) {
@@ -542,7 +541,7 @@ function howToPlay() {
   if (Party.mode !== "kart") {
     const steps = directPlay
       ? [
-          "<b>Pick a game</b> and tap Play. You start against the computer.",
+          "<b>Pick a game</b> and tap Play. You start against the AI.",
           "<b>Left thumb moves.</b> The big buttons are on the right.",
           "<b>Win fish</b> 🐟 and spend them on hats and outfits in Dress up.",
           "<b>Got a TV or laptop?</b> Open this site on it, then tap Join a TV here. Your phone becomes the controller.",

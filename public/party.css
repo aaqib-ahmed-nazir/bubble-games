@@ -2114,3 +2114,195 @@ body.handheld:has(.resultCard:not([hidden])) nav {
   width: 100%;
   margin: 0.3em 0;
 }
+/* Where the player put each button, how big it is and how see-through */
+#touchDock :is(.padRing, .padCross) {
+  --x: var(--move-x, 0);
+  --y: var(--move-y, 0);
+  --s: var(--move-s, 1);
+  transform-origin: 0 0;
+  z-index: 1;
+  pointer-events: auto;
+  opacity: calc(var(--solid, 0.86) * 0.64);
+}
+#touchDock .padCross {
+  opacity: var(--solid, 0.86);
+}
+#touchDock .padBtn:is(.red, .huge) {
+  --x: var(--a-x, 0);
+  --y: var(--a-y, 0);
+  --s: var(--a-s, 1);
+}
+#touchDock .padBtn.blue {
+  --x: var(--b-x, 0);
+  --y: var(--b-y, 0);
+  --s: var(--b-s, 1);
+}
+#touchSteer {
+  --x: var(--steer-x, 0);
+  --y: var(--steer-y, 0);
+  --s: var(--steer-s, 1);
+}
+#touchUse {
+  --x: var(--use-x, 0);
+  --y: var(--use-y, 0);
+  --s: var(--use-s, 1);
+}
+#touchGas {
+  --x: var(--gas-x, 0);
+  --y: var(--gas-y, 0);
+  --s: var(--gas-s, 1);
+}
+#touchBrake {
+  --x: var(--brake-x, 0);
+  --y: var(--brake-y, 0);
+  --s: var(--brake-s, 1);
+}
+#touchPaw {
+  --x: var(--paw-x, 0);
+  --y: var(--paw-y, 0);
+  --s: var(--paw-s, 1);
+}
+#touchDock :is(.padRing, .padCross, .padBtn),
+#touchSteer,
+#touchAction button,
+#touchPaw {
+  translate: calc(var(--x, 0) * 1vw + var(--nx, 0px)) calc(var(--y, 0) * 1vh + var(--ny, 0px));
+  scale: var(--s, 1);
+}
+#touchDock .padBtn {
+  opacity: var(--solid, 0.86);
+}
+#touchPad button {
+  opacity: var(--solid, 1);
+}
+/* The stick is on the right, so its half of the screen is too. */
+.swapped #touchDock .padZone {
+  left: 56%;
+}
+.swapped #touchDock .padGaze {
+  right: 44%;
+}
+.swapped #touchDock :is(.padRing, .padCross) {
+  --x: calc(var(--move-x, 0) - 56);
+}
+/* Under a thumb, the stick is wherever the thumb is. */
+#touchDock .padZone.live .padRing {
+  translate: none;
+  opacity: var(--solid, 0.86);
+}
+#arrange {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  touch-action: none;
+}
+#arrange > div {
+  position: absolute;
+  top: calc(var(--safe-top) + 2 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--u));
+  padding: calc(2 * var(--u)) calc(3 * var(--u));
+  border-radius: calc(4 * var(--u));
+  background: #fff;
+  color: var(--ink);
+  font: calc(4 * var(--u)) Body;
+  white-space: nowrap;
+}
+#arrange p {
+  margin: 0;
+}
+#arrange label {
+  display: grid;
+  font-size: calc(3.4 * var(--u));
+}
+#arrange input {
+  width: calc(28 * var(--u));
+  height: calc(7 * var(--u));
+  margin: 0;
+  accent-color: #1266e6;
+  touch-action: none;
+}
+#arrange button {
+  padding: calc(2.4 * var(--u)) calc(4 * var(--u));
+  font-size: calc(4.4 * var(--u));
+}
+.picked {
+  outline: calc(0.8 * var(--u)) dashed #ffdb22;
+  outline-offset: calc(1 * var(--u));
+}
+body.arranging :is(#hub, #chips, #clockFace, nav) {
+  visibility: hidden;
+}
+/* Pictures on the buttons. The caption cannot be selected. */
+.art svg {
+  display: block;
+  width: 1.9em;
+  height: 1.9em;
+  pointer-events: none;
+}
+.padBtn .art svg {
+  width: 2.35em;
+  height: 2.35em;
+}
+.padBtn .art {
+  display: grid;
+  place-items: center;
+  gap: 0.1em;
+  pointer-events: none;
+}
+.padBtn .art:after {
+  content: attr(data-label);
+  font-size: 0.52em;
+  line-height: 1.05;
+}
+.padBtn .long:after {
+  font-size: 0.4em;
+}
+.padBtn .plain:after,
+#touchPad .plain:after,
+#controls .plain:after,
+#actions strong:after {
+  content: attr(data-label);
+  font-size: 1em;
+}
+#touchPad #touchPaw svg {
+  width: 2.1em;
+  height: 2.1em;
+}
+#touchPad #touchGas svg {
+  width: 2em;
+  height: 2em;
+}
+#touchPad #touchBrake svg {
+  width: 2.3em;
+  height: 2.3em;
+}
+#actions .art {
+  display: grid;
+  place-items: center;
+}
+#controls #paw .art,
+#controls #paw {
+  place-items: center;
+}
+#controls #paw svg {
+  margin: auto;
+}
+body.handheld #optList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 calc(2 * var(--u));
+}
+body.handheld #modal:has(#optList) {
+  width: calc(150 * var(--u));
+}
+#arrange button:not(.gold) {
+  border-radius: calc(3 * var(--u));
+  background: #e9f2ff;
+}
+body.handheld #optList > button:not(.optRow) {
+  grid-column: 1/-1;
+}
