@@ -1620,7 +1620,10 @@ const Party = (() => {
     $("hubCpu").onclick = options;
     $("hubTrailer").onclick = watch;
     // The phone frame has no camera or motion, so AR takes the whole page.
-    $("playAr").onclick = () => top.location.assign("/ar");
+    $("playAr").onclick = () => {
+      const p = players.get("keys");
+      top.location.assign("/ar" + (p ? `?slot=${p.slot}&look=${p.look.join(".")}` : ""));
+    };
     if ($("hubQuests") && typeof Bounty !== "undefined")
       $("hubQuests").onclick = () => Bounty.open((gid) => play(gid));
     $("hubInvite").hidden = !Invite.hosted();
