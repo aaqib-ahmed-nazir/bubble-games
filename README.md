@@ -69,4 +69,4 @@ The TV runs the game. Phones send button presses over WebRTC, or a WebSocket if 
 
 Loving it? Give it a ⭐ on GitHub. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-[ISC license](LICENSE). Third-party licences are in [licenses](licenses/). The voices are AI-generated.
+[ISC license](LICENSE) · [Terms of Service](https://games.bubblenapping.top/terms) · [Privacy Policy](https://games.bubblenapping.top/privacy) · Third-party licences are in [licenses](licenses/). Voices are AI-generated. Bubble Games is an independent hobby project and is not affiliated with or endorsed by Nintendo, the NBA, or any other game or sports brand.

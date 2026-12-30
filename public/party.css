@@ -2306,3 +2306,14 @@ body.handheld #modal:has(#optList) {
 body.handheld #optList > button:not(.optRow) {
   grid-column: 1/-1;
 }
+.legalLinks {
+  margin: calc(1.2 * var(--u)) 0 calc(0.8 * var(--u));
+  text-align: center;
+  font-size: calc(2.1 * var(--u));
+  opacity: 0.78;
+}
+.legalLinks a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

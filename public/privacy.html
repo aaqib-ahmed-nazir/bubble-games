@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Privacy Policy | Bubble Games</title>
+  <meta
+    name="description"
+    content="Privacy Policy for Bubble Games: no accounts, no analytics or ad trackers, local-only browser saves, and ephemeral multiplayer pairing."
+  />
+  <meta name="theme-color" content="#102451" />
+  <link rel="canonical" href="https://games.bubblenapping.top/privacy" />
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+  <style>
+    @font-face {
+      font-family: Title;
+      src: url(/title.woff2);
+      font-display: swap;
+    }
+    @font-face {
+      font-family: Body;
+      src: url(/body.woff2);
+      font-display: swap;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: radial-gradient(ellipse at 50% 0%, #1d4e9e, #102451 68%);
+      color: #f4f8ff;
+      font: 16px/1.6 Body, system-ui, -apple-system, sans-serif;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+      font: 28px/1 Title, sans-serif;
+      letter-spacing: 0.02em;
+    }
+    .brand img {
+      width: 42px;
+      height: 42px;
+    }
+    nav {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-weight: 700;
+    }
+    a {
+      color: #ffdf4a;
+    }
+    a:hover {
+      color: #fff2a6;
+    }
+    .card {
+      background: rgba(11, 27, 66, 0.82);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+      padding: 24px 24px 28px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font: 36px/1.1 Title, sans-serif;
+      color: #ffdf4a;
+    }
+    .updated {
+      margin: 0 0 20px;
+      color: #bdd4ff;
+      font-size: 14px;
+    }
+    .summary {
+      background: rgba(255, 223, 74, 0.12);
+      border: 1px solid rgba(255, 223, 74, 0.38);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin: 0 0 24px;
+    }
+    .summary strong {
+      color: #ffdf4a;
+    }
+    h2 {
+      margin: 26px 0 8px;
+      font: 22px/1.2 Title, sans-serif;
+      color: #ffffff;
+    }
+    p,
+    ul {
+      margin: 0 0 12px;
+      color: #e6f0ff;
+    }
+    ul {
+      padding-left: 22px;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    code {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.92em;
+    }
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 14px;
+      color: #bdd4ff;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+  </style>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="/">
+          <img src="/favicon.svg" alt="" />
+          <span>Bubble Games</span>
+        </a>
+        <nav aria-label="Legal">
+          <a href="/">Play</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/credits.txt">Open-Source Credits</a>
+        </nav>
+      </header>
+      <article class="card">
+        <h1>Privacy Policy</h1>
+        <p class="updated">Last updated: December 30, 2026</p>
+
+        <p class="summary">
+          <strong>In plain English:</strong> Bubble Games has no accounts, no
+          sign-ups, no player database, no advertising trackers, and no
+          analytics cookies. Almost everything stays on your own device, and
+          multiplayer pairing data expires automatically within seconds.
+        </p>
+
+        <h2>1. Data Saved Locally on Your Device</h2>
+        <p>
+          To remember your game progress without creating an account, Bubble
+          Games stores small preferences in your browser's
+          <code>localStorage</code> and <code>sessionStorage</code>:
+        </p>
+        <ul>
+          <li>
+            Player nickname, chosen character, unlocked outfits, treats, and
+            karts.
+          </li>
+          <li>
+            Personal best scores, Today's Flap daily scores and streaks, and
+            quiz history.
+          </li>
+          <li>
+            Custom touch-button layout (position, size, transparency) and
+            music/decoration options.
+          </li>
+          <li>
+            A random 16-character invite code (if you use invite links) and
+            temporary session room state.
+          </li>
+        </ul>
+        <p>
+          This data stays in your browser and is not synced to any account. You
+          can erase it at any time by clearing site data for this domain in your
+          browser settings.
+        </p>
+
+        <h2>2. Multiplayer Pairing and Temporary Server Data</h2>
+        <p>
+          When you play on the hosted site
+          (<strong>https://games.bubblenapping.top/</strong>), the host TV runs
+          the game in its browser and phones connect via our lightweight pairing
+          endpoint (<code>/api/pair</code>):
+        </p>
+        <ul>
+          <li>
+            <strong>WebRTC signalling (15 to 110 seconds):</strong> Random room
+            codes, hashed temporary room secrets, and WebRTC connection offers
+            or answers are cached briefly in memory/regional cache only long
+            enough for a phone and TV to connect. Player names, scores, and
+            saved progress are never stored in this cache.
+          </li>
+          <li>
+            <strong>Same-network room discovery (25 to 110 seconds):</strong> To
+            let phones on the same home Wi-Fi find an unlocked TV room without
+            scanning, the pairing service temporarily caches a one-way SHA-256
+            hash of the site and network address along with active room codes.
+            On shared networks with more than three active rooms, nearby
+            discovery is automatically suppressed.
+          </li>
+          <li>
+            <strong>WebRTC STUN servers:</strong> To establish direct
+            peer-to-peer WebRTC connections between your phone and TV, your
+            browser contacts public STUN servers operated by Google
+            (<code>stun.l.google.com:19302</code>) and Cloudflare
+            (<code>stun.cloudflare.com:3478</code>). Those providers see your IP
+            address during connection setup under their own privacy policies.
+          </li>
+          <li>
+            <strong>WebSocket relay fallback:</strong> If a network blocks
+            direct WebRTC connections, controller inputs and game messages pass
+            through the pairing WebSocket in memory without being logged or
+            saved.
+          </li>
+          <li>
+            <strong>Invite perks (up to 60 days):</strong> If you share an
+            invite link (<code>?pal=...</code>) and a friend finishes a game,
+            the server stores a one-way hash of up to five random friend codes
+            under your random invite code for up to 60 days solely to unlock
+            cosmetic outfits. No names, emails, or device identifiers are
+            recorded.
+          </li>
+        </ul>
+        <p>
+          If you self-host Bubble Games on your own computer with
+          <code>npm start</code>, all traffic stays on your local network.
+        </p>
+
+        <h2>3. Camera and Motion Sensors</h2>
+        <ul>
+          <li>
+            <strong>Camera (QR code scanner):</strong> Optional and used only
+            when you tap to scan a TV room code. Video frames are decoded
+            locally on your phone using <code>jsQR</code> and are never
+            recorded, uploaded, or shared with any server.
+          </li>
+          <li>
+            <strong>Motion / tilt sensors:</strong> Optional for tilt steering.
+            Sensor readings are processed locally in your browser and translated
+            into simple steering inputs for your active room.
+          </li>
+        </ul>
+
+        <h2>4. In-Room Content and Score Sharing</h2>
+        <p>
+          Nicknames and drawings (for example, in Paw-casso) are sent directly
+          to the host TV screen in your active room and disappear when the
+          session ends. Shareable score cards are generated locally in your
+          browser. When you choose to save an image or share to Instagram or
+          another app, that sharing is initiated by you and governed by the
+          destination platform's privacy policy.
+        </p>
+
+        <h2>5. Hosting and Infrastructure Logs</h2>
+        <p>
+          The public website and pairing function are hosted on Vercel (region
+          <code>fra1</code>). Like any web host, Vercel processes standard HTTP
+          request metadata (such as IP address, requested URL, timestamp, and
+          user agent) for routing, security, and abuse prevention under Vercel's
+          privacy policy. We do not use third-party advertising networks, social
+          tracking pixels, or behavioural analytics.
+        </p>
+
+        <h2>6. Children's Privacy</h2>
+        <p>
+          Bubble Games is built to be family-friendly and does not knowingly
+          collect personally identifiable information (PII) from anyone,
+          including children under 13 (COPPA) or under 16 (GDPR). Because there
+          are no user accounts, no persistent player profiles on servers, and no
+          advertising trackers, no personal records about children are created
+          or retained.
+        </p>
+
+        <h2>7. Your Choices and Contact</h2>
+        <p>
+          Because we do not keep personal accounts or profiles, you can remove
+          all locally stored progress at any time by clearing your browser's
+          site data, and any temporary server cache entries expire automatically.
+          For privacy questions or requests, please contact the maintainer via
+          the
+          <a
+            href="https://github.com/aaqib-ahmed-nazir/bubble-games/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub repository issues page</a
+          >.
+        </p>
+
+        <footer>
+          <a href="/">Back to Bubble Games</a>
+          <a href="/terms">Terms of Service</a>
+          <a href="/credits.txt">Credits &amp; Licenses</a>
+        </footer>
+      </article>
+    </main>
+  </body>
+</html>

@@ -555,7 +555,7 @@ function howToPlay() {
     modal(
       '<div id="getApp"><h2>How to play</h2><ol><li>' +
         steps.join("</li><li>") +
-        '</li></ol><button class="gold" id="ok">Got it!</button></div>',
+        '</li></ol><p class="legalLinks"><a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/credits.txt" target="_blank" rel="noopener">Credits</a></p><button class="gold" id="ok">Got it!</button></div>',
     );
     $("ok").onclick = closeModal;
     return;
@@ -574,6 +574,7 @@ function howToPlay() {
   <p><b>Beat Bubble</b> One lap against a ghost.</p>
   <h3>Items</h3>
   <div id="guideItems"></div>
+  <p class="legalLinks"><a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/credits.txt" target="_blank" rel="noopener">Credits</a></p>
   <button class="gold" id="ok">Got it!</button></div>`);
   $("guideDrive").innerHTML = directPlay
     ? "You drive forward by yourself. Steer with the arrows and hold <b>GAS</b> as the countdown shows 1 for a launch boost."

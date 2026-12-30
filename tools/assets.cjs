@@ -71,6 +71,8 @@ const assets = new Set([
   "controller.html",
   "phone.html",
   "today.html",
+  "terms.html",
+  "privacy.html",
   "style.css",
   "party.css",
   "game.webmanifest",

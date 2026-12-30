@@ -18,12 +18,14 @@ for (const name of ["index.html", "controller.html"]) {
   );
   const references = doc.matchAll(/(?:src|href)="\/([^"?#]+)"/g);
   for (const [, file] of references) {
-    if (file === "join" || file === "today") continue;
+    if (file === "join" || file === "today" || file === "terms" || file === "privacy") continue;
     assert.ok(published.has(file), name + " needs " + file);
   }
 }
 assert.ok(read("index.html").includes('rel="canonical" href="' + base + '"'));
 assert.ok(read("index.html").includes('content="' + base + 'cover.png"'));
+assert.ok(read("terms.html").includes('rel="canonical" href="' + base + 'terms"'));
+assert.ok(read("privacy.html").includes('rel="canonical" href="' + base + 'privacy"'));
 assert.ok(read("garage.js").includes(JSON.stringify(base)));
 const files = JSON.parse(/files = (\[.*?\]);/.exec(read("sw.js"))[1]);
 assert.match(read("sw.js"), /version = "[0-9a-f]{12}";/);

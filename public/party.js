@@ -441,7 +441,7 @@ const Party = (() => {
     $("hubCode").textContent = m.hosted ? "Room " + m.code : "Same Wi-Fi as this screen";
   }
   function options() {
-    modal('<h2>Party options</h2><div id="optList"></div><button id="ok" class="gold">Done</button>');
+    modal('<h2>Party options</h2><div id="optList"></div><p class="legalLinks"><a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/credits.txt" target="_blank" rel="noopener">Credits</a></p><button id="ok" class="gold">Done</button>');
     const row = (label, value, next) => {
       const b = document.createElement("button");
       b.className = "optRow";

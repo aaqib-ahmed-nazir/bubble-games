@@ -9,6 +9,14 @@
       "destination": "/today.html"
     },
     {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/:code([a-zA-Z0-9]{4}|[a-zA-Z0-9]{6})",
       "destination": "/controller.html"
     }
