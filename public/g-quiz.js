@@ -522,6 +522,7 @@ Party.add("quiz", (G) => {
       if (y > 496 && y < 608 && i >= 0 && i < now?.o.length) this.pick(p, i);
     },
     draw(pen, W, H) {
+      for (const p of G.cast) if (Stage.mine(p)) Stage.tag(p, p.at, 0.6, 4.6);
       if (!now) return;
       const w = Math.min(1180, W - 80),
         x = W / 2 - w / 2,

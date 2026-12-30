@@ -345,7 +345,8 @@ Party.add("vac", (G) => {
           pen.lineTo(x + Math.cos(a) * (r + 15), y + Math.sin(a) * (r + 15));
           pen.stroke();
         }
-        Stage.text(p.name, x, y + r + 30, 21, "#fff");
+        if (Stage.mine(p)) Stage.you(x, y - r - 40);
+        else Stage.text(p.name, x, y + r + 30, 21, "#fff");
       }
     },
   };

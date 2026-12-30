@@ -366,7 +366,7 @@ const Party = (() => {
     $("pickKind").textContent = g.icon + " " + g.kind;
     $("pickLine").textContent = g.line;
     if ($("makeQuiz")) $("makeQuiz").hidden = sel !== "quiz";
-    $("playAr").hidden = !directPlay || sel !== "vac";
+    $("playAr").hidden = !directPlay || !["kart", "ops", "vac"].includes(sel);
     $("hubHint").textContent = players.size
       ? players.size + (players.size === 1 ? " player" : " players") + " in the house"
       : directPlay
@@ -961,7 +961,8 @@ const Party = (() => {
         d.style.setProperty("--paint", p.color);
         const name = document.createElement("span"),
           b = document.createElement("b");
-        name.textContent = p.name;
+        name.textContent = Stage.mine(p) ? "YOU" : p.name;
+        d.classList.toggle("me", Stage.mine(p));
         b.textContent = "0";
         d.append(face(p), name, b);
         return d;
@@ -1064,7 +1065,7 @@ const Party = (() => {
         : spec?.customDeck
           ? "✍️ " + spec.customDeck.t
           : Catalog.get(id).icon + " " + Catalog.get(id).name;
-    c.querySelector("h2").textContent = drawn.length > 1 ? "It's a tie!" : champ.name + (finale ? " wins the night!" : " wins!");
+    c.querySelector("h2").textContent = drawn.length > 1 ? "It's a tie!" : (Stage.mine(champ) ? "You win" : champ.name + " wins") + (finale ? " the night!" : "!");
     c.querySelector(".quip").textContent = drawn.length > 1 ? "Too close to call. Run it back?" : finale || Math.random() < 0.5 ? "All hail " + Hype.title(champ.slot) + "!" : champ.quip || "Certified W";
     const running = night && !finale;
     for (const [i, p] of table.entries()) {
@@ -1075,7 +1076,8 @@ const Party = (() => {
         val = document.createElement("b");
       const r = finale ? table.findIndex((q) => q.total === p.total) + 1 : p.rank;
       place.textContent = ["🥇", "🥈", "🥉"][r - 1] || r;
-      name.textContent = p.name;
+      name.textContent = Stage.mine(p) ? "YOU" : p.name;
+      row.classList.toggle("me", Stage.mine(p));
       val.textContent = finale ? p.total + " pts" : p.note;
       if (running) {
         const total = document.createElement("em");
@@ -1622,7 +1624,7 @@ const Party = (() => {
     // The phone frame has no camera or motion, so AR takes the whole page.
     $("playAr").onclick = () => {
       const p = players.get("keys");
-      top.location.assign("/ar" + (p ? `?slot=${p.slot}&look=${p.look.join(".")}` : ""));
+      top.location.assign("/ar?game=" + sel + (p ? `&slot=${p.slot}&look=${p.look.join(".")}` : ""));
     };
     if ($("hubQuests") && typeof Bounty !== "undefined")
       $("hubQuests").onclick = () => Bounty.open((gid) => play(gid));

@@ -782,6 +782,10 @@ Party.add("tumble", (G) => {
           Stage.text(q.name, x + ((s.x + 1) / 2) * w, y + ((1 - s.y) / 2) * h, clamp(34 - Math.hypot(q.d - (v.p?.d ?? q.d)) * 0.8, 15, 26) * k, q.color);
         }
         if (v.p) {
+          if (Stage.mine(v.p) && !(v.p.out > 0)) {
+            const s = new THREE.Vector3(v.p.x, v.p.y + 2.9, -v.p.d).project(v.camera);
+            Stage.you(x + ((s.x + 1) / 2) * w, y + ((1 - s.y) / 2) * h);
+          }
           const at = list.indexOf(v.p);
           // Keep clear of the clock in the middle of the screen.
           const top = y + 58 * k,

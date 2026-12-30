@@ -269,7 +269,8 @@ Party.add("find", (G) => {
           pen.arc(c.x, c.y, glass, 0, 7);
           pen.stroke();
         }
-        Stage.text(p.name, c.x, c.y + glass + 20, 22, "#fff");
+        if (Stage.mine(p)) Stage.you(c.x, c.y - glass - 40);
+        else Stage.text(p.name, c.x, c.y + glass + 20, 22, "#fff");
       }
       // The poster lands in the middle, then moves to the corner.
       const f = clamp((0.45 - poster) / 0.45, 0, 1),

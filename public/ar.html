@@ -2,8 +2,8 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Vacuum Panic AR | Bubble Games</title>
-  <meta name="description" content="Bubble and friends on your own floor. Steer with your thumb, grab fish and dodge the vacuums." />
+  <title>Bubble Games AR</title>
+  <meta name="description" content="Bubble and friends on your own floor. Race karts, battle with bubbles and dodge the vacuums, all through your camera." />
   <meta name="theme-color" content="#102451" />
   <link rel="canonical" href="https://games.bubblenapping.top/ar" />
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
@@ -45,6 +45,12 @@
     #points {
       left: calc(var(--safe-left) + 14px);
     }
+    #level {
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 11px 14px;
+      font-size: 16px;
+    }
     #clock {
       right: calc(var(--safe-right) + 14px);
     }
@@ -67,9 +73,23 @@
     }
     .tag.me {
       z-index: 1;
+      padding: 2px 14px;
+      border: 3px solid #fff;
       background: var(--gold);
       color: var(--ink);
-      font-size: 16px;
+      font-size: 23px;
+      box-shadow: 0 3px 8px #14204a80;
+    }
+    /* Points down at your cat, so you never wonder which one is yours. */
+    .tag.me::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      margin: 2px 0 0 -9px;
+      border: 9px solid transparent;
+      border-top: 11px solid var(--gold);
+      border-bottom: 0;
     }
     .float {
       font-size: 26px;
@@ -78,7 +98,7 @@
       left: 50%;
       top: 24%;
       translate: -50% -50%;
-      font-size: min(12vw, 60px);
+      font-size: min(10vw, 56px);
     }
     .float span {
       display: block;
@@ -140,7 +160,8 @@
       background: #fff;
       box-shadow: 0 4px 0 #14204a66;
     }
-    #jump {
+    #jump,
+    #act {
       right: calc(var(--safe-right) + 22px);
       bottom: calc(var(--safe-bottom) + 28px);
       width: 118px;
@@ -153,6 +174,35 @@
       text-shadow: 0 2px 0 #14204a;
       pointer-events: auto;
       touch-action: none;
+    }
+    /* The big button is JUMP, FIRE or whatever item you are holding. */
+    #act {
+      background: linear-gradient(#ff8a7a, #e8354a);
+    }
+    [data-game="vac"] #act,
+    [data-game="kart"] #jump {
+      display: none;
+    }
+    [data-game="kart"] #act {
+      background: linear-gradient(#ffe14d, #ff9a1f);
+      font-size: 56px;
+    }
+    [data-game="ops"] #jump {
+      right: calc(var(--safe-right) + 132px);
+      bottom: calc(var(--safe-bottom) + 96px);
+      width: 84px;
+      height: 84px;
+      font-size: 19px;
+    }
+    [data-game="ops"] #level {
+      top: calc(var(--safe-top) + 64px);
+    }
+    /* In Bubble Ops a name fills up with that cat's health. */
+    [data-game="ops"] .tag {
+      background: linear-gradient(90deg, var(--tone) var(--life, 100%), #101d45d9 var(--life, 100%));
+    }
+    [data-game="ops"] .tag.me {
+      background: linear-gradient(90deg, var(--gold) var(--life, 100%), #fff var(--life, 100%));
     }
     #placer {
       left: 0;
@@ -256,14 +306,16 @@
   </style>
   <body>
     <video id="room" playsinline muted></video>
-    <canvas id="toys" aria-label="Vacuum Panic AR"></canvas>
+    <canvas id="toys" aria-label="Bubble Games AR"></canvas>
     <section id="hud" hidden>
       <div id="points" class="pill"></div>
+      <div id="level" class="pill"></div>
       <div id="clock" class="pill"></div>
       <div id="seek" hidden></div>
       <div id="zone"></div>
       <div id="ring"><div id="nub"></div></div>
       <button id="jump">JUMP</button>
+      <button id="act"></button>
       <div id="placer"><span id="hint"></span><button id="put" class="gold">Place it here</button></div>
     </section>
     <section id="card" role="main"><div></div></section>
@@ -274,6 +326,10 @@
     <script src="/props.js"></script>
     <script src="/stage.js"></script>
     <script src="/vacs.js"></script>
+    <script src="/ar-rooms.js"></script>
+    <script src="/ar-vac.js"></script>
+    <script src="/ar-ops.js"></script>
+    <script src="/ar-kart.js"></script>
     <script src="/ar.js"></script>
   </body>
 </html>

@@ -427,9 +427,37 @@ const Stage = (() => {
     pen.strokeStyle = edge;
     pen.stroke();
   }
+  // On your own phone or laptop one player is you. In front of a TV with
+  // friends everybody keeps their own name.
+  const mine = (p) => typeof directPlay !== "undefined" && directPlay && p.id === "keys";
+  // A big gold YOU with an arrow under it, so nobody has to hunt for themselves.
+  function you(x, y, note = "") {
+    const s = 32 * big,
+      label = "YOU" + (note ? " " + note : "");
+    pen.font = s + "px Title";
+    const w = pen.measureText(label).width + s;
+    y -= s * 0.35;
+    pen.beginPath();
+    pen.roundRect(x - w / 2, y - s * 0.7, w, s * 1.4, s * 0.7);
+    pen.moveTo(x - s * 0.42, y + s * 0.66);
+    pen.lineTo(x, y + s * 1.2);
+    pen.lineTo(x + s * 0.42, y + s * 0.66);
+    pen.closePath();
+    pen.lineJoin = "round";
+    pen.lineWidth = s * 0.24;
+    pen.strokeStyle = "#14204a";
+    pen.stroke();
+    pen.fillStyle = "#ffdf17";
+    pen.fill();
+    pen.fillStyle = "#14204a";
+    pen.textAlign = "center";
+    pen.textBaseline = "middle";
+    pen.fillText(label, x, y + s * 0.05);
+  }
   function tag(p, x, y, z, note = "") {
     const at = set.project(x, y, z);
     if (at.behind) return;
+    if (mine(p)) return you(at.x, at.y, note);
     const label = p.name + (note ? " " + note : "");
     // Names grow on small screens so they stay readable.
     pen.font = 21 * big + "px Title";
@@ -632,6 +660,8 @@ const Stage = (() => {
     wrap,
     panel,
     tag,
+    you,
+    mine,
     burst,
     sfx: Sound,
     calm,

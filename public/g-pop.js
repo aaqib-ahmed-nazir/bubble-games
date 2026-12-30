@@ -366,6 +366,9 @@ Party.add("pop", (G) => {
       }
       paint(dt, t);
     },
+    draw() {
+      for (const p of G.cast) if (Stage.mine(p)) Stage.tag(p, p.ox + 1.3, p.oy - BH - 0.6, 0.3);
+    },
     bot(p, dt) {
       if (p.plan == null) {
         p.think -= dt;

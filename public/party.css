@@ -272,6 +272,16 @@ body[data-scene="hub"] #roster {
   font-size: 1.62em;
   color: var(--gold);
 }
+/* On your own phone, your own score is the gold one. */
+#chips .me,
+#tally .me {
+  background: var(--gold);
+  color: var(--ink);
+}
+#chips .me b,
+#tally .me b {
+  color: inherit;
+}
 #chips[data-n="7"],
 #chips[data-n="8"] {
   font-size: min(1.02vw, 2.05vh);

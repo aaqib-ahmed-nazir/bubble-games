@@ -209,6 +209,7 @@ Party.add("stack", (G) => {
     },
     draw(pen) {
       for (const p of G.cast) {
+        if (!ended && Stage.mine(p)) Stage.tag(p, p.rig.root.position.x, p.rig.root.position.y + 2.5, p.rig.root.position.z);
         const y = ended ? topOf(p) - p.sink + 3 : -0.1;
         const at = S.project(p.col, y, ended ? 0 : 2.6);
         if (ended) Stage.text(String(p.score), at.x, at.y, 46, "#ffdf17");
