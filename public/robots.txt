@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
+Allow: /sitemap.xml
 Disallow: /api/
-Disallow: /s
+Disallow: /s?
+Disallow: /s$
 
 Sitemap: https://games.bubblenapping.top/sitemap.xml
