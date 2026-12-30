@@ -2317,3 +2317,65 @@ body.handheld #optList > button:not(.optRow) {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+#clipCard {
+  width: 100%;
+  background: linear-gradient(135deg, #6b38fb, #ff4fa3);
+  color: #fff;
+  border-color: #fff;
+}
+.deckBuilder .deckMeta,
+.deckBuilder .deckAns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.deckBuilder input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 2px solid #cbd9f2;
+  font: inherit;
+  background: #fff;
+  color: #14204a;
+}
+.deckBuilder .rightAns {
+  border-color: #17b36b;
+  background: #effcf5;
+}
+.deckQ {
+  background: #eef4ff;
+  border-radius: 16px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+}
+.deckQHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9em;
+}
+.deckQHead button {
+  padding: 4px 10px;
+  font-size: 0.85em;
+}
+#deckRows {
+  display: grid;
+  gap: 10px;
+}
+#makeQuiz {
+  background: #2b1d6e;
+  color: #ffdf4a;
+  border-color: #ffdf4a;
+}
+body.streamerHide #hubQr,
+body.streamerHide #qr {
+  filter: blur(18px);
+}
+body.streamerHide #hubCode,
+body.streamerHide #hubUrl,
+body.streamerHide #url {
+  filter: blur(10px);
+  user-select: none;
+}

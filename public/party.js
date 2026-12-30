@@ -34,7 +34,7 @@ const Party = (() => {
     "tune-xmas": "🎄 Christmas",
     off: "Off",
   };
-  let opts = { fill: 4, level: 1, decor: "auto", music: "mix", rounds: 5, picks: { map: "living", mode: "pops" } };
+  let opts = { fill: 4, level: 1, decor: "auto", music: "mix", rounds: 5, hideCode: false, picks: { map: "living", mode: "pops" } };
   let easy = false;
   try {
     const saved = JSON.parse(localStorage.getItem("bubble-games-setup") || "{}");
@@ -43,8 +43,10 @@ const Party = (() => {
     if (["auto", "xmas", "spooky", "party", "cosy"].includes(saved.decor)) opts.decor = saved.decor;
     if (Object.hasOwn(tunes, saved.music)) opts.music = saved.music;
     if ([3, 5, 7].includes(saved.rounds)) opts.rounds = saved.rounds;
+    if (saved.hideCode === true) opts.hideCode = true;
     for (const k in opts.picks) if (typeof saved.picks?.[k] === "string") opts.picks[k] = saved.picks[k];
   } catch {}
+  const applyStreamer = () => document.body.classList.toggle("streamerHide", !directPlay && !!opts.hideCode);
   const keepOpts = () => {
     try {
       localStorage.setItem("bubble-games-setup", JSON.stringify(opts));
@@ -352,6 +354,7 @@ const Party = (() => {
     $("pickName").textContent = g.name;
     $("pickKind").textContent = g.icon + " " + g.kind;
     $("pickLine").textContent = g.line;
+    if ($("makeQuiz")) $("makeQuiz").hidden = sel !== "quiz";
     $("hubHint").textContent = players.size
       ? players.size + (players.size === 1 ? " player" : " players") + " in the house"
       : directPlay
@@ -463,6 +466,18 @@ const Party = (() => {
     row("AI skill", () => levelNames[opts.level], () => (opts.level = spin([0, 1, 2], opts.level)));
     const names = { auto: "By date", xmas: "Christmas", cosy: "Cosy", spooky: "Spooky", party: "Birthday" };
     row("Decorations", () => names[opts.decor], () => (opts.decor = spin(Object.keys(names), opts.decor)));
+    if (!directPlay)
+      row("Streamer mode", () => (opts.hideCode ? "Code hidden" : "Off"), () => {
+        opts.hideCode = !opts.hideCode;
+        applyStreamer();
+      });
+    const qBtn = document.createElement("button");
+    qBtn.textContent = "✍️ Make your own quiz";
+    qBtn.onclick = () => {
+      closeModal();
+      Deck.open(() => play("quiz"));
+    };
+    $("optList").append(qBtn);
     if (directPlay) {
       const b = document.createElement("button");
       b.textContent = "🎮 Move my buttons";
@@ -940,7 +955,9 @@ const Party = (() => {
         : "After round " + night.at + " of " + night.list.length
       : daily
         ? Daily.info.icon + " " + Daily.info.name + " #" + daily
-        : Catalog.get(id).icon + " " + Catalog.get(id).name;
+        : spec?.customDeck
+          ? "✍️ " + spec.customDeck.t
+          : Catalog.get(id).icon + " " + Catalog.get(id).name;
     c.querySelector("h2").textContent = drawn.length > 1 ? "It's a tie!" : champ.name + (finale ? " wins the night!" : " wins!");
     c.querySelector(".quip").textContent = drawn.length > 1 ? "Too close to call. Run it back?" : finale || Math.random() < 0.5 ? "All hail " + Hype.title(champ.slot) + "!" : champ.quip || "Certified W";
     const running = night && !finale;
@@ -989,6 +1006,36 @@ const Party = (() => {
     }
     const share = me && (daily ? Daily.button(me) : Brag.button(me.name, bragOf(me)));
     if (share) $("nextRow").append(share);
+    if (id === "draw" && spec?.gallery?.length) {
+      const strip = document.createElement("button");
+      strip.type = "button";
+      strip.className = "bragButton";
+      strip.textContent = "🎨 Save comic strip";
+      strip.onclick = () => Brag.showGallery(spec.gallery);
+      $("nextRow").append(strip);
+    }
+    if (finale) {
+      const wrap = document.createElement("button");
+      wrap.type = "button";
+      wrap.className = "bragButton";
+      wrap.textContent = "🏆 Night Wrapped";
+      wrap.onclick = () => Brag.showNight(table, night.theme, night.list);
+      $("nextRow").append(wrap);
+    }
+    if (id === "quiz" && typeof Deck !== "undefined") {
+      if (spec?.customDeck) {
+        const shareDeck = document.createElement("button");
+        shareDeck.type = "button";
+        shareDeck.textContent = "🔗 Share this quiz";
+        Garage.copyButton(shareDeck, Deck.link(spec.customDeck));
+        $("nextRow").append(shareDeck);
+      }
+      const make = document.createElement("button");
+      make.type = "button";
+      make.textContent = "✍️ Make your own quiz";
+      make.onclick = () => Deck.open(() => play("quiz"));
+      $("nextRow").append(make);
+    }
     keepButton();
   }
   // What a player may brag about: this round, or the whole night at the end.
@@ -1412,7 +1459,9 @@ const Party = (() => {
       Pad.hide();
     }
     $("playPick").onclick = () => play(sel);
+    if ($("makeQuiz")) $("makeQuiz").onclick = () => Deck.open(() => play("quiz"));
     $("nightPick").onclick = nightMenu;
+    applyStreamer();
     $("hubKeys").onclick = () => (directPlay ? top.location.assign("/join#scan") : people(null));
     $("hubCpu").onclick = options;
     $("hubTrailer").onclick = trailer;

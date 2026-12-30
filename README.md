@@ -32,9 +32,15 @@ Nineteen party games for up to eight people. Put it on the TV and use your phone
 | Brainy Whiskers | Quiz |
 | Paw-casso | Draw and guess |
 
-**Game Night** plays three, five or seven in a row and adds up the points.
+**Game Night** plays three, five or seven in a row, adds up the points, and builds a shareable **Night Wrapped** scoreboard poster at the end.
 
 **[Today's Flap](https://games.bubblenapping.top/today)** is the daily challenge. One life, and everyone gets the same course. Share your score and see where your friends crashed.
+
+**Create and share:**
+- **9:16 video clips:** export a 3-second animated Reels/TikTok/Shorts clip of your cat's victory dance (or dramatic last-place faint) right from the share menu in any game.
+- **Make your own quiz:** write 3 to 8 inside-joke questions in Brainy Whiskers and share one link. Everything lives in the URL with no sign-up.
+- **Paw-casso comic strips:** save every drawing from a round as a single shareable gallery poster.
+- **Streamer mode:** hide the TV room code and QR code from Party options when streaming live.
 
 ## How to play
 

@@ -6,6 +6,7 @@ const { attachRoom } = require("../room.cjs");
 const Racer = require("../public/driver.js");
 const Catalog = require("../public/catalog.js");
 const Daily = require("../public/daily.js");
+const Deck = require("../public/deck.js");
 const { published } = require("../tools/assets.cjs");
 
 // A socket pair without a network, so every check is about the rules.
@@ -202,4 +203,29 @@ test("a phone redraws only a checked result, and every spoken line is shipped", 
   assert.equal(new Set([0, 1, 2, 3, 4, 5, 6, 7].map(Hype.title)).size, 8);
   for (let i = 0; i < 300; i++) assert.ok(Hype.quip(1 + (i % 8), 8, i).length <= 40);
   for (const line of fs.readFileSync("tools/voice.py", "utf8").matchAll(/^ {4}"(\w+)": \("/gm)) assert.ok(published.has("say-" + line[1] + ".mp3"), line[1]);
+});
+
+test("custom quiz decks round-trip in URLs and reject malformed, duplicate or oversized input", () => {
+  const sample = {
+    t: "Family Quiz 🎉",
+    b: "Bubble",
+    q: [
+      ["Who stole the fish?", "Bubble", "Mochi", "Whiskers", "Ghost"],
+      ["Best game night snack?", "Pizza", "Ice", "Soap", "Rocks"],
+      ["Who blames lag?", "Everyone", "Nobody", "The TV", "The cat"],
+    ],
+  };
+  const tok = Deck.encode(sample);
+  assert.ok(tok.length > 20 && /^[A-Za-z0-9_-]+$/.test(tok));
+  assert.deepEqual(Deck.read("?deck=" + tok), sample);
+  const dirty = Deck.clean({ t: "  My\nQuiz\x00 ", b: "A\tb", q: sample.q });
+  assert.equal(dirty.t, "My Quiz");
+  assert.equal(dirty.b, "A b");
+  assert.equal(Deck.clean({ t: "Too short", q: sample.q.slice(0, 2) }), null);
+  assert.equal(
+    Deck.clean({ t: "Dup answers", q: [["Q1?", "Same", "same", "C", "D"], ...sample.q.slice(1)] }),
+    null,
+  );
+  for (const bad of ["", "!!!", "A".repeat(4000), Buffer.from("{}").toString("base64url")])
+    assert.equal(Deck.decode(bad), null, bad.slice(0, 12));
 });

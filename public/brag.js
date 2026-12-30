@@ -106,8 +106,11 @@ const Brag = (() => {
         : "Minus 1000 aura in " + info.name + ". Get the W for me:";
     const body = Garage.sheet(r.daily ? r.daily.title : r.drip ? "Flex it" : won(r) || r.champ ? "Share the W" : "Share the L");
     body.classList.add("brag");
+    const canClip = typeof Clip !== "undefined" && Clip.supported();
     body.innerHTML =
-      '<div id="cardArt"></div><p class="cardNote">Only your nickname and score go on the picture.' + (Invite.hosted() ? " If a friend plays from your link, you both unlock an outfit." : "") + '</p>' + Garage.shareButtons;
+      '<div id="cardArt"></div><p class="cardNote">Only your nickname and score go on the picture.' + (Invite.hosted() ? " If a friend plays from your link, you both unlock an outfit." : "") + '</p>' +
+      (canClip ? '<button id="clipCard" type="button">🎬 Save 9:16 video clip (Reels / TikTok)</button>' : "") +
+      Garage.shareButtons;
     const art = picture(name, r);
     art.setAttribute("role", "img");
     art.setAttribute("aria-label", r.drip ? name + " wearing the " + r.drip : name + ", place " + r.rank + " in " + info.name + ", " + r.note);
@@ -115,6 +118,255 @@ const Brag = (() => {
     if (r.drip) body.querySelector(".cardNote").textContent = "Only your nickname goes on the picture.";
     Garage.copyButton(body.querySelector("#challengeLink"), url);
     Garage.bindShare(body, art, "bubble-games.png", { title: "Bubble Games", text: r.daily ? words + "\n" + url : words + " " + url }, url);
+    if (canClip) {
+      const btn = body.querySelector("#clipCard");
+      const say = (text) => (body.querySelector(".cardNote").textContent = text);
+      let busy = false;
+      btn.onclick = async () => {
+        if (busy) return;
+        busy = true;
+        btn.disabled = true;
+        const original = btn.textContent;
+        btn.textContent = "🎬 Recording 0%…";
+        try {
+          const file = await Clip.record(
+            name,
+            r,
+            (pct) => {
+              if (body.isConnected) btn.textContent = "🎬 Recording " + pct + "%…";
+            },
+            () => body.isConnected,
+          );
+          if (!body.isConnected) return;
+          Invite.shared();
+          navigator.clipboard?.writeText(url).catch(() => {});
+          const alone = { files: [file] };
+          if (navigator.share && navigator.canShare?.(alone)) {
+            say("Pick Reels, TikTok or Save Video. Your link is copied for the caption!");
+            await navigator.share(alone).catch((e) => {
+              if (e.name !== "AbortError") say("Couldn't open share menu. Tap again to save.");
+            });
+          } else {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(file);
+            a.download = file.name;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+            say("9:16 clip saved and link copied! Post it on Reels, TikTok or Shorts.");
+          }
+        } catch (e) {
+          if (body.isConnected && e?.message !== "Cancelled")
+            say("Couldn't record a clip on this browser. Save the image instead.");
+        } finally {
+          busy = false;
+          if (body.isConnected) {
+            btn.disabled = false;
+            btn.textContent = original;
+          }
+        }
+      };
+    }
+  }
+  // ---- Paw-casso comic strip gallery --------------------------------------
+  function gallery(frames) {
+    const items = frames.slice(0, 6);
+    const cols = items.length >= 3 ? 2 : 1;
+    const rows = Math.ceil(items.length / cols);
+    const W = 1080,
+      pad = 44,
+      gap = 28,
+      headerH = 190,
+      footerH = 148;
+    const cardW = (W - pad * 2 - gap * (cols - 1)) / cols;
+    const imgH = Math.round((cardW - 28) * 0.75);
+    const cardH = imgH + 96;
+    const H = headerH + rows * cardH + (rows - 1) * gap + footerH;
+    const c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const g = c.getContext("2d");
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#ffb86c");
+    bg.addColorStop(1, "#ff7fa8");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
+    const say = (text, x, y, size, color = "#fff", wide = W - 90) => {
+      g.font = size + "px Title";
+      const m = g.measureText(text).width || 1;
+      size = Math.min(size, (size * wide) / m);
+      g.font = size + "px Title";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.lineJoin = "round";
+      g.lineWidth = size * 0.2;
+      g.strokeStyle = "#14204a";
+      g.strokeText(text, x, y + size * 0.05);
+      g.strokeText(text, x, y);
+      g.fillStyle = color;
+      g.fillText(text, x, y);
+    };
+    say("PAW-CASSO GALLERY", W / 2, 74, 78, "#ffdf17");
+    say("Drawings from tonight's round", W / 2, 138, 36, "#ffffff");
+    items.forEach((f, i) => {
+      const col = i % cols,
+        row = Math.floor(i / cols);
+      const x = pad + col * (cardW + gap),
+        y = headerH + row * (cardH + gap);
+      g.fillStyle = "#00000024";
+      g.beginPath();
+      g.roundRect(x + 6, y + 10, cardW, cardH, 26);
+      g.fill();
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      g.roundRect(x, y, cardW, cardH, 26);
+      g.fill();
+      g.save();
+      g.beginPath();
+      g.roundRect(x + 14, y + 14, cardW - 28, imgH, 16);
+      g.clip();
+      g.drawImage(f.canvas, x + 14, y + 14, cardW - 28, imgH);
+      g.restore();
+      g.strokeStyle = "#e3eaf7";
+      g.lineWidth = 3;
+      g.beginPath();
+      g.roundRect(x + 14, y + 14, cardW - 28, imgH, 16);
+      g.stroke();
+      const cap = (text, cy, sz, col) => {
+        g.font = sz + "px Title";
+        const m = g.measureText(text).width || 1;
+        g.font = Math.min(sz, (sz * (cardW - 36)) / m) + "px Title";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillStyle = col;
+        g.fillText(text, x + cardW / 2, cy);
+      };
+      cap(f.artist + " drew: " + f.word, y + imgH + 44, cols === 1 ? 38 : 29, "#14204a");
+      cap(f.solved ? "✓ " + f.solved + " guessed it" : "💀 Stumped everyone", y + imgH + 76, cols === 1 ? 28 : 22, f.solved ? "#159958" : "#d9435f");
+    });
+    say("BUBBLE GAMES", W / 2, H - 92, 54, "#ffdf17");
+    say(new URL(Garage.home()).host, W / 2, H - 40, 36, "#ffffff");
+    return c;
+  }
+  async function showGallery(frames) {
+    if (!frames?.length) return;
+    await document.fonts.load("50px Title").catch(() => {});
+    const url = Invite.link(link("draw", 0));
+    const body = Garage.sheet("Paw-casso comic strip");
+    body.classList.add("brag");
+    body.innerHTML =
+      '<div id="cardArt"></div><p class="cardNote">Every drawing from this round, ready for the group chat.</p>' +
+      Garage.shareButtons;
+    const art = gallery(frames);
+    art.setAttribute("role", "img");
+    art.setAttribute("aria-label", "Paw-casso drawing strip from Bubble Games");
+    body.querySelector("#cardArt").append(art);
+    Garage.copyButton(body.querySelector("#challengeLink"), url);
+    Garage.bindShare(
+      body,
+      art,
+      "paw-casso-strip.png",
+      { title: "Paw-casso | Bubble Games", text: "Our Paw-casso masterpieces on Bubble Games 🎨 " + url },
+      url,
+    );
+  }
+  // ---- Game Night Wrapped group poster ------------------------------------
+  function nightPoster(table, theme, games = []) {
+    const W = 1080,
+      H = 1350,
+      c = document.createElement("canvas"),
+      g = c.getContext("2d");
+    c.width = W;
+    c.height = H;
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#190d4a");
+    sky.addColorStop(0.55, "#4d239a");
+    sky.addColorStop(1, "#a44bd8");
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = "#ffffff16";
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      g.beginPath();
+      g.moveTo(W / 2, 340);
+      g.arc(W / 2, 340, 1300, a, a + Math.PI / 12);
+      g.fill();
+    }
+    const say = (text, x, y, size, color = "#fff", wide = W - 96) => {
+      g.font = size + "px Title";
+      const m = g.measureText(text).width || 1;
+      size = Math.min(size, (size * wide) / m);
+      g.font = size + "px Title";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.lineJoin = "round";
+      g.lineWidth = size * 0.2;
+      g.strokeStyle = "#14204a";
+      g.strokeText(text, x, y + size * 0.05);
+      g.strokeText(text, x, y);
+      g.fillStyle = color;
+      g.fillText(text, x, y);
+    };
+    const champ = table[0];
+    say((theme?.icon ? theme.icon + " " : "") + (theme?.name || "GAME NIGHT").toUpperCase() + " WRAPPED", W / 2, 74, 52, "#ffdf17");
+    say(champ.name.toUpperCase() + " WINS THE NIGHT!", W / 2, 146, 68, "#ffffff");
+    g.drawImage(Critter.photo(champ.slot, champ.look, { size: 420, body: true, yaw: 0.2, pose: "cheer" }), W / 2 - 190, 166, 380, 380);
+
+    const rows = table.slice(0, 8);
+    const topY = 556;
+    const rowH = Math.min(76, Math.floor(620 / Math.max(1, rows.length)));
+    const lastIdx = rows.length > 2 ? rows.length - 1 : -1;
+    rows.forEach((p, i) => {
+      const y = topY + i * (rowH + 8);
+      const rank = table.findIndex((q) => q.total === p.total) + 1;
+      g.fillStyle = i === 0 ? "#ffdf17" : "#ffffffeb";
+      g.beginPath();
+      g.roundRect(72, y, W - 144, rowH, 22);
+      g.fill();
+      g.drawImage(Critter.photo(p.slot, p.look, { size: 120 }), 92, y + (rowH - 54) / 2, 54, 54);
+      g.fillStyle = "#14204a";
+      g.textAlign = "left";
+      g.textBaseline = "middle";
+      const medal = ["🥇", "🥈", "🥉"][rank - 1] || "#" + rank;
+      g.font = "34px Title";
+      g.fillText(medal + " " + p.name, 162, y + rowH / 2, 410);
+      const tag = i === 0 ? "👑 MVP" : i === lastIdx ? "💀 Took the L" : rank === 2 ? "🔥 Runner-up" : rank === 3 ? "⚡ Podium" : "";
+      if (tag) {
+        g.font = "24px Title";
+        g.fillStyle = i === lastIdx ? "#c83254" : "#4b2c99";
+        g.textAlign = "center";
+        g.fillText(tag, 710, y + rowH / 2, 200);
+      }
+      g.fillStyle = "#14204a";
+      g.font = "34px Title";
+      g.textAlign = "right";
+      g.fillText(p.total + " pts", W - 100, y + rowH / 2, 160);
+    });
+    const listText = games.map((gid) => Catalog.get(gid)?.name).filter(Boolean).slice(0, 7).join(" · ");
+    if (listText) say(listText, W / 2, 1218, 28, "#dbe7ff", W - 120);
+    say("BUBBLE GAMES  ·  " + new URL(Garage.home()).host, W / 2, 1284, 44, "#ffdf17");
+    return c;
+  }
+  async function showNight(table, theme, games) {
+    if (!table?.length) return;
+    await Promise.all([document.fonts.load("50px Title"), Wardrobe.load()]).catch(() => {});
+    const url = Invite.link(Garage.home());
+    const body = Garage.sheet("Game Night Wrapped");
+    body.classList.add("brag");
+    body.innerHTML =
+      '<div id="cardArt"></div><p class="cardNote">Your full Game Night scoreboard, ready for the group chat or Stories.</p>' +
+      Garage.shareButtons;
+    const art = nightPoster(table, theme, games);
+    art.setAttribute("role", "img");
+    art.setAttribute("aria-label", "Game Night Wrapped scoreboard from Bubble Games");
+    body.querySelector("#cardArt").append(art);
+    Garage.copyButton(body.querySelector("#challengeLink"), url);
+    Garage.bindShare(
+      body,
+      art,
+      "bubble-game-night.png",
+      { title: "Game Night Wrapped | Bubble Games", text: table[0].name + " won Game Night on Bubble Games 🏆 " + url },
+      url,
+    );
   }
   // Results arrive at a phone from the TV, so every field is checked again.
   function clean(r) {
@@ -180,5 +432,5 @@ const Brag = (() => {
     } catch {}
     return had ? "New personal best! 🔥" : "";
   }
-  return { show, button, picture, clean, link, offer, verdict, best };
+  return { show, button, picture, gallery, showGallery, nightPoster, showNight, clean, link, offer, verdict, best };
 })();

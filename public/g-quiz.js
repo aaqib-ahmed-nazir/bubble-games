@@ -405,6 +405,7 @@ Party.add("quiz", (G) => {
     },
   };
   // ---- the running order -------------------------------------------------
+  const custom = typeof Deck !== "undefined" ? Deck.take() : null;
   let old = [];
   try {
     old = JSON.parse(localStorage.getItem("bubble-games-asked") || "[]");
@@ -412,12 +413,14 @@ Party.add("quiz", (G) => {
   if (!Array.isArray(old)) old = [];
   const pool = G.season === "xmas" ? [...mix(winter).slice(0, 9), ...mix(facts).slice(0, 14)] : facts;
   const fresh = (list, n) => [...mix(list.filter((f) => !old.includes(f[0]))), ...mix(list)].slice(0, n);
-  const trivia = mix([...fresh(pool, 3), ...fresh(slang, 1)]);
-  try {
-    localStorage.setItem("bubble-games-asked", JSON.stringify([...trivia.map((f) => f[0]), ...old.filter((s) => typeof s === "string")].slice(0, 70)));
-  } catch {}
+  const trivia = custom ? custom.q : mix([...fresh(pool, 3), ...fresh(slang, 1)]);
+  if (!custom) {
+    try {
+      localStorage.setItem("bubble-games-asked", JSON.stringify([...trivia.map((f) => f[0]), ...old.filter((s) => typeof s === "string")].slice(0, 70)));
+    } catch {}
+  }
   const visual = mix(Object.keys(shows)).slice(0, 4);
-  const TOTAL = 8;
+  const TOTAL = custom ? trivia.length : 8;
   let round = -1,
     now = null,
     phase = "wait",
@@ -439,9 +442,9 @@ Party.add("quiz", (G) => {
   function next() {
     round++;
     if (round >= TOTAL) return G.done();
-    if (round % 2) now = shows[visual[(round - 1) / 2]]();
+    if (!custom && round % 2) now = shows[visual[(round - 1) / 2]]();
     else {
-      const [q, right, ...wrong] = trivia[round / 2];
+      const [q, right, ...wrong] = trivia[custom ? round : round / 2];
       now = { q, ...options(right, wrong), watch: 0 };
     }
     first = "";
@@ -483,6 +486,7 @@ Party.add("quiz", (G) => {
   return {
     seconds: 9999,
     clock: false,
+    customDeck: custom,
     unit: (p) => p.score + " pts",
     keys: ["Read the question", "Press 1, 2, 3 or 4 to answer", "Right and fast scores the most"],
     banner: () => (phase === "ask" ? String(Math.max(0, Math.ceil(LIMIT - t0))) : round < 0 ? "" : Math.min(TOTAL, round + 1) + " / " + TOTAL),
@@ -529,6 +533,7 @@ Party.add("quiz", (G) => {
       const q = watching || !now.then ? now.q : now.then;
       const open = !now.draw;
       if (double()) Stage.text("DOUBLE POINTS", W / 2, y + 548, 34, "#ffd92e");
+      if (custom) Stage.wrap("✍️ " + custom.t, W / 2, y - 24, 30, w - 120, "#ffdf4a", 1);
       Stage.wrap(q, W / 2, open ? y + 195 : y + 58, open ? 66 : 46, w - 90, "#fff", open ? 3 : 2);
       if (now.draw) {
         pen.save();

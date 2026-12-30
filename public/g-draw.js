@@ -137,6 +137,7 @@ Party.add("draw", (G) => {
   const turns = artists.length ? (artists.length < 3 ? [...artists, null, ...artists, null] : [...artists, null]) : [null, null, null, null];
   const LONG = [48, 40, 34][G.level];
   const used = new Set();
+  const snaps = [];
   let round = -1,
     phase = "wait",
     clock = 0,
@@ -184,6 +185,11 @@ Party.add("draw", (G) => {
   function end() {
     phase = "show";
     clock = 3.8;
+    const snap = document.createElement("canvas");
+    snap.width = 400;
+    snap.height = 300;
+    snap.getContext("2d").drawImage(sheet, 0, 0, 400, 300);
+    snaps.push({ canvas: snap, word, artist: who(), solved });
     if (artist && solved) G.score(artist, solved * 2, { x: artist.rig.root.position.x, y: 4, z: 3 });
     for (const p of G.cast) G.view(p, { l: "show", icon: solved ? "🎉" : "🙈", title: "It was " + word + "!", note: p === artist ? solved + (solved === 1 ? " person" : " people") + " got it" : p.done ? "Good eyes" : "Tricky one" });
     solved ? G.sfx.ding() : G.sfx.sad();
@@ -212,6 +218,7 @@ Party.add("draw", (G) => {
   return {
     seconds: 9999,
     clock: false,
+    gallery: snaps,
     unit: (p) => p.score + (p.score === 1 ? " point" : " points"),
     keys: ["Watch the easel", "Press the number of your guess", "Fast guesses score the most"],
     banner: () => (phase === "draw" ? String(Math.max(0, Math.ceil(clock))) : round < 0 ? "" : Math.min(turns.length, round + 1) + " / " + turns.length),
