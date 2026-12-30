@@ -21,6 +21,10 @@
       "destination": "/tv.html"
     },
     {
+      "source": "/ar",
+      "destination": "/ar.html"
+    },
+    {
       "source": "/make-quiz",
       "destination": "/make-quiz.html"
     },

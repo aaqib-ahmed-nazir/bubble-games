@@ -27,6 +27,7 @@ const tunes = ["lofi", "arcade", "disco", "beach", "rock", "hub", "xmas", "sneak
 const lines = ["go", "ten", "aura", "came", "town", "except", "huss", "cinema", "cooked", "w", "cook", "sixseven"];
 const scripts = [
   "app",
+  "ar",
   "art",
   "catalog",
   "bounty",
@@ -67,6 +68,7 @@ const scripts = [
   "tilt",
   "touch",
   "turn",
+  "vacs",
   "worlds",
 ];
 const assets = new Set([
@@ -78,6 +80,7 @@ const assets = new Set([
   "privacy.html",
   "games.html",
   "tv.html",
+  "ar.html",
   "make-quiz.html",
   "robots.txt",
   "sitemap.xml",

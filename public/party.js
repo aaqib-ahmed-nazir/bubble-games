@@ -366,6 +366,7 @@ const Party = (() => {
     $("pickKind").textContent = g.icon + " " + g.kind;
     $("pickLine").textContent = g.line;
     if ($("makeQuiz")) $("makeQuiz").hidden = sel !== "quiz";
+    $("playAr").hidden = !directPlay || sel !== "vac";
     $("hubHint").textContent = players.size
       ? players.size + (players.size === 1 ? " player" : " players") + " in the house"
       : directPlay
@@ -1618,6 +1619,8 @@ const Party = (() => {
     $("hubKeys").onclick = () => (directPlay ? top.location.assign("/join#scan") : people(null));
     $("hubCpu").onclick = options;
     $("hubTrailer").onclick = watch;
+    // The phone frame has no camera or motion, so AR takes the whole page.
+    $("playAr").onclick = () => top.location.assign("/ar");
     if ($("hubQuests") && typeof Bounty !== "undefined")
       $("hubQuests").onclick = () => Bounty.open((gid) => play(gid));
     $("hubInvite").hidden = !Invite.hosted();

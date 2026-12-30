@@ -103,6 +103,7 @@ const server = http.createServer((req, res) => {
   else if (path === "/today") path = "/today.html";
   else if (path === "/games") path = "/games.html";
   else if (path === "/tv") path = "/tv.html";
+  else if (path === "/ar") path = "/ar.html";
   else if (path === "/make-quiz") path = "/make-quiz.html";
   else if (path === "/terms") path = "/terms.html";
   else if (path === "/privacy") path = "/privacy.html";

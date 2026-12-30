@@ -2366,7 +2366,8 @@ body.handheld #optList > button:not(.optRow) {
   display: grid;
   gap: 10px;
 }
-#makeQuiz {
+#makeQuiz,
+#playAr {
   background: #2b1d6e;
   color: #ffdf4a;
   border-color: #ffdf4a;
