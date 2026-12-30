@@ -232,6 +232,7 @@ class HostedConnection {
       if (m.data === "@relay" && !link.live) {
         link.relay = true;
         link.live = true;
+        link.last = performance.now();
         link.channel?.close();
         link.pc.close();
       } else if (link.relay) this.toTV(link, m.data);

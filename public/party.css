@@ -63,7 +63,9 @@ body[data-scene="hub"] #overlay {
   left: 3.4em;
   top: 30.6em;
   display: flex;
-  gap: 0.7em;
+  flex-wrap: wrap;
+  max-width: 28em;
+  gap: 0.6em;
 }
 #hubMini button,
 #toHub {
@@ -2436,4 +2438,54 @@ body.streamerHide #url {
   background: #14204a;
   color: #ffdf4a;
   border-color: #ffdf4a;
+}
+.giftCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #271a6e, #5331b5);
+  color: #fff;
+  margin-bottom: 10px;
+}
+.giftCard.cleared {
+  background: #e6faef;
+  color: #14204a;
+  border: 2px solid #17b36b;
+}
+.giftCard > div {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.giftCard small {
+  opacity: 0.88;
+  font-size: 0.88em;
+}
+.giftCard button {
+  white-space: nowrap;
+  padding: 9px 14px;
+}
+#shopPerks {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+#shopPerks button {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 0.88em;
+  border-radius: 12px;
+  background: #eef4ff;
+  color: #14204a;
+  border: 2px solid #cbd9f2;
+}
+#hangers .kartItem img {
+  width: 68px;
+  height: 44px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 2px;
 }

@@ -329,7 +329,7 @@ const Stage = (() => {
       }
       const at = l.z == null ? l : set.project(l.x, l.y, l.z);
       if (at.behind) continue;
-      const rise = 1 - l.life;
+      const rise = Math.max(0, 1 - l.life);
       pen.globalAlpha = Math.min(1, l.life * 3);
       text(l.text, at.x, at.y - rise * 62, l.size * (1 + (big - 1) * 0.6) * (1 + Math.max(0, 0.22 - rise) * 2.4), l.color);
       pen.globalAlpha = 1;

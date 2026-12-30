@@ -38,6 +38,7 @@ esbuild.buildSync({
 });
 const licenses = fs
   .readdirSync("licenses")
+  .sort()
   .map((f) => fs.readFileSync("licenses/" + f, "utf8"));
 for (const name of ["qrcode", "dijkstrajs"]) {
   const dir = path.join("node_modules", name);

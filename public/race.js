@@ -838,7 +838,7 @@ function draw() {
         !intro &&
         !(o.taken?.[p.slot] > elapsed) &&
         !(
-          !["scratch", "catnip"].includes(o.type) &&
+          !["scratch", "catnip", "train", "ball", "jelly"].includes(o.type) &&
           o.collected?.[p.slot] === Math.floor((p.d + distance) / lengthOfLap)
         ) &&
         !(o.cool > elapsed) &&

@@ -19,11 +19,12 @@ const Wardrobe = (() => {
       throw e;
     }));
   }
-  const titles = { hat: "Hats", face: "Faces", wear: "Outfits", coat: "Coats" };
+  const titles = { hat: "Hats", face: "Faces", wear: "Outfits", coat: "Coats", kart: "🏎️ Karts" };
   function shut() {
     cancelAnimationFrame(raf);
     raf = 0;
     if (room) {
+      room.box?.k?.dispose();
       room.kit?.dispose();
       room.renderer.dispose();
       room.renderer.forceContextLoss();
@@ -174,9 +175,10 @@ const Wardrobe = (() => {
   }
   async function open(slotHint) {
     const d = frame(
-      "Dressing room",
-      '<section><div id="rails" role="group" aria-label="Clothes"></div><div id="hangers"></div><footer><span id="tagName"></span><button id="wearIt" class="gold"></button></footer></section>',
+      "🛍️ Bubble Shop",
+      '<section><div id="rails" role="group" aria-label="Shop categories"></div><div id="hangers"></div><div id="shopPerks"><button id="shopQuests" type="button">🎯 Earn fish (Quests)</button><button id="shopSquad" type="button">🎁 Free Squad Drip</button></div><footer><span id="tagName"></span><button id="wearIt" class="gold"></button></footer></section>',
     );
+    d.addEventListener("close", () => typeof Party !== "undefined" && Party.paintHub?.(), { once: true });
     try {
       await load();
     } catch {
@@ -185,28 +187,82 @@ const Wardrobe = (() => {
     }
     if (!d.open || !$("rails")) return;
     let rail = "hat",
-      trial = Garage.wallet().look.slice();
+      trial = Garage.wallet().look.slice(),
+      kartPick = Garage.wallet().kit;
+    const tabs = [...Racer.rails, "kart"];
     const glass = mirror(mySlot(slotHint), trial);
     const build = () => glass.wear(trial);
+    const qBtn = $("shopQuests");
+    qBtn.hidden = typeof Bounty === "undefined";
+    qBtn.onclick = () => {
+      d.close();
+      Bounty.open((gid) => typeof Party !== "undefined" && Party.play(gid));
+    };
+    const sqBtn = $("shopSquad");
+    sqBtn.hidden = typeof Invite === "undefined" || !Invite.hosted();
+    sqBtn.onclick = () => Invite.show();
     function paint(message = "") {
       const w = Garage.wallet(),
+        isKart = rail === "kart",
         at = Racer.rails.indexOf(rail);
       $("purse").textContent = "🐟 " + w.balance;
-      $("mirrorName").textContent = w.saved ? w.name : "Guest. Save a racer to keep your outfit";
+      $("mirrorName").textContent = w.saved ? w.name : "Guest. Save a racer to keep your unlocks";
       $("rails").replaceChildren(
-        ...Racer.rails.map((r) => {
+        ...tabs.map((r) => {
           const b = document.createElement("button");
           b.textContent = titles[r];
           b.setAttribute("aria-pressed", String(r === rail));
           b.onclick = () => {
             rail = r;
             trial = Garage.wallet().look.slice();
+            kartPick = Garage.wallet().kit;
             build();
             paint();
           };
           return b;
         }),
       );
+      if (isKart) {
+        const ownsKart = (i) => i === 0 || w.owned.includes(i);
+        $("hangers").replaceChildren(
+          ...Racer.kits.map((k, i) => {
+            const b = document.createElement("button");
+            b.className = "kartItem" + (ownsKart(i) ? "" : " locked");
+            const pic = document.createElement("img");
+            pic.src = "/kart" + i + ".webp";
+            pic.alt = "";
+            const sm = document.createElement("small");
+            sm.textContent = w.kit === i ? "Driving" : ownsKart(i) ? "Owned" : k.cost + " 🐟";
+            b.append(pic, k.name, sm);
+            b.setAttribute("aria-pressed", String(kartPick === i));
+            b.onclick = () => {
+              kartPick = i;
+              if (ownsKart(i)) Garage.equip(i);
+              paint();
+            };
+            return b;
+          }),
+        );
+        const k = Racer.kits[kartPick],
+          owned = ownsKart(kartPick),
+          short = k.cost - w.balance;
+        $("tagName").textContent = message || k.name + " · " + k.desc;
+        const buy = $("wearIt");
+        buy.textContent = owned ? "Done" : short > 0 ? "Need " + short + " more 🐟" : "Buy kart for " + k.cost + " 🐟";
+        buy.disabled = !owned && short > 0;
+        buy.onclick = () => {
+          if (owned) return d.close();
+          if (!Garage.equip(kartPick, true)) return paint("Couldn’t save that. Try again.");
+          glass.cheer();
+          confetti(d);
+          if (typeof tone === "function") {
+            tone(760, 0.18, 980);
+            setTimeout(() => tone(980, 0.25, 1470), 115);
+          }
+          paint(k.name + " is yours!");
+        };
+        return;
+      }
       const owns = (i) => Garage.has(rail + i) || w.closet.includes(rail + i);
       const pals = (n) => n + (n === 1 ? " friend" : " friends");
       $("hangers").replaceChildren(

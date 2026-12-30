@@ -362,10 +362,18 @@ const Party = (() => {
         ? "Tap a game to play on this phone"
         : "Scan to join, or play with this keyboard";
     $("hubCpu").textContent = "🎵 Music & options";
+    if ($("hubDress")) $("hubDress").textContent = "🛍️ Shop · 🐟 " + Garage.wallet().balance;
+    if ($("hubInvite") && typeof Invite !== "undefined") {
+      const f = Invite.friends();
+      $("hubInvite").textContent = f >= 5 ? "🎁 Squad ✓" : "🎁 Free Drip (" + f + "/5)";
+    }
     if ($("hubQuests") && typeof Bounty !== "undefined") {
       const q = Bounty.status();
-      $("hubQuests").textContent =
-        q.doneCount >= q.total ? "🎯 Quests ✓" : "🎯 Quests " + q.doneCount + "/" + q.total;
+      $("hubQuests").textContent = q.hasAlert
+        ? "🎯 Quests 🎁"
+        : q.doneCount >= q.total
+          ? "🎯 Quests ✓"
+          : "🎯 Quests " + q.doneCount + "/" + q.total;
     }
     const me = directPlay && players.get("keys");
     if (me) {
@@ -393,7 +401,7 @@ const Party = (() => {
   function refresh() {
     if (mode === "hub") hubViews();
     paintHub();
-    if ($("folk")) people();
+    if ($("modal")?.open && $("folk")) people();
   }
   let backTo = null;
   function people(back = backTo) {
@@ -1084,7 +1092,12 @@ const Party = (() => {
       else c.querySelector("h2").textContent = drawn.length > 1 ? "You tied for first!" : "You win!";
     }
     const verdict = [
-      clearedQuest ? "🎯 Daily Quest cleared! +" + clearedQuest.reward + " 🐟" : "",
+      clearedQuest
+        ? "🎯 Daily Quest cleared! +" +
+          clearedQuest.reward +
+          " 🐟" +
+          (clearedQuest.jackpot ? " + 🏆 " + clearedQuest.jackpot + " 🐟 Jackpot!" : "")
+        : "",
       !night ? (daily ? me && Daily.line(fresh, daily) : Brag.verdict(id, me) || fresh) : "",
     ].filter(Boolean).join("  ·  ");
     if (verdict) {
@@ -1129,7 +1142,9 @@ const Party = (() => {
   }
   // What a player may brag about: this round, or the whole night at the end.
   function bragOf(p) {
-    const place = finale ? standings().findIndex((q) => q.id === p.id) + 1 : p.rank;
+    const table = finale ? standings() : null;
+    const row = table?.find((q) => q.id === p.id);
+    const place = row ? table.findIndex((q) => q.total === row.total) + 1 : p.rank;
     if (id === "kart" || daily) return null;
     return { id, slot: p.slot, look: p.look, rank: place, score: p.score, note: p.note, champ: finale && place === 1 };
   }
@@ -1159,7 +1174,8 @@ const Party = (() => {
       table = night && standings();
     for (const p of players.values()) {
       const r = board.find((q) => q.id === p.id);
-      const place = finale ? table.findIndex((q) => q.id === p.id) + 1 : r?.rank || 0;
+      const row = finale ? table.find((q) => q.id === p.id) : null;
+      const place = row ? table.findIndex((q) => q.total === row.total) + 1 : r?.rank || 0;
       view(p.id, {
         l: "result",
         key: roundId,
@@ -1496,7 +1512,18 @@ const Party = (() => {
     broadcast();
     Stage.sfx.level();
     const info = daily ? Daily.info : Catalog.get(id);
-    for (const p of cast) view(p.id, mode === "intro" && !ready.has(p.id) ? { l: "ready", t: token, title: info.icon + " " + info.name, how: info.how } : p.want);
+    for (const p of cast)
+      view(
+        p.id,
+        mode === "intro"
+          ? ready.has(p.id)
+            ? { l: "show", icon: "✅", title: "Ready!", note: "Waiting for the rest" }
+            : { l: "ready", t: token, title: info.icon + " " + info.name, how: info.how }
+          : mode === "count"
+            ? { l: "show", icon: info.icon, title: "Get ready!", note: info.name }
+            : p.want,
+      );
+    flush(true);
     Stage.run(frame);
   }
   async function getApp() {
@@ -1558,12 +1585,15 @@ const Party = (() => {
       $("hubQuests").onclick = () => Bounty.open((gid) => play(gid));
     $("hubInvite").hidden = !Invite.hosted();
     $("hubInvite").onclick = () => Invite.show();
+    if ($("hubDress")) {
+      $("hubDress").hidden = false;
+      $("hubDress").onclick = () => Wardrobe.open();
+    }
     $("toHub").onclick = hub;
     if (directPlay) {
       $("hubJoin").hidden = true;
-      $("hubMe").hidden = $("hubDress").hidden = false;
+      $("hubMe").hidden = false;
       $("hubMe").onclick = () => keyboard();
-      $("hubDress").onclick = () => Wardrobe.open();
       $("hubApp").hidden = parent.isApp !== false;
       $("hubApp").onclick = getApp;
     }

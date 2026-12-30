@@ -296,7 +296,11 @@ const Pad = (() => {
       push(true);
       buzz(20);
     };
-    zone.onpointercancel = () => (id = null);
+    zone.onpointercancel = zone.onlostpointercapture = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      zone.classList.remove("live");
+    };
     return zone;
   }
   const inks = ["#1d2340", "#e8354a", "#ff9a1f", "#ffd92e", "#17b36b", "#1f8fff", "#8a5cff", "#ff7fc0", "#8b5a3c", "#ffffff"];
@@ -359,7 +363,7 @@ const Pad = (() => {
       const [x, y] = at(e);
       if (Math.hypot(x - px, y - py) > 5) dab(x, y);
     };
-    paper.onpointerup = paper.onpointercancel = (e) => {
+    paper.onpointerup = paper.onpointercancel = paper.onlostpointercapture = (e) => {
       if (e.pointerId !== id) return;
       id = null;
       flush();

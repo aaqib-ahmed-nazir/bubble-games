@@ -232,7 +232,7 @@ test("custom quiz decks round-trip in URLs and reject malformed, duplicate or ov
     assert.equal(Deck.decode(bad), null, bad.slice(0, 12));
 });
 
-test("daily quests rotate deterministically, pay once per day and include share bonus", () => {
+test("daily quests rotate deterministically, pay once per day, include check-in gift and jackpot", () => {
   const day = 42;
   const list = Bounty.today(day);
   assert.equal(list.length, 3);
@@ -242,6 +242,9 @@ test("daily quests rotate deterministically, pay once per day and include share 
   assert.equal(firstHit?.id, "action");
   assert.equal(Bounty.check(list[0].game, list[0].target - 1, day), null);
   assert.ok(Bounty.shared(day)?.reward > 0);
+  const gift = Bounty.claimGift(day);
+  assert.equal(gift?.streak, 1);
+  assert.equal(gift?.reward, 10);
 });
 
 test("dynamic share cards render tailored escaped OpenGraph previews for quizzes and dares", () => {

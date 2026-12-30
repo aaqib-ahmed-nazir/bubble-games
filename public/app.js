@@ -1245,7 +1245,10 @@ function phoneMessage(m) {
     $("remoteProfile").hidden = phase !== "lobby" && phase !== "results";
     $("remoteProfile").textContent = "My garage";
     $("remoteProfile").onclick = Garage.show;
-    if (phase === "race") $("garage")?.close();
+    if (phase === "race") {
+      $("garage")?.close();
+      $("wardrobe")?.close();
+    }
     $("state").textContent = {
       lobby: "Ready • Hold sideways",
       paused: "Pit stop",

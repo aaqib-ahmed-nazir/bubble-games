@@ -107,7 +107,7 @@ const Layout = (() => {
       p.y = drag.from.y + ((e.clientY - drag.y) / innerHeight) * 100;
       inside(held);
     };
-    sheet.onpointerup = sheet.onpointercancel = (e) => {
+    sheet.onpointerup = sheet.onpointercancel = sheet.onlostpointercapture = (e) => {
       if (e.pointerId !== drag?.id) return;
       drag = null;
       save();

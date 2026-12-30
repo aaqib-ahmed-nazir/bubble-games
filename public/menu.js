@@ -218,8 +218,11 @@ function settings() {
   $("mirrorTrack").onclick = () => {
     mirror = !mirror;
     change(0);
-    for (const [i, c] of [...$("courses").querySelectorAll("canvas")].entries())
-      c.getContext("2d").drawImage(paint(i, true, true), 0, 0, 288, 162);
+    for (const [i, c] of [...$("courses").querySelectorAll("canvas")].entries()) {
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 288, 162);
+      ctx.drawImage(paint(i, true, true), 0, 0, 288, 162);
+    }
     update();
   };
   refreshSetup();
