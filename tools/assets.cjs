@@ -81,6 +81,7 @@ const assets = new Set([
   "make-quiz.html",
   "robots.txt",
   "sitemap.xml",
+  "googlef90f0e00ef1a9405.html",
   "style.css",
   "party.css",
   "game.webmanifest",
