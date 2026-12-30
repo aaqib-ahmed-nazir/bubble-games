@@ -537,6 +537,7 @@ function buildRace() {
       canvas: $("world"),
       antialias: true,
       alpha: true,
+      powerPreference: "high-performance",
     });
   resources?.forEach((x) => x.dispose());
   resources = [];
@@ -569,7 +570,9 @@ function buildRace() {
     sun.intensity = 1.82;
   }
   sun.position.set(320, 580, 250);
-  scene.add(sun);
+  const rim = new T.DirectionalLight(0xcbe8ff, 0.55);
+  rim.position.set(-280, 320, -260);
+  scene.add(sun, rim);
   bubblePaints();
   surroundings(sun, fill);
   const shadow = keep(
@@ -637,7 +640,7 @@ function draw() {
   const canvas = $("world"),
     w = canvas.clientWidth,
     h = canvas.clientHeight;
-  const factor = Math.min(devicePixelRatio, 1920 / w, 1080 / h);
+  const factor = Math.min(devicePixelRatio || 1, 2, 2560 / w, 1440 / h);
   const width = Math.round(w * factor),
     height = Math.round(h * factor);
   if (canvas.width !== width || canvas.height !== height)

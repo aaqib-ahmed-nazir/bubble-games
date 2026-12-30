@@ -1601,6 +1601,7 @@ const Party = (() => {
           paintHub();
         }
       });
+      document.addEventListener("pointerdown", wake, { passive: true });
       document.addEventListener("click", wake);
       $("modal").addEventListener("close", wake);
     }

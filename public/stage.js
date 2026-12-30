@@ -23,9 +23,10 @@ const Stage = (() => {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     try {
-      // Try one step up, in case it was only busy last time.
-      const last = Number(localStorage.getItem("bubble-quality"));
-      if (last >= 0.4 && last < 1) quality = Math.min(1, last + 0.15);
+      // Clear any poisoned quality setting saved by the old 30fps hub throttle.
+      localStorage.removeItem("bubble-quality");
+      const last = Number(localStorage.getItem("bubble-quality-v2"));
+      if (last >= 0.75 && last < 1) quality = Math.min(1, last + 0.1);
     } catch {}
     addEventListener("resize", resize);
     resize();
@@ -34,14 +35,13 @@ const Stage = (() => {
     if (!renderer) return;
     const w = innerWidth,
       h = innerHeight;
-    // Large TVs stay smooth: cap the pixels, then trade detail for speed.
-    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.7e6 / (w * h)));
+    // Keep Retina and 4K displays tack-sharp while bounding extreme GPU load.
+    const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(6.0e6 / (w * h)));
     renderer.setPixelRatio(ratio * quality);
     renderer.setSize(w, h, false);
-    // Names and scores stay sharp for longer than the picture behind them.
-    const sharp = ratio * Math.max(0.7, quality);
-    over.width = Math.round(w * sharp);
-    over.height = Math.round(h * sharp);
+    // Names, scores and HUD overlays always render at full crispness.
+    over.width = Math.round(w * ratio);
+    over.height = Math.round(h * ratio);
     W = (H * w) / h;
     big = Math.max(1, Math.min(1.8, 520 / h));
     if (set) {
@@ -69,13 +69,15 @@ const Stage = (() => {
     const reach = o.reach || 16;
     sun.position.set(...(o.sunAt || [-8, 18, 10]));
     sun.castShadow = true;
-    const shadowSize = directPlay ? 1024 : 2048;
-    sun.shadow.mapSize.set(shadowSize, shadowSize);
+    sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 70 });
-    sun.shadow.bias = -0.0006;
-    sun.shadow.normalBias = 0.035;
-    sun.shadow.radius = 5;
-    scene.add(hemi, sun, sun.target);
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 3.5;
+    // Soft cool-warm rim light separates characters cleanly from backgrounds.
+    const rim = new THREE.DirectionalLight("#c8e8ff", o.rim ?? 0.48);
+    rim.position.set(10, 11, -14);
+    scene.add(hemi, sun, sun.target, rim);
     set = {
       ...kit,
       scene,
@@ -364,7 +366,6 @@ const Stage = (() => {
     if (!set) return;
     // After a slow scene change this frame can be older than the clock.
     const real = Math.max(0, now - clock) / 1000;
-    if (document.body.dataset.scene === "hub" && real < 1 / 30 - 0.001) return;
     clock = now;
     const dt = Math.min(0.05, real);
     advance(dt);
@@ -372,13 +373,19 @@ const Stage = (() => {
     paint(dt);
     if (document.hidden || real > 0.25) return;
     slow = slow * 0.97 + real * 0.03;
-    if (slow > 0.0215 && quality > 0.45 && set.time > 1.5) {
-      quality -= 0.15;
-      slow = 0.016;
+    if (slow > 0.0285 && quality > 0.75 && set.time > 3) {
+      quality = Math.max(0.75, +(quality - 0.1).toFixed(2));
+      slow = 0.017;
       resize();
-      // The next visit starts at the speed this screen can manage.
       try {
-        localStorage.setItem("bubble-quality", quality.toFixed(2));
+        localStorage.setItem("bubble-quality-v2", quality.toFixed(2));
+      } catch {}
+    } else if (slow < 0.018 && quality < 1 && set.time > 6) {
+      quality = Math.min(1, +(quality + 0.08).toFixed(2));
+      slow = 0.0185;
+      resize();
+      try {
+        localStorage.setItem("bubble-quality-v2", quality.toFixed(2));
       } catch {}
     }
   }

@@ -207,7 +207,7 @@ const Clay = (() => {
     function picture(canvas, opts = {}) {
       const t = keep(new G.CanvasTexture(canvas));
       t.colorSpace = G.SRGBColorSpace;
-      t.anisotropy = 4;
+      t.anisotropy = 8;
       const Material = opts.lit ? G.MeshStandardMaterial : G.MeshBasicMaterial;
       return keep(
         new Material({

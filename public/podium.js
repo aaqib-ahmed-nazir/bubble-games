@@ -144,7 +144,7 @@ function ceremony(order) {
     headline.style.top =
       logo * 0.64 + Math.max(0, available - (88 * viewW) / 130) * 0.22 + "px";
     headline.style.fontSize = Math.min(viewW / 8.6, logo * 0.67) + "px";
-    const factor = Math.min(devicePixelRatio, 1536 / viewW, 1080 / available);
+    const factor = Math.min(devicePixelRatio || 1, 2, 2400 / viewW, 1440 / available);
     const rw = Math.max(1, Math.round(viewW * factor)),
       rh = Math.max(1, Math.round(available * factor));
     renderer.setSize(rw, rh, false);
