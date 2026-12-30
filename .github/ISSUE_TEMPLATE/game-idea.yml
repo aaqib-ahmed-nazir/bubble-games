@@ -1,0 +1,31 @@
+name: "🎮 Suggest a New Game"
+description: "Pitch a brand-new game to join the Bubble Games fleet"
+title: "[Game Idea] "
+labels: ["game-idea", "enhancement"]
+body:
+  - type: input
+    id: game_name
+    attributes:
+      label: "Game name"
+      placeholder: "e.g. Laser Tag Cats, Fishing Frenzy, Musical Chairs"
+    validations:
+      required: true
+  - type: textarea
+    id: how_to_play
+    attributes:
+      label: "How do you play?"
+      description: "What happens on the TV/screen and what buttons do you tap on your phone?"
+      placeholder: "Players hold..."
+    validations:
+      required: true
+  - type: dropdown
+    id: vibe
+    attributes:
+      label: "Game style"
+      options:
+        - "Shooting / Action"
+        - "Racing / Obstacle"
+        - "Drawing / Quiz / Creative"
+        - "One-button Arcade"
+        - "Sneaky / Hide & Seek"
+        - "Co-op vs AI"

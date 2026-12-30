@@ -19,9 +19,9 @@ function renderSharePage(search, base = publicOrigin(process.env.BUBBLE_KART_ORI
   const dare = !deck ? Catalog.dare(search) : null;
   const pal = /^[a-f0-9]{16}$/.test(params.get("pal") || "") ? params.get("pal") : "";
 
-  let title = "Bubble Games: 19 Free Browser Party Games";
-  let ogTitle = "Bubble Games: 19 free party games. No app needed.";
-  let desc = "Play 19 free browser party games starring Bubble the ginger cat. Solo on a phone or up to 8 phones on the TV.";
+  let title = "Bubble Games: A Growing Fleet of Browser Party Games";
+  let ogTitle = "Bubble Games: A fleet of browser party games. No app needed.";
+  let desc = "Play a growing fleet of browser party games starring Bubble the ginger cat and friends. Solo on a phone or up to 8 phones on the TV.";
   let image = base + "cover.png";
   let imageType = "image/png";
   let destParams = new URLSearchParams();

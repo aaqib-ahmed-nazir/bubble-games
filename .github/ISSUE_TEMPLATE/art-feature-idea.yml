@@ -1,0 +1,23 @@
+name: "🎨 Art, Outfit, Character or Feature Idea"
+description: "Suggest a new hat, outfit, character, track, map, animation, or feature"
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "What kind of idea is this?"
+      options:
+        - "Art / Hat / Outfit / Kart cosmetic"
+        - "New Character or Dance Animation"
+        - "New Map / Track / Theme"
+        - "Gameplay or Sharing Feature"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: "Describe your idea"
+      placeholder: "What should it look like or do?"
+    validations:
+      required: true

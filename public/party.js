@@ -484,6 +484,13 @@ const Party = (() => {
       Deck.open(() => play("quiz"));
     };
     $("optList").append(qBtn);
+    const fbBtn = document.createElement("button");
+    fbBtn.textContent = "💡 Suggest a game / Report a bug";
+    fbBtn.onclick = () => {
+      closeModal();
+      feedback();
+    };
+    $("optList").append(fbBtn);
     if (directPlay) {
       const b = document.createElement("button");
       b.textContent = "🎮 Move my buttons";
@@ -494,6 +501,78 @@ const Party = (() => {
       closeModal();
       if (mode === "hub" && season() !== decor) hub();
       else paintHub();
+    };
+  }
+  function feedback() {
+    const body = Garage.sheet("Ideas & bug reports");
+    body.classList.add("deckBuilder");
+    body.innerHTML =
+      '<p class="cardNote">Help shape the Bubble Games fleet! Pitch a new game, art or outfit idea, feature, or report a bug.</p>' +
+      '<div id="fbKinds" class="fbKinds" role="group" aria-label="Suggestion type"></div>' +
+      '<input id="fbTitle" maxlength="80" placeholder="Short title (e.g. Laser Tag Cats, Crown hat, Button bug)" aria-label="Title">' +
+      '<textarea id="fbBody" maxlength="600" rows="4" placeholder="Tell us how it works, what it looks like, or what happened…" aria-label="Details"></textarea>' +
+      '<p id="fbNote" class="cardNote" role="status"></p>' +
+      '<div class="garageActions"><button id="fbSend" type="button" class="gold">Submit on GitHub ↗</button><button id="fbCopy" type="button">📋 Copy idea</button></div>';
+    const kinds = [
+      { id: "game", label: "🎮 New game", tag: "[Game Idea]", labels: "game-idea,enhancement" },
+      { id: "art", label: "🎨 Art / outfit", tag: "[Art Idea]", labels: "enhancement" },
+      { id: "feat", label: "✨ Feature", tag: "[Idea]", labels: "enhancement" },
+      { id: "bug", label: "🐛 Bug", tag: "[Bug]", labels: "bug" },
+    ];
+    let cur = kinds[0];
+    const row = body.querySelector("#fbKinds");
+    function paintKinds() {
+      row.replaceChildren(
+        ...kinds.map((k) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = k.label;
+          b.setAttribute("aria-pressed", String(k === cur));
+          b.onclick = () => {
+            cur = k;
+            paintKinds();
+          };
+          return b;
+        }),
+      );
+    }
+    paintKinds();
+    function build() {
+      const t = body.querySelector("#fbTitle").value.trim();
+      const d = body.querySelector("#fbBody").value.trim();
+      if (!t || !d) {
+        body.querySelector("#fbNote").textContent = "Add a short title and a few details first.";
+        return null;
+      }
+      const title = cur.tag + " " + t;
+      const meta =
+        cur.id === "bug"
+          ? "\n\n---\nContext: game=" + (id || sel || "hub") + ", mode=" + (directPlay ? "phone" : "tv/web") + ", screen=" + innerWidth + "x" + innerHeight
+          : "";
+      return { title, text: d + meta, labels: cur.labels };
+    }
+    body.querySelector("#fbSend").onclick = () => {
+      const out = build();
+      if (!out) return;
+      const u =
+        "https://github.com/aaqib-ahmed-nazir/bubble-games/issues/new?labels=" +
+        encodeURIComponent(out.labels) +
+        "&title=" +
+        encodeURIComponent(out.title) +
+        "&body=" +
+        encodeURIComponent(out.text);
+      open(u, "_blank", "noopener");
+      body.querySelector("#fbNote").textContent = "Opened a pre-filled form on GitHub. Hit Submit there!";
+    };
+    body.querySelector("#fbCopy").onclick = async () => {
+      const out = build();
+      if (!out) return;
+      try {
+        await navigator.clipboard.writeText(out.title + "\n\n" + out.text);
+        body.querySelector("#fbNote").textContent = "Copied! Paste it in YouTube comments, Discord or X.";
+      } catch {
+        body.querySelector("#fbNote").textContent = "Select and copy your note above.";
+      }
     };
   }
   function nightMenu() {
@@ -1515,6 +1594,7 @@ const Party = (() => {
     pause,
     resume,
     options,
+    feedback,
     leader: captain,
     song,
     paintHub,

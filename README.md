@@ -1,6 +1,6 @@
 # Bubble Games
 
-Nineteen party games for up to eight people. Put it on the TV and use your phones as controllers, or play on one phone. No sign-up.
+A growing fleet of browser party games for up to eight people, starring Bubble the ginger cat and friends. Put it on the TV and use your phones as controllers, or play on one phone. No sign-up.
 
 **[Play](https://games.bubblenapping.top/) · [Host on a TV](https://games.bubblenapping.top/?tv) · [Join with a phone](https://games.bubblenapping.top/join) · [Trailer](https://youtu.be/b_cVBfEJuiw)**
 
@@ -73,6 +73,6 @@ Open [localhost:3000](http://localhost:3000). Phones on the same Wi-Fi can join.
 
 The TV runs the game. Phones send button presses over WebRTC, or a WebSocket if that is blocked. There are no accounts and no database. Invite links are counted with random numbers for up to 60 days.
 
-Loving it? Give it a ⭐ on GitHub. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+Loving it? Give it a ⭐ on GitHub. Got a game idea, art suggestion or bug report? [Drop it here](https://github.com/aaqib-ahmed-nazir/bubble-games/issues/new/choose). Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 [ISC license](LICENSE) · [Terms of Service](https://games.bubblenapping.top/terms) · [Privacy Policy](https://games.bubblenapping.top/privacy) · Third-party licences are in [licenses](licenses/). Voices are AI-generated. Bubble Games is an independent hobby project and is not affiliated with or endorsed by Nintendo, the NBA, or any other game or sports brand.
