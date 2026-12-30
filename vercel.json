@@ -5,8 +5,24 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/s",
+      "destination": "/api/share"
+    },
+    {
       "source": "/today",
       "destination": "/today.html"
+    },
+    {
+      "source": "/games",
+      "destination": "/games.html"
+    },
+    {
+      "source": "/tv",
+      "destination": "/tv.html"
+    },
+    {
+      "source": "/make-quiz",
+      "destination": "/make-quiz.html"
     },
     {
       "source": "/terms",

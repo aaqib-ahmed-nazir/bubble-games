@@ -18,7 +18,7 @@ for (const name of ["index.html", "controller.html"]) {
   );
   const references = doc.matchAll(/(?:src|href)="\/([^"?#]+)"/g);
   for (const [, file] of references) {
-    if (file === "join" || file === "today" || file === "terms" || file === "privacy") continue;
+    if (["join", "today", "terms", "privacy", "games", "tv", "make-quiz"].includes(file)) continue;
     assert.ok(published.has(file), name + " needs " + file);
   }
 }
@@ -26,6 +26,11 @@ assert.ok(read("index.html").includes('rel="canonical" href="' + base + '"'));
 assert.ok(read("index.html").includes('content="' + base + 'cover.png"'));
 assert.ok(read("terms.html").includes('rel="canonical" href="' + base + 'terms"'));
 assert.ok(read("privacy.html").includes('rel="canonical" href="' + base + 'privacy"'));
+assert.ok(read("games.html").includes('rel="canonical" href="' + base + 'games"'));
+assert.ok(read("tv.html").includes('rel="canonical" href="' + base + 'tv"'));
+assert.ok(read("make-quiz.html").includes('rel="canonical" href="' + base + 'make-quiz"'));
+assert.ok(read("robots.txt").includes("Sitemap: " + base + "sitemap.xml"));
+assert.ok(read("sitemap.xml").includes("<loc>" + base + "games</loc>"));
 assert.ok(read("garage.js").includes(JSON.stringify(base)));
 const files = JSON.parse(/files = (\[.*?\]);/.exec(read("sw.js"))[1]);
 assert.match(read("sw.js"), /version = "[0-9a-f]{12}";/);

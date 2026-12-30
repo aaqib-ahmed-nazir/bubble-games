@@ -7,6 +7,8 @@ const Racer = require("../public/driver.js");
 const Catalog = require("../public/catalog.js");
 const Daily = require("../public/daily.js");
 const Deck = require("../public/deck.js");
+const Bounty = require("../public/bounty.js");
+const { renderSharePage } = require("../api/share.js");
 const { published } = require("../tools/assets.cjs");
 
 // A socket pair without a network, so every check is about the rules.
@@ -228,4 +230,38 @@ test("custom quiz decks round-trip in URLs and reject malformed, duplicate or ov
   );
   for (const bad of ["", "!!!", "A".repeat(4000), Buffer.from("{}").toString("base64url")])
     assert.equal(Deck.decode(bad), null, bad.slice(0, 12));
+});
+
+test("daily quests rotate deterministically, pay once per day and include share bonus", () => {
+  const day = 42;
+  const list = Bounty.today(day);
+  assert.equal(list.length, 3);
+  assert.ok(["ops", "snow", "vac", "hoop"].includes(list[0].game));
+  assert.equal(list[2].id, "share");
+  const firstHit = Bounty.check(list[0].game, list[0].target, day);
+  assert.equal(firstHit?.id, "action");
+  assert.equal(Bounty.check(list[0].game, list[0].target - 1, day), null);
+  assert.ok(Bounty.shared(day)?.reward > 0);
+});
+
+test("dynamic share cards render tailored escaped OpenGraph previews for quizzes and dares", () => {
+  const deckTok = Deck.encode({
+    t: 'Class <7B> & "Friends"',
+    b: "Sam",
+    q: [
+      ["Q1?", "A", "B", "C", "D"],
+      ["Q2?", "A", "B", "C", "D"],
+      ["Q3?", "A", "B", "C", "D"],
+    ],
+  });
+  const quizHtml = renderSharePage("?deck=" + deckTok, "https://example.test/");
+  assert.match(quizHtml, /Class &lt;7B&gt; &amp; &quot;Friends&quot;/);
+  assert.match(quizHtml, /cover-quiz\.webp/);
+  assert.doesNotMatch(quizHtml, /<7B>/);
+  const dareHtml = renderSharePage("?dare=ops.18&pal=0123456789abcdef", "https://example.test/");
+  assert.match(dareHtml, /Can you beat 18 in Bubble Ops\?/);
+  assert.match(dareHtml, /cover-ops\.webp/);
+  assert.match(dareHtml, /pal=0123456789abcdef/);
+  const fallback = renderSharePage("?dare=evil.999", "https://example.test/");
+  assert.match(fallback, /cover\.png/);
 });

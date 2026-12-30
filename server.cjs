@@ -71,7 +71,9 @@ const types = {
   svg: "image/svg+xml",
   webmanifest: "application/manifest+json",
   txt: "text/plain; charset=utf-8",
+  xml: "application/xml; charset=utf-8",
 };
+const shareHandler = require("./api/share.js");
 const server = http.createServer((req, res) => {
   for (const { key, value } of require("./vercel.json").headers[0].headers) {
     let header = value;
@@ -89,6 +91,7 @@ const server = http.createServer((req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD")
     return res.writeHead(405, { Allow: "GET, HEAD" }).end();
   let path = req.url.split("?")[0];
+  if (path === "/s" || path === "/api/share") return shareHandler(req, res);
   if (path === "/healthz")
     return res
       .writeHead(200, {
@@ -98,6 +101,9 @@ const server = http.createServer((req, res) => {
       .end("Bubble Games OK");
   if (path === "/") path = "/index.html";
   else if (path === "/today") path = "/today.html";
+  else if (path === "/games") path = "/games.html";
+  else if (path === "/tv") path = "/tv.html";
+  else if (path === "/make-quiz") path = "/make-quiz.html";
   else if (path === "/terms") path = "/terms.html";
   else if (path === "/privacy") path = "/privacy.html";
   else if (

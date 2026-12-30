@@ -492,10 +492,11 @@ const Garage = (() => {
     }
     btn.onclick = async () => {
       Invite.shared();
+      const bonus = typeof Bounty !== "undefined" && Bounty.shared();
       try {
         await navigator.clipboard.writeText(url);
         const label = btn.textContent;
-        btn.textContent = "Copied!";
+        btn.textContent = bonus ? "Copied! +" + bonus.reward + " 🐟" : "Copied!";
         setTimeout(() => {
           btn.textContent = label;
         }, 1750);
@@ -1019,13 +1020,15 @@ const Garage = (() => {
       // over, without any words, because Instagram turns those away.
       insta.onclick = () => {
         Invite.shared();
+        const bonus = typeof Bounty !== "undefined" && Bounty.shared();
+        const bonusText = bonus ? " 🎉 Daily share bonus: +" + bonus.reward + " 🐟!" : "";
         navigator.clipboard?.writeText(url).catch(() => {});
         if (native) {
-          say("Pick Instagram. Your link is copied, so you can add it as a sticker.");
+          say("Pick Instagram. Your link is copied, so you can add it as a sticker." + bonusText);
           send(alone);
         } else {
           download();
-          say("Picture saved and link copied. Add them to your post.");
+          say("Picture saved and link copied. Add them to your post." + bonusText);
           open("https://www.instagram.com/", "_blank", "noopener");
         }
       };
@@ -1033,6 +1036,8 @@ const Garage = (() => {
       if (!native) save.className = "gold";
       share.onclick = () => {
         Invite.shared();
+        const bonus = typeof Bounty !== "undefined" && Bounty.shared();
+        if (bonus) say("🎉 Daily share bonus: +" + bonus.reward + " 🐟!");
         send({ ...words, ...alone });
       };
       share.disabled = insta.disabled = save.disabled = false;

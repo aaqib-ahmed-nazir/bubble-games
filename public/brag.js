@@ -4,6 +4,13 @@ const Brag = (() => {
   let dare = null;
   // The link holds a game and a score. No name, no room, nothing about anybody.
   const link = (id, score) => Garage.home() + "?dare=" + id + "." + Math.max(0, Math.min(99999, Math.floor(score) || 0));
+  const shareUrl = (id, score) => {
+    const cleanScore = Math.max(0, Math.min(99999, Math.floor(score) || 0));
+    const base = typeof Invite !== "undefined" && Invite.hosted()
+      ? Garage.home() + "s?dare=" + id + "." + cleanScore
+      : link(id, cleanScore);
+    return typeof Invite !== "undefined" ? Invite.link(base) : base;
+  };
   const won = (r) => r.rank === 1;
   function lines(r) {
     if (r.daily) return [r.daily.title, r.note.toUpperCase()];
@@ -93,7 +100,7 @@ const Brag = (() => {
       Garage.sheet("Share").append("Couldn't make the picture. Check your connection.");
       return;
     }
-    const url = r.daily ? r.daily.url : Invite.link(r.drip ? Garage.home() : link(r.id, r.score)),
+    const url = r.daily ? r.daily.url : r.drip ? Invite.link(Garage.home()) : shareUrl(r.id, r.score),
       info = Catalog.get(r.id);
     const words = r.daily
       ? r.daily.text
@@ -139,10 +146,12 @@ const Brag = (() => {
           );
           if (!body.isConnected) return;
           Invite.shared();
+          const bonus = typeof Bounty !== "undefined" && Bounty.shared();
+          const bonusText = bonus ? " 🎉 Daily share bonus: +" + bonus.reward + " 🐟!" : "";
           navigator.clipboard?.writeText(url).catch(() => {});
           const alone = { files: [file] };
           if (navigator.share && navigator.canShare?.(alone)) {
-            say("Pick Reels, TikTok or Save Video. Your link is copied for the caption!");
+            say("Pick Reels, TikTok or Save Video. Your link is copied for the caption!" + bonusText);
             await navigator.share(alone).catch((e) => {
               if (e.name !== "AbortError") say("Couldn't open share menu. Tap again to save.");
             });
@@ -152,7 +161,7 @@ const Brag = (() => {
             a.download = file.name;
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-            say("9:16 clip saved and link copied! Post it on Reels, TikTok or Shorts.");
+            say("9:16 clip saved and link copied! Post it on Reels, TikTok or Shorts." + bonusText);
           }
         } catch (e) {
           if (body.isConnected && e?.message !== "Cancelled")
@@ -250,7 +259,7 @@ const Brag = (() => {
   async function showGallery(frames) {
     if (!frames?.length) return;
     await document.fonts.load("50px Title").catch(() => {});
-    const url = Invite.link(link("draw", 0));
+    const url = shareUrl("draw", 0);
     const body = Garage.sheet("Paw-casso comic strip");
     body.classList.add("brag");
     body.innerHTML =

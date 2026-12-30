@@ -792,7 +792,17 @@ function host() {
     if (players.size) Party.play(id);
     else keyboard(true, () => Party.play(id));
   };
-  Brag.offer(location.search, begin) || Daily.offer(location.search, () => begin("daily")) || Deck.offer(location.search, begin);
+  const opened = Brag.offer(location.search, begin) || Daily.offer(location.search, () => begin("daily")) || Deck.offer(location.search, begin);
+  if (!opened && query.has("makequiz")) {
+    query.delete("makequiz");
+    history.replaceState(null, "", location.pathname + (query.size ? "?" + query : ""));
+    Deck.open(() => begin("quiz"));
+  } else if (!opened && query.has("game")) {
+    const wanted = query.get("game");
+    query.delete("game");
+    history.replaceState(null, "", location.pathname + (query.size ? "?" + query : ""));
+    if (wanted === "daily" || Catalog.get(wanted)) begin(wanted);
+  }
   if (invited && !$("modal").open) {
     modal(
       '<div id="invited"></div><h2>You’re in the squad!</h2><p>Finish one game and you and your friend both unlock the Bestie hearts. They’re not for sale.</p><button class="gold" id="ok">Bet. Let’s go</button>',

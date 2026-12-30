@@ -16,10 +16,14 @@
     addEventListener("load", () =>
       navigator.serviceWorker?.register("/sw.js").catch(() => {}),
     );
-  // The address people share for the daily challenge.
+  // The address people share for the daily challenge or dynamic share cards.
   if (/^\/today(\.html)?\/?$/.test(location.pathname)) {
     if (!query.get("flap")) query.set("flap", "today");
     return location.replace((handset ? "/phone.html?" : "/?") + query);
+  }
+  if (/^\/(s|api\/share)\/?$/.test(location.pathname)) {
+    const qs = query.toString();
+    return location.replace((handset ? "/phone.html" : "/") + (qs ? "?" + qs : ""));
   }
   if (!notch) {
     if (handset && self === top)

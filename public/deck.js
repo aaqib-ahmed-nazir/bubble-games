@@ -73,7 +73,8 @@ const Deck = (() => {
   function link(raw) {
     const tok = encode(raw);
     if (!tok) return "";
-    const base = Garage.home() + "?deck=" + tok;
+    const hosted = typeof Invite !== "undefined" && Invite.hosted();
+    const base = Garage.home() + (hosted ? "s?deck=" : "?deck=") + tok;
     return typeof Invite !== "undefined" ? Invite.link(base) : base;
   }
 
@@ -226,6 +227,8 @@ const Deck = (() => {
       if (!d) return;
       const url = link(d);
       if (typeof Invite !== "undefined") Invite.shared();
+      const bonus = typeof Bounty !== "undefined" && Bounty.shared();
+      const bonusText = bonus ? " 🎉 Daily share bonus: +" + bonus.reward + " 🐟!" : "";
       if (navigator.share) {
         try {
           await navigator.share({
@@ -233,7 +236,7 @@ const Deck = (() => {
             text: "I made a custom quiz for you on Bubble Games: " + d.t,
             url,
           });
-          errEl.textContent = "Shared! Anyone who opens your link plays your quiz.";
+          errEl.textContent = "Shared! Anyone who opens your link plays your quiz." + bonusText;
           return;
         } catch (e) {
           if (e.name === "AbortError") return;
@@ -241,7 +244,7 @@ const Deck = (() => {
       }
       try {
         await navigator.clipboard.writeText(url);
-        errEl.textContent = "Quiz link copied! Send it to your group chat.";
+        errEl.textContent = "Quiz link copied! Send it to your group chat." + bonusText;
       } catch {
         errEl.textContent = url;
       }

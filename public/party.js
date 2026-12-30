@@ -20,6 +20,7 @@ const Party = (() => {
     lastPlayed = "",
     daily = 0,
     fresh = false,
+    clearedQuest = null,
     decor = "";
   const votes = new Map();
   const tunes = {
@@ -361,6 +362,11 @@ const Party = (() => {
         ? "Tap a game to play on this phone"
         : "Scan to join, or play with this keyboard";
     $("hubCpu").textContent = "🎵 Music & options";
+    if ($("hubQuests") && typeof Bounty !== "undefined") {
+      const q = Bounty.status();
+      $("hubQuests").textContent =
+        q.doneCount >= q.total ? "🎯 Quests ✓" : "🎯 Quests " + q.doneCount + "/" + q.total;
+    }
     const me = directPlay && players.get("keys");
     if (me) {
       $("hubMe").querySelector("i").replaceChildren(face(me, 120));
@@ -924,6 +930,7 @@ const Party = (() => {
     if (humans().length) Invite.finished();
     const mine = board.find((p) => p.id === "keys");
     fresh = !!mine && (daily ? Daily.finished(daily, mine.score) : id !== "kart" && Brag.best(id + (G.pick?.mode ? "-" + G.pick.mode : ""), mine));
+    clearedQuest = mine && typeof Bounty !== "undefined" ? Bounty.check(daily ? "flap" : id, mine.score) : null;
     broadcast();
     podiumScene(board);
     resultCard();
@@ -997,7 +1004,10 @@ const Party = (() => {
       } else if (me.rank > 1) c.querySelector(".quip").textContent = "You came " + nth(me.rank) + ". " + me.quip;
       else c.querySelector("h2").textContent = drawn.length > 1 ? "You tied for first!" : "You win!";
     }
-    const verdict = !night && (daily ? me && Daily.line(fresh, daily) : Brag.verdict(id, me) || fresh);
+    const verdict = [
+      clearedQuest ? "🎯 Daily Quest cleared! +" + clearedQuest.reward + " 🐟" : "",
+      !night ? (daily ? me && Daily.line(fresh, daily) : Brag.verdict(id, me) || fresh) : "",
+    ].filter(Boolean).join("  ·  ");
     if (verdict) {
       const p = document.createElement("p");
       p.className = "verdict";
@@ -1465,6 +1475,8 @@ const Party = (() => {
     $("hubKeys").onclick = () => (directPlay ? top.location.assign("/join#scan") : people(null));
     $("hubCpu").onclick = options;
     $("hubTrailer").onclick = trailer;
+    if ($("hubQuests") && typeof Bounty !== "undefined")
+      $("hubQuests").onclick = () => Bounty.open((gid) => play(gid));
     $("hubInvite").hidden = !Invite.hosted();
     $("hubInvite").onclick = () => Invite.show();
     $("toHub").onclick = hub;
