@@ -57,6 +57,7 @@ const Stage = (() => {
   }
   // ---- scene -------------------------------------------------------------
   function open(o = {}) {
+    if (!renderer) mount();
     close();
     const kit = Clay.kit();
     const scene = new THREE.Scene();
@@ -68,7 +69,8 @@ const Stage = (() => {
     const reach = o.reach || 16;
     sun.position.set(...(o.sunAt || [-8, 18, 10]));
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    const shadowSize = directPlay ? 1024 : 2048;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 70 });
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.035;
@@ -362,6 +364,7 @@ const Stage = (() => {
     if (!set) return;
     // After a slow scene change this frame can be older than the clock.
     const real = Math.max(0, now - clock) / 1000;
+    if (document.body.dataset.scene === "hub" && real < 1 / 30 - 0.001) return;
     clock = now;
     const dt = Math.min(0.05, real);
     advance(dt);

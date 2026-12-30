@@ -692,7 +692,7 @@ function host() {
     mirror = false;
     laps = 1;
   }
-  change(0);
+  if (!directPlay || new URLSearchParams(location.search).has("daily") || new URLSearchParams(location.search).has("challenge")) change(0);
   $("prev").onclick = () => change(-1);
   $("next").onclick = () => change(1);
   $("settings").onclick = $("setup").onclick = settings;

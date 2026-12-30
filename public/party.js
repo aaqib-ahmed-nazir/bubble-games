@@ -120,7 +120,7 @@ const Party = (() => {
     if (!entry) return;
     if (m.type === "look") {
       entry.look = Racer.look(m.look);
-      if (mode === "hub") Den.sync(humans().map(padOf));
+      if (!preview && mode === "hub") Den.sync(humans().map(padOf));
       return;
     }
     if (m.type === "pad") return press(entry, { x: m.x, y: m.y, a: m.a, b: m.b });
@@ -196,7 +196,7 @@ const Party = (() => {
     entry.lastL = "";
     if (mode === "hub") {
       if (pid !== "keys" && sel === "daily") sel = "snow";
-      Den.sync(humans().map(padOf));
+      if (!preview) Den.sync(humans().map(padOf));
       hubViews();
       Stage.sfx.pop(4);
     } else if (mode === "kart") kartViews();
@@ -212,7 +212,7 @@ const Party = (() => {
     const entry = players.get(pid);
     if (entry) entry.pad = rest();
     if (mode === "hub") {
-      Den.sync(humans().map(padOf));
+      if (!preview) Den.sync(humans().map(padOf));
       votes.delete(pid);
       hubViews();
     } else if (mode === "intro") paintReady();
@@ -221,6 +221,21 @@ const Party = (() => {
   }
 
   // ---- hub ---------------------------------------------------------------
+  // No WebGL work while a first-time phone visitor is just browsing.
+  let preview = typeof directPlay !== "undefined" && directPlay;
+  function animateLobby() {
+    if (mode !== "hub") return;
+    preview = false;
+    $("hub").classList.remove("preview");
+    const S = Den.open(decor);
+    Den.sync(humans().map(padOf));
+    S.draw = Den.draw;
+    Stage.run((dt, t) => {
+      keysDrive(dt);
+      Den.update(dt, t);
+      flush();
+    });
+  }
   function hub() {
     closeModal();
     stopPodium();
@@ -241,20 +256,15 @@ const Party = (() => {
     $("chips").hidden = $("clockFace").hidden = $("partyCard").hidden = $("pause").hidden = true;
     Pad.hide();
     decor = season();
-    const S = Den.open(decor);
-    Den.sync(humans().map(padOf));
-    S.draw = Den.draw;
+    $("hub").classList.toggle("preview", preview);
+    if (!preview) animateLobby();
     stopMusic();
     tune(decor === "xmas" ? "tune-xmas" : "tune-hub");
     broadcast();
     roster();
     paintHub();
     hubViews();
-    Stage.run((dt, t) => {
-      keysDrive(dt);
-      Den.update(dt, t);
-      flush();
-    });
+    if (preview) flush(true);
     Invite.check().then(() => mode === "hub" && Invite.announce());
   }
   // On a phone there is a player from the start. The badge changes who it is.
@@ -377,7 +387,7 @@ const Party = (() => {
     }
     const me = directPlay && players.get("keys");
     if (me) {
-      $("hubMe").querySelector("i").replaceChildren(face(me, 120));
+      $("hubMe").querySelector("i").replaceChildren(preview ? faces[me.slot] : face(me, 120));
       $("hubMe").querySelector("b").textContent = me.name;
       $("hubMe").querySelector("small").textContent = "🐟 " + Garage.wallet().balance;
     }
@@ -712,6 +722,7 @@ const Party = (() => {
       next = "flap";
     }
     id = lastPlayed = next;
+    preview = false;
     mode = "intro";
     currentGame = next;
     phase = "race";
@@ -1546,6 +1557,21 @@ const Party = (() => {
     );
     $("ok").onclick = closeModal;
   }
+  function watch() {
+    modal(`<div id="watchVideos">
+      <h2>Bubble &amp; Friends</h2>
+      <a href="https://www.youtube.com/shorts/3umvllWdhZM" target="_blank" rel="noopener noreferrer">
+        <span>One Coin</span><small>Watch the Short on YouTube ↗</small>
+      </a>
+      <a href="https://www.youtube.com/watch?v=b_cVBfEJuiw" target="_blank" rel="noopener noreferrer">
+        <span>Official trailer</span><small>Watch on YouTube ↗</small>
+      </a>
+      <button id="localTrailer">Play trailer here</button>
+      <button id="ok" class="gold">Back to lobby</button>
+    </div>`);
+    $("localTrailer").onclick = trailer;
+    $("ok").onclick = closeModal;
+  }
   function trailer() {
     modal('<video id="trailer" src="/trailer.mp4" poster="/cover.png" controls autoplay playsinline></video><div id="trailerRow"><button id="shareTrailer">📤 Share trailer</button><button id="ok" class="gold">Play now</button></div>');
     hush();
@@ -1553,7 +1579,7 @@ const Party = (() => {
     if (navigator.share)
       $("shareTrailer").onclick = () => {
         Invite.shared();
-        navigator.share({ title: "Bubble Games", text: "19 party games, and your phone is the controller. Watch this:", url }).catch(() => {});
+        navigator.share({ title: "Bubble Games", text: "Party games with your phone as the controller. Watch this:", url }).catch(() => {});
       };
     else Garage.copyButton($("shareTrailer"), url);
     $("ok").onclick = closeModal;
@@ -1567,7 +1593,17 @@ const Party = (() => {
     );
   }
   function setup() {
-    Stage.mount();
+    if (directPlay) {
+      // Let the input paint first. A direct game launch creates its own scene.
+      const wake = () => requestAnimationFrame(() => {
+        if (preview && mode === "hub" && !$("modal").open) {
+          animateLobby();
+          paintHub();
+        }
+      });
+      document.addEventListener("click", wake);
+      $("modal").addEventListener("close", wake);
+    }
     // The quickest way in for somebody alone on a phone, once a day.
     if (directPlay && !Daily.played()) sel = "daily";
     if ($("touchDock")) {
@@ -1580,7 +1616,7 @@ const Party = (() => {
     applyStreamer();
     $("hubKeys").onclick = () => (directPlay ? top.location.assign("/join#scan") : people(null));
     $("hubCpu").onclick = options;
-    $("hubTrailer").onclick = trailer;
+    $("hubTrailer").onclick = watch;
     if ($("hubQuests") && typeof Bounty !== "undefined")
       $("hubQuests").onclick = () => Bounty.open((gid) => play(gid));
     $("hubInvite").hidden = !Invite.hosted();

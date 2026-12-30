@@ -25,6 +25,15 @@ for (const f of assets) {
   } else if (f === "garage.js" || f === "robots.txt" || f === "sitemap.xml") {
     const text = fs.readFileSync("public/" + f, "utf8");
     fs.writeFileSync(output, text.replaceAll(defaultOrigin, canonical));
+  } else if ((f.endsWith(".css") || f.endsWith(".js")) && !["sw.js", "three.min.js", "jsqr.js"].includes(f)) {
+    // Classic scripts share global names. Preserve identifiers across files.
+    const result = esbuild.transformSync(fs.readFileSync("public/" + f, "utf8"), {
+      loader: f.endsWith(".css") ? "css" : "js",
+      minifyWhitespace: true,
+      minifySyntax: true,
+      legalComments: "eof",
+    });
+    fs.writeFileSync(output, result.code);
   } else fs.copyFileSync("public/" + f, output);
 }
 esbuild.buildSync({

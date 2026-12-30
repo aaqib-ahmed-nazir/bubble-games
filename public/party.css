@@ -13,7 +13,7 @@ body[data-scene="hub"] #overlay {
   pointer-events: none;
 }
 #hub {
-  font-size: min(1.02vw, 1.8vh);
+  font-size: min(1.02vw, 1.64vh);
   pointer-events: none;
   background: linear-gradient(90deg, #120c3a73, transparent 34%),
     linear-gradient(0deg, #120c3ad9, transparent 42%);
@@ -37,8 +37,8 @@ body[data-scene="hub"] #overlay {
 #hubJoin {
   position: absolute;
   left: 3.4em;
-  top: 17.8em;
-  width: 25.5em;
+  top: 14.9em;
+  width: 28.8em;
   display: flex;
   align-items: center;
   gap: 1.1em;
@@ -61,10 +61,10 @@ body[data-scene="hub"] #overlay {
 #hubMini {
   position: absolute;
   left: 3.4em;
-  top: 30.6em;
-  display: flex;
-  flex-wrap: wrap;
-  max-width: 28em;
+  top: 27.3em;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 28.8em;
   gap: 0.6em;
 }
 #hubMini button,
@@ -1170,13 +1170,15 @@ body.handheld #hub .hubLogo {
 body.handheld #hubMini {
   left: calc(var(--safe-left) + 1.2em);
   top: calc(var(--safe-top) + 6.6em);
+  display: flex;
+  width: auto;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.6em;
+  gap: 0.48em;
 }
 body.handheld #hubMini button {
-  font-size: 1.12em;
-  padding: 0.55em 1.1em;
+  font-size: 1.05em;
+  padding: 0.46em 0.89em;
 }
 body.handheld #shelf {
   bottom: calc(var(--safe-bottom) + 0.7em);
@@ -1294,7 +1296,6 @@ body.handheld #hubHint {
   display: none;
 }
 @media (max-aspect-ratio: 1/1) {
-  #hub,
   #hub {
     font-size: min(2vw, 1.5vh);
   }
@@ -1312,9 +1313,8 @@ body.handheld #hubHint {
     flex: 1;
   }
   #hubMini {
-    font-size: 1.12em;
-    top: 27em;
-    left: 1.2em;
+    top: 27.6em;
+    left: 3.4em;
   }
   #deck {
     font-size: 1.5em;
@@ -2489,3 +2489,28 @@ body.streamerHide #url {
   display: block;
   margin: 0 auto 2px;
 }
+
+#hubJoin > div { min-width: 0; }
+#hubJoin strong { display: block; }
+#hubMini button { white-space: nowrap; }
+body:not(.handheld) #hubMini button { padding: .48em .32em; }
+body:not(.handheld) #pickBar > div { min-width: 0; }
+body:not(.handheld) #pickBar:has(#makeQuiz:not([hidden])) #hubHint { display: none; }
+body.handheld #hub.preview {
+  background: linear-gradient(0deg, #120c3ab8, transparent 46%), url(/lobby.webp) center / cover;
+}
+#hub.preview #hubMe i { font: 2.5em/1.4 sans-serif; width: 1.5em; text-align: center; }
+#watchVideos { display: grid; gap: .6em; }
+#watchVideos a {
+  border-radius: .78em;
+  background: #112758;
+  color: white;
+  padding: .7em 1em;
+  text-decoration: none;
+  text-align: left;
+}
+#watchVideos a:hover, #watchVideos a:focus-visible { background: #214bb2; }
+#watchVideos span { display: block; font: 1.35em Title; }
+#watchVideos small { color: #ffe577; }
+#modal #watchVideos :is(h2,button) { margin: 0; }
+body.handheld #modal:has(#watchVideos) { font-size: min(4vh, 2.6vw); width: 26em; }

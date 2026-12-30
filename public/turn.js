@@ -1,9 +1,9 @@
-// Played on a phone, the game is always widescreen. phone.html holds it in a
+// Played on a phone, the game is always widescreen. The home page holds it in a
 // frame and lays that frame on its side while the phone is upright, so it
 // works even with the phone's rotation locked.
 (() => {
   const query = new URLSearchParams(location.search);
-  const notch = document.getElementById("notch");
+
   // A tablet may still be the big screen. A phone never is, whatever link
   // brought it here, because nothing in the TV view can be tapped.
   const short = Math.min(screen.width, screen.height);
@@ -19,18 +19,27 @@
   // The address people share for the daily challenge or dynamic share cards.
   if (/^\/today(\.html)?\/?$/.test(location.pathname)) {
     if (!query.get("flap")) query.set("flap", "today");
-    return location.replace((handset ? "/phone.html?" : "/?") + query);
+    return location.replace("/?" + query);
   }
   if (/^\/(s|api\/share)\/?$/.test(location.pathname)) {
     const qs = query.toString();
-    return location.replace((handset ? "/phone.html" : "/") + (qs ? "?" + qs : ""));
+    return location.replace("/" + (qs ? "?" + qs : ""));
   }
-  if (!notch) {
-    if (handset && self === top)
-      location.replace("/phone.html" + location.search);
+  if (location.pathname === "/phone.html") return location.replace("/" + location.search + location.hash);
+  // Only the playable document runs game code. Keep the top-level URL and
+  // its canonical intact when a handset needs the rotated frame.
+  if (!handset || self !== top) {
+    for (const entry of document.getElementById("gameScripts").content.querySelectorAll("script")) {
+      const script = document.createElement("script");
+      script.async = false;
+      script.src = entry.src;
+      document.body.append(script);
+    }
     return;
   }
-  if (!handset) return location.replace("/" + location.search);
+  document.body.replaceChildren(document.getElementById("handset").content.cloneNode(true));
+  const shell = document.getElementById("phoneShell");
+  const notch = document.getElementById("notch");
   query.delete("tv");
   query.set("play", "");
   const frame = document.createElement("iframe");
@@ -41,7 +50,7 @@
   const splash = document.getElementById("splash"),
     opened = performance.now();
   window.awake = () => {
-    const wait = innerHeight > innerWidth ? Math.max(0, 1500 - (performance.now() - opened)) : 0;
+    const wait = innerHeight > innerWidth ? Math.max(0, 850 - (performance.now() - opened)) : 0;
     setTimeout(() => {
       splash.style.opacity = 0;
       splash.style.pointerEvents = "none";
@@ -100,7 +109,7 @@
     page.addEventListener("focusout", type(false));
     fit();
   };
-  document.body.append(frame);
+  shell.append(frame);
   fit();
   // An iPhone settles on its new size a moment after it has been turned.
   const settle = () => [0, 120, 450, 1000].forEach((ms) => setTimeout(fit, ms));

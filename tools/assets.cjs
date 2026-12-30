@@ -99,6 +99,7 @@ const assets = new Set([
   "today.png",
   "trailer.mp4",
   "bubble.webp",
+  "lobby.webp",
   ...scripts.map((name) => name + ".js"),
   ...numbered("course", "mp3", 9),
   ...numbered("track", "webp", 9),

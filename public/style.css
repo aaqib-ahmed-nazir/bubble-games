@@ -6,15 +6,18 @@
 }
 @font-face {
   font-family: Title;
+  font-display: swap;
   src: url(title.woff2);
 }
 @font-face {
   font-family: Body;
+  font-display: swap;
   src: url(body.woff2);
 }
 @font-face {
   /* Font Awesome, cut down to the few icons in use. */
   font-family: Icon;
+  font-display: swap;
   src: url(icons.woff2);
 }
 * {
