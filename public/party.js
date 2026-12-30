@@ -1302,9 +1302,9 @@ const Party = (() => {
   function kartFromHub(byPhone) {
     kartMenu();
     restoreSetup();
-    change(0);
+    window.change(0);
     if (byPhone) {
-      change(drawCourse() - course);
+      window.change(drawCourse() - course);
       start();
     }
   }

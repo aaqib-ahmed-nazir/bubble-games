@@ -76,6 +76,7 @@ Party.add("hot", (G) => {
   }
   function deal() {
     phase = "run";
+    for (const p of cast) p.popped = false;
     // Whoever has held it least is dealt it next.
     const order = [...cast].sort((a, b) => a.pops - b.pops + (Math.random() - 0.5) * 1.6);
     balls.forEach((b, i) => {
@@ -89,6 +90,7 @@ Party.add("hot", (G) => {
     b.who = null;
     b.g.position.y = -9;
     p.pops++;
+    p.popped = true;
     p.soot = 1.8;
     Object.assign(p, { stun: 1.5, vy: 11, y: 0.05 });
     G.sfx.boom();
@@ -232,7 +234,7 @@ Party.add("hot", (G) => {
         }
         if (balls.every((b) => !b.who)) {
           const last = round === POPS - 1;
-          for (const p of cast) if (p.soot <= 0) G.score(p, last ? 2 : 1, { x: p.x, y: 3.4, z: p.z });
+          for (const p of cast) if (!p.popped) G.score(p, last ? 2 : 1, { x: p.x, y: 3.4, z: p.z });
           phase = "deal";
           time = 2;
           if (++round >= POPS) {

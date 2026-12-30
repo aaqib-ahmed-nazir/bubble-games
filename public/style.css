@@ -350,24 +350,6 @@ input {
   font: clamp(14px, 1.5vw, 30px) Title;
   text-shadow: 1px 2px #102451;
 }
-#notice {
-  top: 49%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-5deg);
-  font-size: 7vw;
-  color: var(--gold);
-  -webkit-text-stroke: 0.09em var(--ink);
-  paint-order: stroke fill;
-  white-space: nowrap;
-  text-shadow: 0 0.07em #102451;
-}
-#hud span {
-  display: inline-block;
-  background: #0d2354ed;
-  padding: 0.45em 0.7em;
-  border-radius: 0.7em;
-  margin: 0.1em;
-}
 #phone {
   display: grid;
   place-items: center;

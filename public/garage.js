@@ -490,14 +490,16 @@ const Garage = (() => {
       btn.hidden = true;
       return;
     }
+    const label = btn.textContent;
+    let reset = 0;
     btn.onclick = async () => {
       Invite.shared();
       const bonus = typeof Bounty !== "undefined" && Bounty.shared();
       try {
         await navigator.clipboard.writeText(url);
-        const label = btn.textContent;
         btn.textContent = bonus ? "Copied! +" + bonus.reward + " 🐟" : "Copied!";
-        setTimeout(() => {
+        clearTimeout(reset);
+        reset = setTimeout(() => {
           btn.textContent = label;
         }, 1750);
       } catch {

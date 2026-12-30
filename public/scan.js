@@ -44,8 +44,14 @@ const Scan = (() => {
     };
     box.querySelector("button").onclick = stop;
     try {
-      [stream] = await Promise.all([
-        navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } }),
+      await Promise.all([
+        navigator.mediaDevices
+          .getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } })
+          .then((s) => {
+            stream = s;
+            if (!open) s.getTracks().forEach((t) => t.stop());
+            return s;
+          }),
         load(),
       ]);
       if (!open) return stop(), {};

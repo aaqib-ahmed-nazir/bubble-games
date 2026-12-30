@@ -96,10 +96,12 @@ Party.add("hide", (G) => {
     if (dx) best = Math.min(best, ((dx > 0 ? RX : -RX) - x) / dx);
     if (dz) best = Math.min(best, ((dz > 0 ? RZ : -RZ) - z) / dz);
     for (const [x0, z0, x1, z1] of walls) {
-      const a = dx ? (x0 - x) / dx : x > x0 && x < x1 ? -1e9 : 1e9,
-        b = dx ? (x1 - x) / dx : x > x0 && x < x1 ? 1e9 : -1e9,
-        c = dz ? (z0 - z) / dz : z > z0 && z < z1 ? -1e9 : 1e9,
-        d = dz ? (z1 - z) / dz : z > z0 && z < z1 ? 1e9 : -1e9;
+      if (!dx && (x <= x0 || x >= x1)) continue;
+      if (!dz && (z <= z0 || z >= z1)) continue;
+      const a = dx ? (x0 - x) / dx : -1e9,
+        b = dx ? (x1 - x) / dx : 1e9,
+        c = dz ? (z0 - z) / dz : -1e9,
+        d = dz ? (z1 - z) / dz : 1e9;
       const near = Math.max(Math.min(a, b), Math.min(c, d)),
         end = Math.min(Math.max(a, b), Math.max(c, d));
       if (near < end && end > 0 && near < best) best = Math.max(0, near);
