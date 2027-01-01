@@ -634,6 +634,40 @@ function buildRace() {
     updateMap(p);
   });
 }
+// A camera just past the line, looking back at the two karts as the first crosses.
+function finishPhoto(pair) {
+  const size = 1080,
+    line = laps * lengthOfLap,
+    shown = drivers.map((p) => p.mesh.visible);
+  for (const p of drivers) {
+    p.mesh.visible = pair.includes(p) || !p.done;
+    place(p.mesh, p.d, p.lane, p.lift || 0);
+  }
+  const lane = (pair[0].lane + pair[1].lane) / 2,
+    apart = Math.abs(pair[0].lane - pair[1].lane),
+    eye = surface(line + 78 + apart * 0.55, lane + (lane > 0 ? -26 : 26)),
+    at = surface(line - 10, lane);
+  renderer.setScissorTest(false);
+  renderer.setSize(size, size, false);
+  renderer.setViewport(0, 0, size, size);
+  camera.up.set(0, 1, 0);
+  camera.position.set(eye.x, eye.h + 34, eye.y);
+  camera.aspect = 1;
+  camera.fov = 48;
+  camera.lookAt(at.x, at.h + 13, at.y);
+  camera.updateProjectionMatrix();
+  for (const o of objects) if (o.mesh) o.mesh.visible = false;
+  environment.view();
+  renderer.render(scene, camera);
+  const shot = document.createElement("canvas");
+  shot.width = shot.height = size;
+  shot.getContext("2d").drawImage(renderer.domElement, 0, 0);
+  drivers.forEach((p, i) => (p.mesh.visible = shown[i]));
+  tone(1900, 0.05, 900, "square");
+  if (!matchMedia("(prefers-reduced-motion:reduce)").matches)
+    $("world").animate([{ filter: "brightness(2.4)" }, { filter: "none" }], { duration: 320 });
+  return shot;
+}
 function draw() {
   movePace();
   environment.frame(elapsed);
@@ -703,11 +737,11 @@ function draw() {
       );
       spark.rotation.x = -t * 0.4;
       spark.rotation.y = s * 0.2;
-      spark.scale.z = turbo ? 8 : 3;
+      spark.scale.z = turbo || p.charge >= SUPER ? 8 : 3;
     });
     for (let f of p.flames) {
       f.visible = turbo || p.charge > 0.5;
-      f.scale.y = 9 + Math.sin(elapsed * 45) * 4;
+      f.scale.y = (p.super || p.charge >= SUPER ? 17 : 9) + Math.sin(elapsed * 45) * 4;
     }
   }
   for (let o of objects) {
@@ -817,8 +851,11 @@ function draw() {
       eye - back * grade,
       pos.z - dz * back + camera.up.z * 45,
     );
+    // A crash rattles the picture for a moment.
+    if (p.spin > 0.5 && !matchMedia("(prefers-reduced-motion:reduce)").matches)
+      camera.position.y += Math.sin(elapsed * 90) * (p.spin - 0.5) * 9;
     camera.aspect = vw / vh;
-    camera.fov = 57 + Math.max(0, 1.35 - camera.aspect) * 16 + p.v * 0.018;
+    camera.fov = 57 + Math.max(0, 1.35 - camera.aspect) * 16 + p.v * 0.018 + (p.super ? 5 : 0);
     camera.lookAt(
       pos.x + dx * 67 * (1 - orbit),
       here.h + 13 + orbit * 5 + grade * 67 + (p.lift || 0) * 0.58,
@@ -912,7 +949,9 @@ function draw() {
           ? "BEAT BUBBLE!"
           : isTimed()
             ? "TIME!"
-            : "FINISH!"
+            : photo?.includes(p)
+              ? "PHOTO FINISH!"
+              : "FINISH!"
         : elapsed < -3
           ? p.slot === 0
             ? "Bubble"
@@ -941,7 +980,9 @@ function draw() {
                         (!p.v
                           ? "Hold GAS"
                           : p.charge > 0.5
-                            ? "Release drift!"
+                            ? p.charge >= SUPER
+                              ? "SUPER! LET GO!"
+                              : "Hold for super…"
                             : ""),
     ];
     fields.forEach((t, k) => {

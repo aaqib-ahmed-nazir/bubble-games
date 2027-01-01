@@ -6,16 +6,19 @@ Party.add("ops", (G) => {
     STEP = 0.72,
     EYE = 1.95;
   const xmas = G.season === "xmas";
-  // Team Pops counts bubbles, Catnip Hill counts seconds on the hill, and in
-  // Vacuum Invasion everybody is on the same side.
+  // Team Pops counts bubbles, Bubble Crown chases one golden king, Catnip Hill
+  // counts seconds on the hill, and in Vacuum Invasion everybody teams up.
   const mode = G.pick?.mode || "pops",
     hill = mode === "hill",
-    vac = mode === "vac";
-  const teams = [
-    { name: vac ? "Bubble Squad" : "Toe Beans", color: "#ff5c8a", pops: 0, eyes: 0, held: 0 },
-    { name: vac ? "The vacuums" : "Whiskers", color: vac ? "#ff9a3d" : "#2fb4ff", pops: 0, eyes: 0, held: 0 },
-  ];
-  const tally = (m) => (hill ? Math.floor(m.held) : m.pops);
+    vac = mode === "vac",
+    crownMode = mode === "crown";
+  const teams = crownMode
+    ? G.cast.map((p) => ({ name: p.name, color: p.color, pops: 0, eyes: 0, held: 0, player: p }))
+    : [
+        { name: vac ? "Bubble Squad" : "Toe Beans", color: "#ff5c8a", pops: 0, eyes: 0, held: 0 },
+        { name: vac ? "The vacuums" : "Whiskers", color: vac ? "#ff9a3d" : "#2fb4ff", pops: 0, eyes: 0, held: 0 },
+      ];
+  const tally = (m) => (crownMode ? m.player.score : hill ? Math.floor(m.held) : m.pops);
   const map = OpsMaps[G.pick?.map] || OpsMaps.living,
     GRAVITY = map.gravity || 23;
   const S = Stage.open({
@@ -179,15 +182,17 @@ Party.add("ops", (G) => {
   // ---- blasters ----------------------------------------------------------
   const guns = {
     blaster: { name: "Bubble Blaster", clip: 22, gap: 0.13, dmg: 13, speed: 38, wild: 0.016, load: 1.15 },
-    soaker: { name: "Super Soaker", clip: 6, gap: 0.62, dmg: 13, speed: 32, wild: 0.085, shots: 8, load: 0, once: 12 },
+    soaker: { name: "Super Soaker", clip: 12, gap: 0.62, dmg: 13, speed: 32, wild: 0.085, shots: 8, load: 0, once: 12 },
     foam: { name: "Foam Machine", clip: 90, gap: 0.062, dmg: 9, speed: 40, wild: 0.034, load: 0, once: 90 },
     duck: { name: "Duck Launcher", clip: 5, gap: 0.8, dmg: 96, speed: 24, wild: 0.004, load: 0, once: 5, blast: 3.6 },
     straw: { name: "Long Straw", clip: 6, gap: 0.85, dmg: 100, speed: 95, wild: 0.0005, load: 0, once: 6 },
     balls: { name: "Bouncy Balls", clip: 18, gap: 0.22, dmg: 34, speed: 27, wild: 0.02, load: 0, once: 18, bounces: 3 },
+    confetti: { name: "Confetti Cannon", clip: 10, gap: 0.64, dmg: 12, speed: 30, wild: 0.11, shots: 10, load: 0, once: 10, party: true, push: 6.5 },
+    rainbow: { name: "Rainbow Beam", clip: 55, gap: 0.068, dmg: 11, speed: 56, wild: 0.008, load: 0, once: 55, rainbow: true },
   };
   const toys = Object.keys(guns).slice(1);
-  guns.soaker.clip = 12;
   const covers3 = ["#ff5ca8", "#7be05a", "#ffe14d"];
+  const rainbowColors = ["#ff5c8a", "#ff8a3d", "#ffe14d", "#5fe08a", "#2fb4ff", "#a457f0"];
   function gun(parent, kind, tone) {
     const g = S.group(parent);
     const s = (...a) => S.shape(g, ...a);
@@ -218,6 +223,14 @@ Party.add("ops", (G) => {
       S.slab(g, "#19b9d8", 0, 0, 0.06, 0.34, 0.32, 0.8, 0.12);
       s("tube", "#ffe14d", 0, 0.02, -0.5, 0.34, 0.44, 0.34, Math.PI / 2);
       for (let i = 0; i < 7; i++) s("ball", covers3[i % 3], ((i % 3) - 1) * 0.12, 0.28 + (i > 3 ? 0.13 : 0), 0.24 - (i % 4) * 0.13, 0.19);
+    } else if (kind === "confetti") {
+      s("cone", "#ff5ca8", 0, 0.04, -0.25, 0.56, 1.05, 0.56, -Math.PI / 2);
+      s("ring", "#ffe14d", 0, 0.04, -0.76, 0.62, 0.62, 0.9);
+      for (let i = 0; i < 5; i++) s("ball", rainbowColors[i], Math.cos(i * 1.25) * 0.18, 0.04 + Math.sin(i * 1.25) * 0.18, -0.78, 0.14);
+    } else if (kind === "rainbow") {
+      S.slab(g, "#ffffff", 0, 0, 0.06, 0.3, 0.32, 0.9, 0.11);
+      for (let i = 0; i < 6; i++) s("tube", rainbowColors[i], 0, 0.04, -0.26 - i * 0.12, 0.24, 0.11, 0.24, Math.PI / 2);
+      s("ball", S.mat("#ffe14d", { glow: 0.7 }), 0, 0.28, 0.04, 0.28);
     } else {
       S.slab(g, tone, 0, 0, 0, 0.26, 0.3, 0.86, 0.09);
       s("tube", "#ffffff", 0, 0.03, -0.56, 0.17, 0.42, 0.17, Math.PI / 2);
@@ -265,10 +278,17 @@ Party.add("ops", (G) => {
   // ---- players -----------------------------------------------------------
   const humans = G.cast.filter((p) => !p.bot);
   const sides = [0, 0];
-  for (const p of [...humans, ...G.cast.filter((p) => p.bot)]) {
-    p.team = vac || sides[0] <= sides[1] ? 0 : 1;
-    sides[p.team]++;
-    p.crew = teams[p.team];
+  if (crownMode) {
+    G.cast.forEach((p, i) => {
+      p.team = i;
+      p.crew = teams[i];
+    });
+  } else {
+    for (const p of [...humans, ...G.cast.filter((p) => p.bot)]) {
+      p.team = vac || sides[0] <= sides[1] ? 0 : 1;
+      sides[p.team]++;
+      p.crew = teams[p.team];
+    }
   }
   // Robot vacuums are kept apart from the cast, because they win no fish.
   const vacs = [];
@@ -277,13 +297,13 @@ Party.add("ops", (G) => {
   const homes = [[18.6, 4.2], [18.6, -3.8], [16.8, 6.4], [19.3, 7], [18.4, 0.6]];
   function born(p, first) {
     const mates = G.cast.filter((q) => q.team === p.team),
-      turn = mates.indexOf(p);
-    const s = (vac ? turn % 2 : p.team) ? 1 : -1;
+      turn = crownMode ? G.cast.indexOf(p) : mates.indexOf(p);
+    const s = (vac || crownMode ? turn % 2 : p.team) ? 1 : -1;
     const foes = foesOf(p.team).filter((q) => !(q.out > 0));
     const rate = ([x, z]) => Math.min(30, ...foes.map((q) => Math.hypot(q.x - x * s, q.z - z * s))) + Math.random() * 3;
-    const [x, z] = first ? homes[(vac ? turn >> 1 : turn) % 5] : [...homes].sort((a, b) => rate(b) - rate(a))[0];
+    const [x, z] = first ? homes[(vac || crownMode ? turn >> 1 : turn) % 5] : [...homes].sort((a, b) => rate(b) - rate(a))[0];
     Object.assign(p, {
-      x: x * s, z: z * s, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.atan2(x * s - s * 9, z * s - Math.sign(z) * s * 5), pitch: 0, hp: 100, out: 0, safe: 1.8, kind: "blaster", ammo: guns.blaster.clip,
+      x: x * s, z: z * s, y: 0, vx: 0, vz: 0, vy: 0, yaw: Math.atan2(x * s - s * 9, z * s - Math.sign(z) * s * 5), pitch: 0, hp: 100, out: 0, safe: 2.1, kind: "blaster", ammo: guns.blaster.clip,
       cool: 0, load: 0, lock: null, ping: 0, calm: 0, eye: EYE, sawAt: clock, nudge: 0, turning: 0, foe: null, goal: -1, at: null, stuck: 0, air: false,
     });
     p.yarn = Math.max(p.yarn ?? 2, 1);
@@ -399,7 +419,16 @@ Party.add("ops", (G) => {
       if (shots.length > 250) shots.shift();
       const w = () => (Math.random() + Math.random() - 1) * wild;
       const v = [tx / d + w(), ty / d + w() * 0.7, tz / d + w()];
-      shots.push({ p, g, x: mx, y: my, z: mz, vx: v[0] * g.speed, vy: v[1] * g.speed, vz: v[2] * g.speed, life: g.blast ? 2.4 : g.bounces ? 2.6 : 1.1, left: g.bounces || 0, size: g.blast ? 0.62 : g.bounces || p.kind === "straw" ? 0.42 : 0.2 + Math.random() * 0.14, tone: g.blast ? "#ffd92e" : g.bounces ? covers3[p.ammo % 3] : p.crew.color });
+      const shotTone = g.blast
+        ? "#ffd92e"
+        : g.rainbow
+          ? rainbowColors[(p.ammo + Math.floor(clock * 12)) % rainbowColors.length]
+          : g.party
+            ? rainbowColors[(i + p.ammo) % rainbowColors.length]
+            : g.bounces
+              ? covers3[p.ammo % 3]
+              : p.crew.color;
+      shots.push({ p, g, x: mx, y: my, z: mz, vx: v[0] * g.speed, vy: v[1] * g.speed, vz: v[2] * g.speed, life: g.blast ? 2.4 : g.bounces ? 2.6 : 1.15, left: g.bounces || 0, size: g.blast ? 0.62 : g.bounces || p.kind === "straw" ? 0.42 : g.party ? 0.3 : 0.22 + Math.random() * 0.14, tone: shotTone });
     }
     S.burst(mx, my, mz, { n: 2, color: ["#fff", "#c9f5ff"], speed: 1.4, up: 1.2, size: 0.14, life: 0.35, gravity: 1 });
     if (p.ammo > 0) return;
@@ -427,10 +456,33 @@ Party.add("ops", (G) => {
   }
   const chains = ["", "", "Double bubble!", "Triple trouble!", "Absolute cinema!", "Purrfection!"];
   let opened = false;
+  // Team Pops ends loudly: pops count double for the last 20 seconds, and a
+  // draw goes to sudden death, where the next pop wins.
+  let rush = false,
+    sudden = false,
+    golden = null;
+  function ending() {
+    if (mode !== "pops") return;
+    if (golden) return G.done();
+    if (!rush && G.left <= 20) {
+      rush = true;
+      for (const m of G.cast) tell(m, "🔥 BUBBLE RUSH! Pops count double", "#ffe14d");
+      G.sfx.alert();
+    }
+    if (!sudden && G.left <= 0 && teams[0].pops === teams[1].pops) {
+      sudden = true;
+      G.extend(9);
+      for (const m of G.cast) tell(m, "⚡ SUDDEN DEATH! Next pop wins", "#ff8d8d");
+      G.sfx.alert();
+    }
+  }
   // Points, streaks and rewards for whoever popped something.
   function credit(by, q) {
-    G.score(by, q.boss ? 5 : 1);
-    by.crew.pops++;
+    const poppedKing = crownMode && king === q;
+    const worth = rush ? 2 : 1;
+    G.score(by, q.boss ? 5 : poppedKing ? 3 : worth);
+    by.crew.pops += worth;
+    if (sudden) golden = by;
     by.streak++;
     by.kills++;
     by.chain = clock - by.chainAt < 4 ? by.chain + 1 : 1;
@@ -442,8 +494,8 @@ Party.add("ops", (G) => {
     if (back) by.by = null;
     tell(
       by,
-      q.boss ? "👑 Boss popped! +5" : by.chain > 1 ? chains[Math.min(5, by.chain)] : first ? "First pop!" : back ? "Payback!" : vac ? "Popped!" : "You bubbled " + q.name + "!",
-      by.chain > 1 ? "#8ff2ff" : back ? "#ff9fd0" : "#ffe14d",
+      q.boss ? "👑 Boss popped! +5" : poppedKing ? "👑 King popped! +3" : by.chain > 1 ? chains[Math.min(5, by.chain)] : first ? "First pop!" : back ? "Payback!" : vac ? "Popped!" : "You bubbled " + q.name + "!",
+      poppedKing ? "#ffe14d" : by.chain > 1 ? "#8ff2ff" : back ? "#ff9fd0" : "#ffe14d",
     );
     G.sfx.pop(Math.min(6, by.streak));
     G.buzz(by, 60);
@@ -465,6 +517,8 @@ Party.add("ops", (G) => {
   }
   function bubbled(q, by) {
     if (q.vac) return scrap(q, by);
+    dropSnack(q.x, q.y, q.z);
+    if (crownMode && king === q) dropCrown(q.x, q.y, q.z);
     q.out = 2.9;
     q.hp = 0;
     q.by = by;
@@ -520,6 +574,7 @@ Party.add("ops", (G) => {
     popped++;
     vacs.splice(vacs.indexOf(v), 1);
     S.scene.remove(v.mesh);
+    dropSnack(v.x, v.y, v.z);
     S.burst(v.x, v.y + 0.7, v.z, { n: v.boss ? 70 : 20, color: ["#fff", v.tone, "#ffe14d"], speed: v.boss ? 10 : 6, size: 0.3, up: 5, gravity: 8 });
     if (ears(v.x, v.z)) v.boss ? G.sfx.boom() : G.sfx.splat();
     if (v.boss) lives = Math.min(9, lives + 1);
@@ -639,6 +694,101 @@ Party.add("ops", (G) => {
     v.mesh.scale.set(grow * (1 + v.hurt * 0.14), grow * (1 - v.hurt * 0.2), grow * (1 + v.hurt * 0.14));
   }
 
+  // ---- floating fish snacks (heal +45 HP & +1 yarn) ----------------------
+  const snacks = [];
+  const snackModel = S.group(S.scene);
+  S.shape(snackModel, "ball", "#ffd23d", 0, 0, 0, 0.95, 0.56, 0.42);
+  S.shape(snackModel, "cone", "#ff9a3d", -0.58, 0, 0, 0.46, 0.5, 0.3, 0, 0, -Math.PI / 2);
+  S.shape(snackModel, "ball", "#221527", 0.25, 0.08, 0.16, 0.12);
+  S.shape(snackModel, "ball", "#221527", 0.25, 0.08, -0.16, 0.12);
+  S.fuse(snackModel);
+  snackModel.visible = false;
+  function dropSnack(x, y, z) {
+    if (snacks.length >= 10) S.scene.remove(snacks.shift().mesh);
+    const mesh = snackModel.clone();
+    mesh.visible = true;
+    S.scene.add(mesh);
+    const gy = ground(x, z, y + 1);
+    snacks.push({ x, y: gy, z, mesh, life: 11 });
+  }
+  function eatSnacks(dt, t) {
+    for (let i = snacks.length - 1; i >= 0; i--) {
+      const s = snacks[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        S.scene.remove(s.mesh);
+        snacks.splice(i, 1);
+        continue;
+      }
+      s.mesh.position.set(s.x, s.y + 0.72 + Math.sin(t * 4.5 + s.x) * 0.18, s.z);
+      s.mesh.rotation.y += dt * 3;
+      const p = G.cast.find((p) => p.out <= 0 && (p.hp < 98 || p.yarn < 2) && Math.abs(p.y - s.y) < 1.4 && Math.hypot(p.x - s.x, p.z - s.z) < 1.45);
+      if (!p) continue;
+      p.hp = Math.min(100, p.hp + 45);
+      p.yarn = Math.min(2, p.yarn + 1);
+      tell(p, "🐟 Snack! +45 HP", "#9dff8a");
+      S.burst(s.x, s.y + 0.8, s.z, { n: 14, color: ["#ffd23d", "#9dff8a", "#fff"], speed: 4, size: 0.2, up: 3 });
+      if (!p.bot) G.sfx.power();
+      S.scene.remove(s.mesh);
+      snacks.splice(i, 1);
+    }
+  }
+
+  // ---- Bubble Crown mode (everyone chases the golden king!) --------------
+  let king = null,
+    crownDrop = null,
+    crownTick = 0;
+  const crownObj = crownMode && S.group(S.scene);
+  if (crownObj) {
+    const cg = S.group(crownObj);
+    S.shape(cg, "tube", "#ffd23d", 0, 0.26, 0, 1.35, 0.52, 1.35);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.257;
+      S.shape(cg, "cone", "#ffe14d", Math.cos(a) * 0.56, 0.76, Math.sin(a) * 0.56, 0.42, 0.68, 0.42);
+      S.shape(cg, "ball", i % 2 ? "#ff5c8a" : "#2fb4ff", Math.cos(a) * 0.68, 0.34, Math.sin(a) * 0.68, 0.18);
+    }
+    S.fuse(cg);
+    crownObj.beam = S.shape(crownObj, "tube", S.keep(new THREE.MeshBasicMaterial({ color: "#ffe14d", transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })), 0, 5.5, 0, 1.8, 11, 1.8);
+    crownObj.beam.castShadow = crownObj.beam.receiveShadow = false;
+    // Start it on a spot people can walk to, not on top of the furniture.
+    const [cx, cz] = plan.hills[0] || [0, 0],
+      n = nodes[closest(cx, 0, cz)];
+    crownDrop = { x: n.x, y: n.y, z: n.z };
+  }
+  function dropCrown(x, y, z) {
+    king = null;
+    crownTick = 0;
+    crownDrop = { x: clamp(x, -HX + 1.5, HX - 1.5), y: ground(x, z, y + 1), z: clamp(z, -HZ + 1.5, HZ - 1.5) };
+    S.burst(crownDrop.x, crownDrop.y + 1.2, crownDrop.z, { n: 24, color: ["#ffe14d", "#fff", "#ff9a3d"], speed: 6, size: 0.28, up: 4 });
+  }
+  function runCrown(dt, t) {
+    if (!crownObj) return;
+    if (king && king.out <= 0) {
+      crownObj.position.set(king.x, king.y + 2.85 + Math.sin(t * 6) * 0.12, king.z);
+      crownObj.rotation.y += dt * 2.6;
+      crownObj.beam.visible = false;
+      crownTick += dt;
+      if (crownTick >= 1) {
+        crownTick -= 1;
+        G.score(king, 1);
+      }
+      return;
+    }
+    if (!crownDrop) dropCrown(0, 6, 0);
+    crownObj.beam.visible = true;
+    crownObj.position.set(crownDrop.x, crownDrop.y + 0.9 + Math.sin(t * 4) * 0.2, crownDrop.z);
+    crownObj.rotation.y += dt * 2.4;
+    const picker = G.cast.find((p) => p.out <= 0 && Math.abs(p.y - crownDrop.y) < 1.5 && Math.hypot(p.x - crownDrop.x, p.z - crownDrop.z) < 1.55);
+    if (!picker) return;
+    king = picker;
+    crownDrop = null;
+    crownTick = 0;
+    for (const m of G.cast) tell(m, m === king ? "👑 YOU ARE THE KING!" : "👑 " + king.name + " grabbed the crown!", "#ffe14d");
+    S.burst(king.x, king.y + 2.5, king.z, { n: 26, color: ["#ffe14d", "#fff", king.color], speed: 6, size: 0.26, up: 4 });
+    G.sfx.power();
+    G.buzz(king, 90);
+  }
+
   // ---- the hill ----------------------------------------------------------
   const HILL = 3.5;
   let hillAt = 0,
@@ -726,9 +876,9 @@ Party.add("ops", (G) => {
     G.sfx.throw();
   }
   function flyShots(dt) {
-    const targets = [foesOf(0), foesOf(1)];
     for (let i = shots.length - 1; i >= 0; i--) {
       const b = shots[i];
+      const targets = foesOf(b.p.team);
       b.life -= dt;
       if (b.g.blast || b.g.bounces) b.vy -= (b.g.blast ? 5 : 9) * dt;
       const steps = Math.ceil((Math.hypot(b.vx, b.vy, b.vz) * dt) / 0.45);
@@ -741,7 +891,8 @@ Party.add("ops", (G) => {
         b.x += b.vx * h;
         b.y += b.vy * h;
         b.z += b.vz * h;
-        const q = targets[b.p.team].find((q) => q.out <= 0 && b.y > q.y - 0.1 && b.y < q.y + (q.tall || 2.7) && Math.hypot(q.x - b.x, q.z - b.z) < (q.wide || 0.78) + b.size * 0.5);
+        const padHit = b.p.bot ? 0 : 0.16;
+        const q = targets.find((q) => q.out <= 0 && b.y > q.y - 0.15 && b.y < q.y + (q.tall || 2.8) && Math.hypot(q.x - b.x, q.z - b.z) < (q.wide || 0.78) + padHit + b.size * 0.5);
         const s = !q && inside(b.x, b.y, b.z);
         const wall = Math.abs(b.x) > HX - 0.1 || Math.abs(b.z) > HZ - 0.1 || b.y < 0.02 || b.y > 13;
         if (!q && !s && !wall) continue;
@@ -757,6 +908,11 @@ Party.add("ops", (G) => {
         gone = true;
         if (b.g.blast) blast(ox, Math.max(0.1, oy), oz, b.g.blast, b.g.dmg, b.p, ["#ffd92e", "#fff", "#ff9417"]);
         else if (q) {
+          if (b.g.push) {
+            const pd = Math.hypot(b.vx, b.vz) || 1;
+            q.vx += (b.vx / pd) * b.g.push;
+            q.vz += (b.vz / pd) * b.g.push;
+          }
           if (q.safe > 0) S.burst(b.x, b.y, b.z, { n: 3, color: "#8ff2ff", speed: 2, size: 0.16 });
           else S.burst(b.x, b.y, b.z, { n: 5, color: ["#fff", b.tone], speed: 3, size: 0.2, up: 2 });
           harm(q, b.g.dmg, b.p);
@@ -901,7 +1057,7 @@ Party.add("ops", (G) => {
     const q = p.soft;
     if (p.lock) {
       const e = wrap(lead(p, p.lock).yaw - p.yaw),
-        rate = (2.4 + Math.abs(e) * 5) * dt * (busy ? 0.25 : 1);
+        rate = (3.0 + Math.abs(e) * 5.6) * dt * (busy ? 0.25 : 1);
       p.yaw += clamp(e, -rate, rate);
     } else if (!busy) {
       // Walking into something turns you towards the open side of it.
@@ -949,7 +1105,8 @@ Party.add("ops", (G) => {
       if (p.goal < 0 || p.goalFor < clock) {
         const open = gifts.filter((g) => g.wait <= 0 && p.kind === "blaster");
         const foes = foesOf(p.team).filter((q) => q.out <= 0);
-        const to = open.length && Math.random() < 0.45 ? open[Math.floor(Math.random() * open.length)] : foes.length && Math.random() < 0.75 ? foes[Math.floor(Math.random() * foes.length)] : null;
+        const crownTarget = crownMode && (crownDrop ? crownDrop : king && king !== p && king.out <= 0 ? king : null);
+        const to = crownTarget && Math.random() < 0.8 ? crownTarget : open.length && Math.random() < 0.45 ? open[Math.floor(Math.random() * open.length)] : foes.length && Math.random() < 0.75 ? foes[Math.floor(Math.random() * foes.length)] : null;
         const climb = hill && flag.inside.length && Math.random() < 0.7;
         p.goal = climb ? flag.inside[Math.floor(Math.random() * flag.inside.length)] : to ? closest(to.x, to.y, to.z) : spots[Math.floor(Math.random() * spots.length)];
         p.goalFor = clock + 5 + Math.random() * 4;
@@ -1043,7 +1200,7 @@ Party.add("ops", (G) => {
       m.mx /= len;
       m.mz /= len;
     }
-    const top = (p.bot ? [5, 5.8, 6.6][G.level] : 7.2) * (m.fire ? 0.76 : 1),
+    const top = (p.bot ? [5, 5.8, 6.6][G.level] : 7.2) * (m.fire ? 0.76 : 1) * (crownMode && king === p ? 1.12 : 1),
       grip = p.air ? 3.4 : plan.grip ? plan.grip(p) : 12;
     p.vx += (m.mx * top - p.vx) * Math.min(1, dt * grip);
     p.vz += (m.mz * top - p.vz) * Math.min(1, dt * grip);
@@ -1161,7 +1318,7 @@ Party.add("ops", (G) => {
   }
 
   // ---- what each window shows --------------------------------------------
-  const unit = (p) => (hill ? p.score + " pts" : p.score + (p.score === 1 ? " pop" : " pops"));
+  const unit = (p) => (hill || crownMode ? p.score + " pts" : p.score + (p.score === 1 ? " pop" : " pops"));
   const v3 = new THREE.Vector3();
   const edges = { at: -9 };
   function notch(side, W) {
@@ -1196,6 +1353,23 @@ Party.add("ops", (G) => {
       v3.set(X, Y, Z).project(v.camera);
       return { x: x + ((v3.x + 1) / 2) * w, y: y + ((1 - v3.y) / 2) * h, behind: v3.z > 1 };
     };
+    if (crownMode && p.out <= 0) {
+      if (king === p) {
+        Stage.text("👑 YOU ARE THE KING!", cx, y + h * 0.19, 28 * k, "#ffe14d");
+      } else {
+        const tgt = king && king.out <= 0 ? king : crownDrop;
+        if (tgt) {
+          const s = at(tgt.x, tgt.y + 3.6, tgt.z),
+            d = Math.round(Math.hypot(tgt.x - p.x, tgt.z - p.z)),
+            side = wrap(Math.atan2(p.x - tgt.x, p.z - tgt.z) - p.yaw),
+            off = s.behind || s.x < x + (s.y < top + 230 * k ? 170 : 40) * k || s.x > x + w - 40 * k;
+          const sx = off ? (side > 0 ? x + 44 * k : x + w - 44 * k) : s.x,
+            sy = off ? cy - 40 * k : clamp(s.y, y + 90 * k, y + h - 150 * k);
+          Stage.text(off ? (side > 0 ? "◀👑" : "👑▶") : "👑", sx, sy, 36 * k, "#ffe14d");
+          Stage.text(d + "m", sx, sy + 32 * k, 20 * k, "#fff");
+        }
+      }
+    }
     if (hill && p.out <= 0) {
       // Always shows the way to the catnip.
       const s = at(flag.x, flag.y + 4.2, flag.z),
@@ -1320,6 +1494,11 @@ Party.add("ops", (G) => {
     }
     Stage.text(p.name, left, top + 36 * k, 27 * k, p.crew.color, "left");
     Stage.text(unit(p), left, top + 66 * k, 22 * k, "#fff", "left");
+    if (!spare.length && v === views[0] && feed.length) {
+      feed.slice(0, 3).forEach((f, i) => {
+        if (clock - f.at < 5.5) Stage.text(f.by.name + " 🫧 " + f.q.name, x + w - 22 * k, top + 36 * k + i * 28 * k, 20 * k, f.by.crew.color, "right");
+      });
+    }
     pen.restore();
   }
   function radar(pen, p, x, y, r) {
@@ -1353,6 +1532,7 @@ Party.add("ops", (G) => {
       pen.fill();
     };
     if (hill) mark(flag, "#9dff8a", 0.22);
+    if (crownMode && (king || crownDrop)) mark(king || crownDrop, "#ffe14d", 0.22);
     for (const q of everyone()) {
       if (q === p || q.out > 0 || (q.team !== p.team && q.ping <= 0 && teams[p.team].eyes <= 0)) continue;
       mark(q, q.crew.color, q.boss ? 0.16 : 0.1);
@@ -1415,12 +1595,19 @@ Party.add("ops", (G) => {
     }
     S.cam(Math.sin(over * 0.3) * 1.5, high + 1.7, deep + 10, 0, high + 1.2, deep - 0.6);
   }
-  const winner = () => (vac ? teams[lost ? 1 : 0] : tally(teams[0]) === tally(teams[1]) ? null : tally(teams[0]) > tally(teams[1]) ? teams[0] : teams[1]);
+  const winner = () => {
+    if (vac) return teams[lost ? 1 : 0];
+    if (crownMode) {
+      const sorted = [...teams].sort((a, b) => tally(b) - tally(a));
+      return sorted.length > 1 && tally(sorted[0]) === tally(sorted[1]) ? null : sorted[0];
+    }
+    return tally(teams[0]) === tally(teams[1]) ? null : tally(teams[0]) > tally(teams[1]) ? teams[0] : teams[1];
+  };
   return {
     seconds: vac ? 150 : 110,
     overTime: 5.4,
     chips: false,
-    unit: (p) => unit(p) + " · " + p.crew.name,
+    unit: (p) => (crownMode ? unit(p) : unit(p) + " · " + p.crew.name),
     gaze(p, x, y) {
       if (!p || p.out > 0) return;
       // A flick turns further than a slow slide of the same length.
@@ -1430,8 +1617,13 @@ Party.add("ops", (G) => {
       p.tilt = clamp((p.tilt || 0) - clamp(y, -0.3, 0.3) * 1.6, -0.6, 0.7);
       if (!p.soft) p.pitch = p.tilt;
     },
-    keys: ["W A S D to move, mouse or ← → to aim", "Click or Space to fire. You lock on by yourself", "Right click or Shift throws a yarn bomb"],
-    banner: () => (!started ? "" : vac ? "· Wave " + (wave || 1) + "  ❤️ " + Math.max(0, lives) : "· " + tally(teams[0]) + " - " + tally(teams[1])),
+    keys: ["W A S D to move, mouse or ← → to aim", "Click or Space to fire. Auto-lock helps you hit", "Right click or Shift throws a yarn bomb"],
+    banner: () => {
+      if (!started) return "";
+      if (vac) return "· Wave " + (wave || 1) + "  ❤️ " + Math.max(0, lives);
+      if (crownMode) return king ? "· 👑 " + king.name + " (" + king.score + ")" : "· 👑 Grab the crown!";
+      return "· " + tally(teams[0]) + " - " + tally(teams[1]) + (sudden ? "  ⚡ Next pop wins" : rush ? "  🔥 x2" : "");
+    },
     idle(dt, t) {
       clock += dt;
       if (!over) for (const p of G.cast) pose(p, dt, t);
@@ -1442,7 +1634,7 @@ Party.add("ops", (G) => {
       started = true;
       for (const p of humans) {
         phone(p);
-        tell(p, vac ? "Nine lives. Stay together!" : "You're on " + p.crew.name, p.crew.color);
+        tell(p, vac ? "Nine lives. Stay together!" : crownMode ? "👑 Grab the golden crown!" : "You're on " + p.crew.name, crownMode ? "#ffe14d" : p.crew.color);
         p.noteAt = clock + 1;
       }
     },
@@ -1453,9 +1645,12 @@ Party.add("ops", (G) => {
       over = 0.01;
       const w = winner();
       // The winning side shares a small bonus, so teamwork beats camping.
-      if (w) for (const p of G.cast) if (p.crew === w) p.score += 2;
+      if (w && !crownMode) for (const p of G.cast) if (p.crew === w) p.score += 2;
       for (const v of vacs) v.mesh.visible = false;
       if (flag) flag.visible = false;
+      if (crownObj) crownObj.visible = false;
+      for (const s of snacks) S.scene.remove(s.mesh);
+      snacks.length = 0;
       for (const d of ducks) if (d.mesh) S.scene.remove(d.mesh, d.mark);
       ducks.length = 0;
       G.sfx.win();
@@ -1466,6 +1661,8 @@ Party.add("ops", (G) => {
       for (const p of G.cast) live(p, dt, t);
       if (vac) waves(dt);
       if (hill) holdHill(dt);
+      if (crownMode) runCrown(dt, t);
+      eatSnacks(dt, t);
       openGifts(dt, t);
       flyShots(dt);
       flyYarn(dt);
@@ -1473,14 +1670,24 @@ Party.add("ops", (G) => {
       for (const p of G.cast) pose(p, dt, t);
       windows(dt, t);
       for (const p of humans) phone(p);
+      ending();
     },
     draw(pen, W, H) {
       if (!started) return;
       if (over) {
         const w = winner();
         if (over < 1.6) return;
-        Stage.text(vac && !lost ? "You survived!" : w ? w.name + " win!" : "It's a draw!", W / 2, H * 0.8, Math.min(118, W * 0.085), w ? w.color : "#ffe14d");
-        Stage.text(vac ? "Wave " + wave + "  ·  " + popped + " vacuums popped" : tally(teams[0]) + "  -  " + tally(teams[1]), W / 2, H * 0.91, vac ? 46 : 62);
+        Stage.text(vac && !lost ? "You survived!" : w ? w.name + " win" + (crownMode ? "s!" : "!") : "It's a draw!", W / 2, H * 0.8, Math.min(118, W * 0.085), w ? w.color : "#ffe14d");
+        Stage.text(
+          vac
+            ? "Wave " + wave + "  ·  " + popped + " vacuums popped"
+            : crownMode
+              ? (w ? "👑 " + w.player.score + " pts" : "Tied for the crown!")
+              : tally(teams[0]) + "  -  " + tally(teams[1]),
+          W / 2,
+          H * 0.91,
+          vac || crownMode ? 46 : 62,
+        );
         return;
       }
       for (const v of views) hud(pen, v, W, H);

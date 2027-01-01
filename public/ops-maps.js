@@ -706,5 +706,269 @@ const OpsMaps = (() => {
     },
   };
 
-  return { living, kitchen, bath, moon };
+  const arcade = {
+    stage: { sky: "#1b1442", sunColor: "#ffe4f2", top: "#f0d9ff", ground: "#6f4ea8", sun: 2.05, fill: 1.7 },
+    dusk: ["#120c33", "#3a1f73"],
+    build(E) {
+      const { S, HX, HZ, xmas, set, soft, block, lay, both, lying, walls } = E;
+      // Glowing neon arcade carpet with glowing air-hockey speed strip down the middle
+      lying(
+        print(E, 1024, 740, (g, w, h) => {
+          g.fillStyle = "#22184c";
+          g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 20; i++)
+            for (let j = 0; j < 14; j++) {
+              g.fillStyle = (i + j) % 2 ? "#2b1f5e" : "#241952";
+              g.fillRect((i * w) / 20, (j * h) / 14, w / 20, h / 14);
+              if ((i * 3 + j * 5) % 9 === 0) {
+                g.fillStyle = ["#ff5ca8", "#20ebed", "#ffe14d"][(i + j) % 3];
+                g.font = "22px Title";
+                g.textAlign = "center";
+                g.fillText((i + j) % 2 ? "★" : "●", ((i + 0.5) * w) / 20, ((j + 0.65) * h) / 14);
+              }
+            }
+          // Glowing air-hockey speed lanes along the center
+          g.fillStyle = "#16ddcc38";
+          g.fillRect(w * 0.2, h * 0.34, w * 0.6, h * 0.32);
+          g.strokeStyle = "#20ebed";
+          g.lineWidth = 8;
+          g.strokeRect(w * 0.2, h * 0.34, w * 0.6, h * 0.32);
+          g.strokeStyle = "#ff5ca8";
+          g.beginPath();
+          g.arc(w * 0.5, h * 0.5, 72, 0, 7);
+          g.stroke();
+        }), 0, 0, 0, HX * 2, HZ * 2);
+      walls(
+        print(E, 512, 512, (g, w, h) => {
+          const sky = g.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, "#1c1244");
+          sky.addColorStop(1, "#372078");
+          g.fillStyle = sky;
+          g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 8; i++) {
+            g.strokeStyle = i % 2 ? "#ff5ca855" : "#20ebed55";
+            g.lineWidth = 8;
+            g.beginPath();
+            g.moveTo(0, i * 64 + 32);
+            g.lineTo(w, i * 64 + 32);
+            g.stroke();
+          }
+          g.fillStyle = "#ffe14d";
+          g.font = "44px Title";
+          g.textAlign = "center";
+          g.fillText("★ ARCADE ★", w / 2, 168);
+        }), "#ff5ca8");
+      // Giant PAW GRAB Claw Machine centerpiece! Steps of giant gold tokens lead up both sides.
+      lay(set, "#ff3b7d", 0, 0, 9.2, 5.4, 0, 2.75, 0.2);
+      S.slab(set, "#20ebed", 0, 2.76, 0, 9.4, 0.16, 5.6, 0.08);
+      for (const s of [-1, 1]) {
+        S.shape(S.scene, "plane", S.board("PAW GRAB", "#23144a", "#ffe14d", 512, 128), 0, 1.5, s * 2.73, 7.6, 1.9, 1, 0, s > 0 ? 0 : Math.PI);
+        // Giant stacked gold arcade tokens as stairs onto the claw machine
+        for (let i = 0; i < 5; i++) {
+          const tx = s * (5.1 + i * 0.8), ty = 2.75 - i * 0.55;
+          block(tx, 0, 0.8, 2.6, 0, ty);
+          S.shape(set, "tube", i % 2 ? "#ffd23d" : "#ffb01f", tx, ty / 2, 0, 2.2, ty, 2.2);
+        }
+      }
+      // Glowing glass trophy pillar & plushie cat on top of the centerpiece
+      block(0, 0, 1.8, 1.8, 2.75, 5.6);
+      S.shape(S.scene, "soft", S.mat("#aef4ff", { alpha: 0.34, rough: 0.05 }), 0, 4.15, 0, 1.9, 2.8, 1.9);
+      S.shape(set, "ball", "#ffd23d", 0, 3.85, 0, 1.3);
+      S.shape(set, "cone", "#ff5ca8", 0, 5.8, 0, 2.3, 0.9, 2.3);
+      // North & South: glowing arcade prize counters with bouncy neon steps
+      ledge(E, set, ["#382475", "#ff5ca8", "#20ebed"]);
+      for (const s of [-1, 1])
+        S.shape(S.scene, "plane", S.board(s > 0 ? "1 COIN" : "HIGH SCORE", "#160e38", s > 0 ? "#ffe14d" : "#20ebed", 768, 160), 0, 6.4, s * 14.8, 11.4, 2.5, 1, 0, s > 0 ? Math.PI : 0);
+      // Corner lookouts made of oversized colorful arcade blocks
+      perch(E, set, ["#ff5ca8", "#20ebed", "#ffe14d", "#8a5cff"]);
+      // Spawn screens: retro arcade cabinet marquees
+      screen(E, "#2f2263", print(E, 704, 550, (g, w, h) => {
+        const bg = g.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, "#1d104a");
+        bg.addColorStop(1, "#4b1f8c");
+        g.fillStyle = bg;
+        g.fillRect(0, 0, w, h);
+        g.strokeStyle = "#20ebed";
+        g.lineWidth = 18;
+        g.strokeRect(18, 18, w - 36, h - 36);
+        g.textAlign = "center";
+        g.fillStyle = "#ffe14d";
+        g.font = "96px Title";
+        g.fillText("BUBBLE", w / 2, 195);
+        g.fillStyle = "#ff5ca8";
+        g.fillText("ARCADE", w / 2, 310);
+        g.fillStyle = "#ffffff";
+        g.font = "44px Title";
+        g.fillText("INSERT 1 FISH", w / 2, 435);
+      }));
+      both((s) => {
+        // High-bounce neon pinball bumper pads!
+        pad(E, s * 16.6, s * -7.6, 15.5, "#ff3b7d", "#ffe14d");
+        pad(E, s * 8.4, s * 7.8, 15.5, "#20ebed", "#ffffff");
+        // Giant retro arcade cabinets for cover
+        for (const [x, z, col] of [[9.8, -8.2, "#8a5cff"], [12.4, 7.6, "#ff7a3d"]]) {
+          block(s * x, s * z, 2.4, 2.4, 0, 3.8);
+          S.slab(set, col, s * x, 1.9, s * z, 2.4, 3.8, 2.4, 0.16);
+          S.slab(set, S.mat("#20ebed", { glow: 0.55 }), s * x, 2.5, s * z + (s > 0 ? -1.24 : 1.24), 1.8, 1.2, 0.1, 0.04);
+          S.slab(set, "#ffe14d", s * x, 3.6, s * z, 2.45, 0.36, 2.45, 0.08);
+        }
+        // Giant air-hockey pucks & low bumpers for mid-field cover
+        lay(set, "#ff5ca8", s * 8.8, s * 2.2, 2.6, 1.4, 0, 1.25, 0.35);
+        lay(set, "#20ebed", s * 5.2, s * -7.4, 2.4, 2.4, 0, 1.4, 0.4);
+        // Giant gumball / capsule machine in the far corner
+        block(s * 17.8, s * 11.8, 3.4, 3.4, 0, 6.4);
+        S.shape(set, "tube", "#ff3b7d", s * 17.8, 1.5, s * 11.8, 3.2, 3, 3.2);
+        S.shape(S.scene, "ball", S.mat("#d8f6ff", { alpha: 0.42, rough: 0.05 }), s * 17.8, 4.4, s * 11.8, 3.4);
+        for (let i = 0; i < 6; i++)
+          S.shape(set, "ball", E.covers[i], s * 17.8 + Math.cos(i * 1.1) * 0.7, 3.8 + (i % 2) * 0.8, s * 11.8 + Math.sin(i * 1.1) * 0.7, 0.9);
+      });
+      if (xmas) for (const s of [-1, 1]) Props.lights(S, S.scene, [-20.6, 11.6, s * 14.4], [20.6, 11.6, s * 14.4], 40, 1.2);
+      return {
+        stand: [2.75, 1.8],
+        gifts: [[0, 13.4], [0, -13.4], [2.8, 0], [-18, 12.4], [18, -12.4]],
+        hills: [[0, 0], [0, 13], [0, -13], [17.6, -11.6], [-17.6, 11.6]],
+        // Smooth glide across the glowing air-hockey center strips
+        grip: (p) => (p.y < 0.1 && Math.abs(p.x) < 12.5 && Math.abs(p.z) < 4.8 ? 3.8 : 12),
+      };
+    },
+  };
+
+  const backyard = {
+    stage: { sky: "#6dc8ff", sunColor: "#fff4cf", top: "#ffffff", ground: "#8ed478", sun: 2.3, fill: 1.8 },
+    dusk: ["#4cb2fa", "#cbeeff"],
+    build(E) {
+      const { S, HX, HZ, xmas, set, soft, block, lay, both, lying, walls } = E;
+      // Lush striped sunny lawn with a golden sandbox right in the center
+      lying(
+        print(E, 1024, 740, (g, w, h) => {
+          for (let i = 0; i < 16; i++) {
+            g.fillStyle = i % 2 ? "#59c452" : "#67cf5e";
+            g.fillRect((i * w) / 16, 0, w / 16 + 1, h);
+          }
+          // Sunny clover & daisy speckles
+          for (let i = 0; i < 90; i++) {
+            g.fillStyle = i % 3 ? "#ffffffaa" : "#ffe866cc";
+            g.beginPath();
+            g.arc((i * 173) % w, (i * 131) % h, 5, 0, 7);
+            g.fill();
+          }
+          // Giant sandbox border in the center
+          g.fillStyle = "#b56c35";
+          g.beginPath();
+          g.roundRect(w * 0.25, h * 0.22, w * 0.5, h * 0.56, 26);
+          g.fill();
+          g.fillStyle = "#f7d584";
+          g.beginPath();
+          g.roundRect(w * 0.27, h * 0.25, w * 0.46, h * 0.5, 18);
+          g.fill();
+        }), 0, 0, 0, HX * 2, HZ * 2);
+      // Sunny blue sky + crisp white picket fence walls!
+      walls(
+        print(E, 512, 512, (g, w, h) => {
+          const sky = g.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, "#4eaef8");
+          sky.addColorStop(0.55, "#b8e9ff");
+          sky.addColorStop(0.55, "#5dc256");
+          sky.addColorStop(1, "#4aa844");
+          g.fillStyle = sky;
+          g.fillRect(0, 0, w, h);
+          // Fluffy clouds
+          g.fillStyle = "#ffffffdd";
+          for (const [cx, cy, r] of [[110, 110, 42], [150, 102, 52], [195, 114, 38], [360, 140, 36], [400, 130, 46]]) {
+            g.beginPath();
+            g.arc(cx, cy, r, 0, 7);
+            g.fill();
+          }
+          // White picket fence planks across lower half
+          g.fillStyle = "#fffaf0";
+          for (let i = 0; i < 8; i++) {
+            const x = i * 64 + 6;
+            g.fillRect(x, 275, 50, 237);
+            g.beginPath();
+            g.moveTo(x, 275);
+            g.lineTo(x + 25, 240);
+            g.lineTo(x + 50, 275);
+            g.fill();
+          }
+          g.fillStyle = "#efe2cc";
+          g.fillRect(0, 340, w, 24);
+          g.fillRect(0, 445, w, 24);
+        }), "#fffaf0");
+      // Giant Sandcastle Fortress centerpiece (climbable from both sides!)
+      lay(soft, "#f0c265", 0, 0, 9.6, 6.2, 0, 2.2, 0.24);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) {
+        S.shape(soft, "tube", "#e5b250", a * 4.2, 1.6, b * 2.5, 1.9, 3.2, 1.9);
+        S.shape(set, "cone", a * b > 0 ? "#ff5a5a" : "#2fb4ff", a * 4.2, 3.7, b * 2.5, 2.2, 1.3, 2.2);
+      }
+      // Sand bucket spire right in the middle
+      block(0, 0, 2, 2, 2.2, 4.4);
+      S.shape(set, "cup", "#ff5ca8", 0, 3.1, 0, 2.1, 1.8, 2.1, Math.PI);
+      S.shape(set, "tube", "#ffffff", 0, 4.8, 0, 0.14, 2, 0.14);
+      S.slab(set, "#ffe14d", 0.7, 5.4, 0, 1.3, 0.8, 0.08, 0.03);
+      both((s) => {
+        // Sandcastle ramps up from east & west
+        for (let i = 0; i < 4; i++) lay(soft, i % 2 ? "#f0c265" : "#e5b250", s * (5.2 + i * 0.8), 0, 0.8, 2.8, 0, 2.2 - i * 0.55, 0.14);
+      });
+      // North & South: giant wooden picnic tables with steps
+      ledge(E, set, ["#c98144", "#df9a5b", "#b56c35"]);
+      // Giant picnic watermelon slices & banners on north/south
+      for (const s of [-1, 1]) {
+        S.shape(set, "disc", "#249b57", s * 4.2, 2.45, s * 13.4, 2.6, 0.45, 2.6);
+        S.shape(set, "disc", "#ff556e", s * 4.2, 2.5, s * 13.4, 2.1, 0.46, 2.1);
+      }
+      // Corner garden sheds / wooden decks
+      perch(E, set, ["#d99352", "#c98144", "#ffe14d"]);
+      // Spawn screens: giant CAT JUICE juice boxes!
+      screen(E, "#ff8a3d", print(E, 704, 550, (g, w, h) => {
+        const bg = g.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, "#ffcf3d");
+        bg.addColorStop(1, "#ff6b3d");
+        g.fillStyle = bg;
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = "#ffffff";
+        g.strokeStyle = "#17b36b";
+        g.lineWidth = 22;
+        g.lineJoin = "round";
+        g.textAlign = "center";
+        g.font = "116px Title";
+        g.strokeText("CAT JUICE", w / 2, 225);
+        g.fillText("CAT JUICE", w / 2, 225);
+        g.font = "54px Title";
+        g.strokeStyle = "#c4183b";
+        g.lineWidth = 14;
+        g.strokeText("100% ZOOMIES", w / 2, 365);
+        g.fillText("100% ZOOMIES", w / 2, 365);
+      }));
+      both((s) => {
+        // SUPER-BOUNCY Backyard Trampolines!
+        pad(E, s * 16.5, s * -7.4, 17, "#272b47", "#38b8ff");
+        pad(E, s * 8.5, s * 8.4, 17, "#272b47", "#ff5ca8");
+        // Giant red & blue party cups for cover
+        for (const [x, z, col] of [[10.2, -7.8, "#e8354a"], [12.8, 7.6, "#1f8fff"]]) {
+          block(s * x, s * z, 2.2, 2.2, 0, 3.2);
+          S.shape(set, "cup", col, s * x, 1.6, s * z, 2.5, 3.2, 2.5);
+          S.shape(set, "ring", "#ffffff", s * x, 3.15, s * z, 2.5, 2.5, 0.4, Math.PI / 2);
+        }
+        // Colorful pool noodles & garden watering cans
+        lay(soft, s > 0 ? "#ff5ca8" : "#38c6ff", s * 8.8, s * 2.6, 3.2, 1.3, 0, 1.25, 0.55);
+        lay(soft, "#ffe14d", s * 4.8, s * -8.4, 1.4, 3, 0, 1.25, 0.55);
+        // Oversized terracotta flower pots in corners
+        block(s * 17.8, s * 11.8, 3.4, 3.4, 0, 6.2);
+        S.shape(set, "cup", "#e06d3b", s * 17.8, 1.5, s * 11.8, 3.6, 3, 3.6);
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.047;
+          S.shape(soft, "ball", i % 2 ? "#ff6ca8" : "#ffe14d", s * 17.8 + Math.cos(a) * 1.1, 4.4, s * 11.8 + Math.sin(a) * 1.1, 1.4);
+        }
+        S.shape(soft, "ball", "#ff9a3d", s * 17.8, 4.4, s * 11.8, 1.5);
+      });
+      if (xmas) for (const s of [-1, 1]) Props.lights(S, S.scene, [-20.6, 11.6, s * 14.4], [20.6, 11.6, s * 14.4], 40, 1.2);
+      return {
+        stand: [2.2, 2.1],
+        gifts: [[0, 13.4], [0, -13.4], [2.8, 0], [-18, 12.4], [18, -12.4]],
+        hills: [[0, 0], [0, 13], [0, -13], [17.6, -11.6], [-17.6, 11.6]],
+      };
+    },
+  };
+
+  return { living, kitchen, bath, moon, arcade, backyard };
 })();

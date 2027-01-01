@@ -176,6 +176,45 @@ const Brag = (() => {
       };
     }
   }
+  // ---- Bubble Kart photo finish -------------------------------------------
+  async function showPhoto(shot, winner, second, by) {
+    await document.fonts.load("50px Title").catch(() => {});
+    const W = 1080,
+      H = 1350,
+      art = document.createElement("canvas"),
+      g = art.getContext("2d");
+    art.width = W;
+    art.height = H;
+    g.fillStyle = "#14204a";
+    g.fillRect(0, 0, W, H);
+    g.drawImage(shot, 0, 135);
+    const say = (text, y, size, color) => {
+      g.font = size + "px Title";
+      size = Math.min(size, (size * (W - 90)) / g.measureText(text).width);
+      g.font = size + "px Title";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.lineJoin = "round";
+      g.lineWidth = size * 0.2;
+      g.strokeStyle = "#14204a";
+      g.strokeText(text, W / 2, y);
+      g.fillStyle = color;
+      g.fillText(text, W / 2, y);
+    };
+    say("PHOTO FINISH", 92, 140, "#ffdf17");
+    say(winner + " beat " + second + " by " + by, 1150, 78, "#fff");
+    say("BUBBLE KART", 1248, 58, "#ffdf17");
+    say(new URL(Garage.home()).host, 1310, 40, "#fff");
+    art.setAttribute("role", "img");
+    art.setAttribute("aria-label", "Photo finish: " + winner + " beat " + second + " by " + by);
+    const url = Invite.link(Garage.home() + "?game=kart");
+    const body = Garage.sheet("Photo finish");
+    body.classList.add("brag");
+    body.innerHTML = '<div id="cardArt"></div><p class="cardNote">Only the two nicknames go on the picture.</p>' + Garage.shareButtons;
+    body.querySelector("#cardArt").append(art);
+    Garage.copyButton(body.querySelector("#challengeLink"), url);
+    Garage.bindShare(body, art, "photo-finish.png", { title: "Bubble Kart", text: winner + " beat " + second + " by " + by + " in Bubble Kart. Race us: " + url }, url);
+  }
   // ---- Paw-casso comic strip gallery --------------------------------------
   function gallery(frames) {
     const items = frames.slice(0, 6);
@@ -441,5 +480,5 @@ const Brag = (() => {
     } catch {}
     return had ? "New personal best! 🔥" : "";
   }
-  return { show, button, picture, gallery, showGallery, nightPoster, showNight, clean, link, offer, verdict, best };
+  return { show, button, picture, gallery, showGallery, nightPoster, showNight, showPhoto, clean, link, offer, verdict, best };
 })();

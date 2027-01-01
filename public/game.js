@@ -719,6 +719,9 @@ function scoreRound() {
 // range, time and result. A bump never changes room membership or controls.
 let mischief = true;
 let crown = null;
+// The two karts that fought for the win, and a picture of it.
+let photo = null;
+const SUPER = 1.5;
 const isTimed = (which = mode) => which === "dash" || which === "crown";
 function pawPlay() {
   return (
@@ -1567,6 +1570,8 @@ function resetRace() {
         : p.kit || 0,
       d: -108 - 55 * Math.floor((drivers.length - 1 - i) / 4),
       charge: 0,
+      super: 0,
+      leadAt: 0,
       route: 0,
       scenic: 0,
       quick: 0,
@@ -1630,6 +1635,7 @@ function resetRace() {
   objects = [];
   effects = [];
   finished = [];
+  photo = null;
   elapsed = -4.25;
   cancelAnimationFrame(animation);
   clock = performance.now();
@@ -2002,6 +2008,7 @@ function step(dt) {
     const rolling = p.roll > 0;
     for (let k of [
       "boost",
+      "super",
       "spin",
       "recovery",
       "shield",
@@ -2035,15 +2042,20 @@ function step(dt) {
     const drift = !ai && input.drift && p.v > 65 && !p.spin;
     if (drift && turn) {
       if (!p.charge) p.hop = 0.3;
-      p.charge = Math.min(1, p.charge + dt * (ice ? 2 : 1));
+      const before = p.charge;
+      p.charge = Math.min(SUPER, p.charge + dt * (ice ? 2 : 1));
+      if (before < SUPER && p.charge === SUPER) tone(880, 0.16, 1320);
     }
     if (!drift) {
       if (p.charge >= 0.5 && !p.spin && !brake) {
-        p.boost = Math.max(1.15, p.boost);
+        // A longer slide pays out a stronger turbo.
+        const big = p.charge >= SUPER;
+        p.boost = Math.max(big ? 2.1 : 1.15, p.boost);
+        if (big) p.super = 2.1;
         p.boosts++;
         p.drifts++;
-        burst(p, "DRIFT TURBO!");
-        tone(380, 0.3, 1040);
+        burst(p, big ? "SUPER TURBO!" : "DRIFT TURBO!");
+        tone(380, big ? 0.5 : 0.3, big ? 1560 : 1040);
       }
       p.charge = 0;
     }
@@ -2104,7 +2116,7 @@ function step(dt) {
       (188 + Math.min(12, p.treats * 2) + Math.min(22, (front - p.d) * 0.045)) *
       crownSpeed(p, front) *
       (ai ? p.skill : 1) *
-      (p.boost || familyBoost(p) ? 1.55 : 1) *
+      (p.super ? 1.68 : p.boost || familyBoost(p) ? 1.55 : 1) *
       (p.spin ? 0.36 : 1) *
       (drift ? 0.93 : 1) *
       (p.slow ? 0.54 : 1) *
@@ -2286,6 +2298,7 @@ function step(dt) {
     p.lane = clamp(p.lane, -EDGE, EDGE);
     if (!p.done) chooseBranch(p);
   }
+  const places = new Map(drivers.map((p) => [p, p.rank]));
   drivers
     .sort((a, b) =>
       mode === "crown"
@@ -2297,20 +2310,49 @@ function step(dt) {
             : b.d - a.d,
     )
     .forEach((p, i) => (p.rank = i + 1));
+  const first = drivers[0];
+  if (
+    !isTimed() &&
+    !first.bot &&
+    !first.done &&
+    places.get(first) > 1 &&
+    first.d > (laps - 1) * lengthOfLap &&
+    elapsed > first.leadAt
+  ) {
+    first.leadAt = elapsed + 4;
+    burst(first, "YOU TOOK THE LEAD!");
+    tone(520, 0.3, 1180);
+  }
   if (isTimed() && elapsed >= dashSeconds) {
     for (const p of drivers) finishDriver(p, dashSeconds);
   }
   effects.forEach((e) => (e.life -= dt));
   effects = effects.filter((e) => e.life > 0);
 }
+// When two karts fight for the win, the last few metres run in slow motion.
+// It slows the whole race, so nobody gains and the times stay honest.
+function closeFinish() {
+  if (isTimed() || mode === "chase" || drivers.length < 2) return null;
+  const [a, b] = drivers,
+    line = laps * lengthOfLap;
+  if (b.done || (a.bot && b.bot) || b.spin) return null;
+  if (a.done) return photo && elapsed - a.done < 0.3 ? photo : null;
+  return line - a.d < 105 && a.d - b.d < 60 ? [a, b] : null;
+}
 function frame(now) {
   if (phase !== "race") return;
   let dt = Math.max(0, Math.min(0.12, (now - clock) / 1000));
   clock = now;
+  const duel = closeFinish();
+  if (duel) dt *= 0.3;
   while (dt > 0) {
     let t = Math.min(dt, 1 / 90);
     step(t);
     dt -= t;
+    if (duel && !photo && finished.length) {
+      photo = [finished[0], duel.find((p) => p !== finished[0])];
+      photo.shot = finishPhoto(photo);
+    }
   }
   draw();
   if (elapsed - lastStatus > 0.1 || lastStatus === -1) {

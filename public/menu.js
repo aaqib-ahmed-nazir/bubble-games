@@ -340,6 +340,18 @@ function results() {
         : drivers.length === 1
           ? "Purr-fect finish!"
           : winner.name + " wins!";
+  const gap = photo?.shot && photo[1].done ? photo[1].done - photo[0].done : 9;
+  if (gap < 0.6) {
+    const by = Math.max(0.01, gap).toFixed(2) + "s";
+    const b = document.createElement("button");
+    b.id = "photoFinish";
+    b.innerHTML = "<img alt=''><span></span>";
+    b.firstChild.src = photo.shot.toDataURL("image/jpeg", 0.8);
+    b.lastChild.textContent = "📸 Photo finish! " + photo[0].name + " by " + by + ". Share it";
+    const [a, c] = photo, shot = photo.shot;
+    b.onclick = () => Brag.showPhoto(shot, a.name, c.name, by);
+    $("scores").before(b);
+  }
   order.forEach((p, i) => {
     const row = document.createElement("div");
     row.className = "scoreRow";

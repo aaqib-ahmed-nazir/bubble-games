@@ -3008,3 +3008,29 @@ nav #garageButton {
   color: #fff;
   text-shadow: none;
 }
+#photoFinish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 10px;
+  text-align: left;
+}
+#photoFinish img {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 12px;
+}
+@media (max-height: 560px) {
+  #photoFinish {
+    margin-bottom: 6px;
+    padding-block: 4px;
+  }
+  #photoFinish img {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+}
